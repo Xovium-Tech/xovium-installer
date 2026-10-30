@@ -1,0 +1,5 @@
+<plugin name="gz::sim::systems::TouchPlugin" filename="gz-sim-touchplugin-system">
+  <target>ground</target><time>0.02</time><enabled>true</enabled>
+  <!-- Bind this name/tag to a collision component on the selected vehicle. -->
+  <collision>sensor_body</collision><create_contact_sensor_for_collision>true</create_contact_sensor_for_collision>
+</plugin>

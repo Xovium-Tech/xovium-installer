@@ -1,0 +1,344 @@
+Gazebo compatibility work in XoviumSensors
+
+Reference: Gazebo Jetty releases and commits in Documentation/gazebo-source-lock.json.
+Gazebo Sensors / Sim / Rendering / Physics / Math / Messages and SDFormat:
+Copyright Open Source Robotics Foundation and respective file contributors.
+Licensed under Apache License 2.0; see Gazebo-Apache-2.0.txt.
+
+Adapted files must retain their specific upstream notice and describe the changes.
+Reference archives are development inputs, not bundled or linked runtime libraries.
+
+SensorCameraDistortion.cpp adapts gz-rendering 10.0.2 OgreDistortionPass.cc
+(Copyright 2021 Open Source Robotics Foundation), Apache-2.0. Changes: native
+immutable square lookup maps, validated bounded configuration, reusable ray
+lookup, and an Unreal per-capture material instead of the Ogre compositor.
+The model retains Ogre's map collision selection, hole interpolation, focal
+convention and barrel crop. Ogre2 in the same release does not support this pass.
+
+SensorNoise.cpp adapts gz-sensors/src/GaussianNoiseModel.cc (2018 OSRF):
+UE-native seeded random streams and runtime configuration preserve bias state.
+Its correlated-bias recurrence is attributed upstream to RotorS IMU code:
+Copyright 2015 Fadri Furrer, Michael Burri, Mina Kamel, Janosch Nikolic,
+Markus Achtelik (ASL, ETH Zurich), and 2016 Geoffrey Hunter; Apache-2.0.
+Pinned RotorS source commit cd813b7a8c375d677352aa20ad20047feb661126.
+RotorS pressure implementation: Copyright 2016 Pavel Vechersky, ASL, ETH Zurich; Apache-2.0.
+
+Real GPS receiver core: Copyright (c) 2026 Xovium Tech. BSD-3-Clause.
+See RealGps/LICENSE and RealGps/upstream.json. No Real GPS measurement
+algorithms changed; the header adds validated configuration adoption for Unreal.
+
+IMU orientation-reference transformations and covariance semantics are adapted
+from gz-sensors ImuSensor.cc (Open Source Robotics Foundation), Apache-2.0.
+Unreal uses NED world/FRD sensor axes and captures lifecycle references natively.
+
+Air pressure and airspeed calculations in StandardSensorComponents.cpp adapt
+Gazebo Sensors AirPressureSensor.cc (Copyright 2019 OSRF) and AirSpeedSensor.cc
+(Copyright 2023 OSRF), Apache-2.0. Pressure constants/algorithm are attributed
+upstream to RotorS (Copyright 2016 Pavel Vechersky, ASL, ETH Zurich), Apache-2.0.
+Changes: Unreal NED/FRD mount inputs, optional geographic altitude, configurable
+sea-level weather, explicit SI/compatibility variance, deterministic shared noise,
+and signed speed/relative-flow diagnostics. No Gazebo library is linked at runtime.
+
+DvlTypes.cpp and DvlSensorComponent.cpp adapt beam geometry, bottom/water
+tracking, SVD velocity/covariance and mode selection from gz-sensors
+DopplerVelocityLog.cc (Copyright 2022 Open Source Robotics Foundation), Apache-2.0.
+Changes: native Chaos collision queries and target point velocities, FRD/NED
+conversions, typed Unreal publication, rank validation, shared regular-grid
+environment fields, runtime resource limits and optional corrected water noise.
+DvlEnvironmentalTypes.cpp also adapts environmental-binding behavior from the
+same source: native changes include owned immutable scalar datasets, independent
+axis cursors, atomic replacement, JSON/CSV/assets and explicit metadata handling.
+TestData/gazebo-dvl-environment-reference.json records actual-source outputs.
+See Documentation/GazeboCompatibility.rst and Documentation/DvlEnvironmentalData.rst
+for upstream bugs and safe deviations.
+
+DVL uses Eigen 3.4.0 as supplied by Unreal Engine 5.6.1 (CL 44394996), including
+the engine's allocator integration (Engine/Source/ThirdParty/Eigen).
+EIGEN_MPL2_ONLY is enabled by Unreal's Eigen module rules.
+Eigen contributors retain their file copyrights; Mozilla Public License 2.0
+is reproduced in Eigen-3.4.0-MPL-2.0.txt. The exact corresponding headers are
+included in the required Unreal installation's third-party source directory.
+The upstream release is also available without charge at
+https://gitlab.com/libeigen/eigen/-/releases/3.4.0. No Eigen files were modified or copied
+into this plugin; compiled Eigen template code is included in the Core module.
+
+ForceTorqueSensorComponent.cpp adapts ForceTorqueSensor.cc frame/direction/noise
+semantics (Copyright 2021 Open Source Robotics Foundation), Apache-2.0.
+Changes: native Chaos constraint impulses and SI conversion, physically transported
+joint-to-sensor wrench, FRD/NED output, explicit unavailable state, runtime selector,
+shared completed-step metadata, deterministic noise and Blueprint APIs.
+Gazebo Sim ForceTorque.cc was studied for system integration; its rotated-offset
+moment-arm frame mismatch is captured by the actual-system comparison fixture.
+Unreal transports torque in a consistent frame; the deviation is documented in
+Documentation/GazeboCompatibility.rst.
+
+ContactSensorComponent.cpp and contact output types reference gz-sim Contact.cc
+(Copyright 2019 Open Source Robotics Foundation), Apache-2.0, and the Physics
+system's contact-message population. Changes: native Chaos post-solve manifold
+capture, SI/NED/FRD conversions, per-point availability, selected-body force sign,
+welded-shape filtering, runtime scheduling, diagnostics and optional noise.
+No Unreal Engine source is copied into the plugin; engine APIs are linked through
+the installed Unreal Engine modules. Gazebo code is not linked at runtime.
+
+OpticalTactileSensorComponent.cpp adapts the central depth-slope estimator and
+sensing-volume semantics in gz-sim OpticalTactilePlugin.cc (Copyright 2020 Open
+Source Robotics Foundation), Apache-2.0. Changes: native Unreal depth rendering,
+FRD coordinates, finite validity masks, timestamped immutable typed CPU images,
+bounded asynchronous GPU readback, validated stride and optional depth noise.
+The actual upstream algorithm runs unchanged only in the development reference
+executable; the runtime does not link Gazebo or its visualization implementation.
+
+CameraSensorComponent.cpp adapts CameraSensor.cc / DepthCameraSensor.cc camera
+calibration semantics (Copyright 2017-2018 OSRF), gz-rendering Utils.cc image
+formats (Copyright 2019 OSRF), and Ogre2 gaussian_noise_fs.glsl and
+gaussian_noise_depth_fs.glsl (Copyright 2019-2020 OSRF), Apache-2.0.
+Changes: UE scene captures, immutable calibrated CPU frames, FRD rays, bounded
+asynchronous readback, deterministic per-sensor frame offsets, native float
+shader-noise arithmetic and standard GBRG/GRBG labels. The selected Gazebo
+release swaps these two Bayer label layouts; UE uses the advertised standards.
+No Gazebo rendering library is included in the runtime.
+
+RGBD frames and organized point clouds extend CameraSensorComponent.cpp using
+RgbdCameraSensor.cc and PointCloudUtil.cc (Copyright 2019 OSRF), and
+DepthCameraSensor.cc (Copyright 2018 OSRF), all Apache-2.0. The source licenses
+were reviewed before adaptation. Changes: synchronized native UE capture pair,
+immutable combined publication, calibrated FRD packed points, explicit safe
+invalid grayscale handling, subscriber-independent optional depth clips and
+corrected custom-intrinsics reconstruction. Depth cloud colors retain the
+upstream per-frame inverse grayscale; RGBD retains coupled xyz/encoded-color
+noise. Gazebo libraries are used only by development reference executables.
+
+Segmentation camera reference and adaptation
+--------------------------------------------
+gz-sensors 10.1.1: src/SegmentationCameraSensor.cc
+gz-rendering 10.0.2: ogre2/src/Ogre2SegmentationCamera.cc,
+ogre2/src/Ogre2SegmentationMaterialSwitcher.cc
+Copyright (C) 2021 Open Source Robotics Foundation
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+
+SegmentationSensorComponent.cpp follows the RGB8 semantic/panoptic layouts and
+label-seeded visualization palette. The native Unreal implementation uses its
+own scene capture, shader material, asynchronous readback and persistent object
+registry. It replaces unstable object renumbering and palette-collision recursion.
+The comparison fixture records images from the pinned, separately executed
+Gazebo implementation; Gazebo's renderer is not embedded in the plugin.
+
+Bounding-box camera reference and adaptation
+---------------------------------------------
+gz-sensors 10.1.1: src/BoundingBoxCameraSensor.cc
+gz-rendering 10.0.2: ogre2/src/Ogre2BoundingBoxCamera.cc,
+ogre2/src/Ogre2BoundingBoxMaterialSwitcher.cc, include/gz/rendering/BoundingBox.hh
+gz-math 9.3.0: eigen3/include/gz/math/eigen3/Util.hh (PCA box algorithm)
+gz-msgs 12.0.2: annotated_axis_aligned_2d_box.proto,
+annotated_oriented_3d_box.proto
+Copyright (C) 2021 Open Source Robotics Foundation
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+
+SensorBoundingBoxTypes.cpp implements the three source box modes and PCA using
+Unreal's Eigen module (same MPL-2.0 conditions above). Covariance is calculated
+from centered vertices; Open3D's linked cumulant implementation is not copied.
+Changes: FRD metres, persistent object identities, validated atomic output,
+near-plane mesh clipping, safe viewport clipping, bounded annotation rasterization
+and explicit native class/visible-pixel filters. BoundingBoxSensorComponent.cpp
+uses native UE mesh buffers, capture-time snapshots and shared label readback.
+SensorLabelCapture.cpp and SensorGpuReadback.cpp share the native segmentation
+capture infrastructure; no Gazebo renderer is linked in the runtime plugin.
+
+Thermal camera reference and encoding adaptation
+----------------------------------------------------------------
+gz-sensors 10.1.1: src/ThermalCameraSensor.cc (OSRF 2019)
+gz-rendering 10.0.2: ogre2/src/Ogre2ThermalCamera.cc and
+ogre2/src/media/materials/programs/GLSL/thermal_camera_fs.glsl (OSRF 2019),
+heat_signature_fs.glsl (OSRF 2021)
+gz-sim 10.5.0: src/systems/thermal/Thermal.cc, ThermalSensor.cc (OSRF 2021)
+Copyright Open Source Robotics Foundation, respective years above.
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+
+SensorThermalTypes.cpp adapts the normalized heat, ambient unlit-color variation
+and code/resolution semantics. Changes: finite Kelvin validation, optional full
+output precision, explicit native Kelvin noise and bias, safe little-endian
+measurement access, working numeric runtime updates. The actual source renderer
+runs only in the development reference executable. Native capture uses Unreal
+label passes, UV material sampling and asynchronous HDR readback. The test heat-signature
+image is generated from a deterministic eight-column red-channel ramp in this
+repository and contains no third-party image material.
+
+Thermal reference unit-box geometry
+----------------------------------
+TestData/gazebo-thermal-box-mesh.json records the actual unit_box mesh from
+Gazebo's gz-common 7.4.0 MeshManager (graphics/src/MeshManager.cc and public
+Mesh/SubMesh APIs). Copyright Open Source Robotics Foundation, Apache-2.0;
+see Gazebo-Apache-2.0.txt. The installed package's copyright file and public
+header notices were reviewed. The reference generator records its exact
+producer and executable hashes. Unreal tests reflect FLU vertices/normals into
+Unreal coordinates and retain the source UV coordinates and topology. This
+reference data is not a Gazebo runtime dependency.
+
+Wide-angle camera lens and noise adaptation
+------------------------------------------
+gz-rendering 10.0.2: src/CameraLens.cc (OSRF 2021),
+ogre2/src/Ogre2WideAngleCamera.cc and
+ogre2/src/media/materials/programs/GLSL/wide_lens_map_fp.glsl (OSRF 2022),
+gaussian_noise_fs.glsl / Ogre2GaussianNoisePass.cc (OSRF 2019-2020).
+gz-sensors 10.1.1: src/WideAngleCameraSensor.cc and CameraSensor.cc.
+Copyright Open Source Robotics Foundation, respective years above.
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+
+SensorWideAngleTypes.cpp adapts the five radial lens presets, custom functions,
+HFOV normalization, inverse rays and edge fade. WideAngleSensorComponent.cpp
+implements six native Unreal captures, bounded asynchronous readback, linear-light
+cubemap interpolation and immutable typed images. SensorCameraNoise.h extracts
+the previously attributed image-noise formula for shared use before stitching.
+Native changes: finite/invertible domain validation, explicit FRD calibration,
+defined optical centre and out-of-domain black pixels, configured noise from
+the first image, deterministic per-sensor streams and atomic runtime edits.
+No Gazebo renderer library is linked into the runtime plugin. The reference
+fixture contains actual outputs from the pinned separately executed renderer.
+
+Triggered camera behavior reference
+-----------------------------------
+gz-sensors 10.1.1 src/Sensor.cc and test/integration/triggered_camera.cc,
+Copyright Open Source Robotics Foundation, Apache-2.0 (Gazebo-Apache-2.0.txt).
+The independent native scheduler preserves Boolean-event coalescing and rate
+bypass. Native extensions: fresh-state scheduling, grouped asynchronous camera
+readiness, boundary timestamps, cancellation and separate readback delivery.
+Disabled Xovium sensors reject triggers rather than upstream forced updates.
+Reference fixtures execute the pinned CameraSensor and actual gz-transport;
+the Unreal plugin does not link these libraries.
+
+Logical camera behavior reference
+---------------------------------
+gz-sensors 10.1.1 src/LogicalCameraSensor.cc (OSRF 2019), gz-sim 10.5.0
+src/systems/logical_camera/LogicalCamera.cc and gz-math 9.3.0 src/Frustum.cc,
+include/gz/math/Vector3.hh and Plane.hh. Copyright Open Source Robotics
+Foundation; Apache-2.0 (Gazebo-Apache-2.0.txt).
+The independent native implementation tests model origins and publishes
+relative poses using existing Unreal coordinates and scheduling. Native
+extensions include stable IDs, shared actor snapshots and explicit model
+metadata. Zero/tiny-near numerical plane defects are corrected and captured
+in actual-source fixtures. No Gazebo libraries are linked into the runtime.
+
+Compound and bone-skinned bounding-box geometry comparison
+----------------------------------------------------------
+TestData/gazebo-box-geometry-reference.json executes the pinned Gazebo
+BoundingBoxCameraSensor/Ogre2 implementation with compound unit_box meshes
+from gz-common 7.4.0. OSRF, Apache-2.0 (Gazebo-Apache-2.0.txt). The baked-bone
+reference uses an equivalent final surface and does not claim Gazebo bone
+animation parity. Native capture uses Unreal's public CPU skinning API and
+immutable instance transforms; no Unreal engine code/assets are redistributed.
+SkeletalCube is loaded from the user's installed engine only for automation.
+
+CPU LiDAR range, angular sampling, intensity and organized-cloud semantics in
+LidarSensorComponent.cpp adapt gz-sensors CpuLidarSensor.cc (Copyright 2026 Open
+Source Robotics Foundation), Apache-2.0. Changes: native Chaos collision traces,
+SI FRD/NED conversions, collision channel/owner options, deterministic noise,
+Blueprint nodes and safe invalid-point access, validated typed data and profiles.
+The minimum-to-maximum ray segment and finite-only noise application retain
+source behavior. Native startup-deviation-only noise fixes a source activation
+omission; unsupported quantization is rejected. Gazebo physics and transport are
+used only by the development reference executable, never linked into Unreal.
+
+GPU LiDAR projection and range conversion groundwork
+----------------------------------------------------
+SensorGpuLidarTypes.cpp adapts Ogre2GpuRays.cc and the gpu_rays_1st_pass_fs.glsl
+and gpu_rays_2nd_pass_fs.glsl shaders in gz-rendering 10.0.2 (Copyright 2018
+Open Source Robotics Foundation), Apache-2.0. Clamp semantics reference
+gz-sensors 10.1.1 Lidar.cc. Changes: shared native FRD face axes, bounded cached
+lookup, transactional validation, explicit metric depth, safe single-axis
+stepping and no dependency on a rendering engine in Core. Reference fixtures
+execute the pinned source renderer separately and download its actual lookup
+textures. No Gazebo or Ogre library is linked into the Unreal runtime module.
+
+Logical audio reference and adaptation
+--------------------------------------
+gz-sim 10.5.0: src/systems/logical_audio_sensor_plugin/LogicalAudio.cc,
+LogicalAudio.hh and LogicalAudioSensorPlugin.cc
+Copyright (C) 2020 Open Source Robotics Foundation.
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+LogicalAudioSensorComponent.cpp and SensorLogicalAudioRegistry.cpp adapt
+spherical linear attenuation, the absolute detection floor, play/stop ordering
+and duration expiry. Changes: native UE component poses, shared simulation
+boundary snapshots, composite vehicle/sensor routes, typed detection frames,
+strict transactional configuration and fresh-state scheduling. The actual
+Gazebo library is linked only by the separate development comparison runner.
+
+Environmental space-time field interpolation
+-------------------------------------------
+SensorScalarField.cpp adapts gz-math 9.3.0 TimeVaryingVolumetricGridLookupField.hh,
+detail/AxisIndex.hh and detail/InterpolationPoint.hh.
+Copyright (C) 2022 Open Source Robotics Foundation.
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+Changes: immutable sparse Unreal storage, bounded transactional compilation,
+revision-bound independent cursors, allocation-free sampling and rejection of
+nonfinite results. Source missing-corner, endpoint and cursor semantics are
+retained. The comparison fixture executes actual gz-math headers and the pinned
+gz-sim EnvironmentalSensorSystem in a separate development executable; no Gazebo
+library is linked into the Unreal runtime plugin.
+
+Managed environmental field sensors
+-----------------------------------
+EnvironmentalSensorComponent.cpp adapts gz-sim 10.5.0
+src/systems/environmental_sensor_system/EnvironmentalSensorSystem.cc and
+TransformTypes.hh. Copyright (C) 2022 Open Source Robotics Foundation.
+Licensed under the Apache License, Version 2.0 (Gazebo-Apache-2.0.txt).
+Changes: native UE shared immutable datasets, prepared JSON/asset references,
+NED/FRD conversion, typed publication, fresh-state scheduling and optional seeded
+noise. Upstream transform subtraction and independent temporal cursors are retained.
+
+Environmental CSV loading
+-------------------------
+EnvironmentalCsv.cpp references gz-common 7.4.0 io/src/CSVStreams.cc and
+io/include/gz/common/DataFrame.hh. Copyright (C) 2022 Open Source Robotics
+Foundation. Licensed under Apache License 2.0 (Gazebo-Apache-2.0.txt).
+Native changes: bounded UE storage, complete finite numeric validation, strict
+row widths and duplicate headers, atomic shared-dataset preparation and Blueprint
+APIs. CSV lexical, column mapping and source time semantics are retained. Gazebo
+libraries remain linked only by the separate development comparison executable.
+
+Touch contact-duration sensing
+------------------------------
+TouchTypes.cpp and TouchSensorComponent.cpp adapt gz-sim 10.5.0
+src/systems/touch_plugin/TouchPlugin.cc. Copyright (C) 2019 Open Source Robotics
+Foundation. Licensed under Apache License 2.0 (Gazebo-Apache-2.0.txt).
+Native changes: shared Chaos contact capture, UE component path selectors,
+strict finite/nonnegative configuration, queued manager controls and typed
+heartbeat/event metadata. Source strict duration, zero-time sentinel, substring
+matching, nonexclusive contacts and one-shot arming semantics are retained.
+
+SensorSdfReader uses unmodified TinyXML2 9.0.0 supplied by Unreal Engine 5.6.1
+(Engine/Source/ThirdParty/TinyXML2). TinyXML2 is by Lee Thomason and contributors;
+its zlib license notice is reproduced in TinyXML2-9.0.0-license.txt. No TinyXML2
+source or headers were modified or copied into this plugin. Its static library
+is linked through Unreal's TinyXML2 module. Native additions provide bounded
+input, strict scalar parsing and diagnostics for unconsumed sensor properties.
+
+PX4 / Gazebo Classic optical flow
+---------------------------------
+OpticalFlowTracker.cpp adapts OpticalFlow flow_opencv.cpp and optical_flow.cpp,
+Copyright (c) 2017 PX4 Development Team, BSD-3-Clause; and KLT trackFeatures.cpp,
+Copyright (c) 2016 AIT, ETH Zurich, BSD-3-Clause. Complete notices and license
+conditions are retained in source and PX4-OpticalFlow-BSD-3-Clause.txt and
+AIT-OpticalFlow-BSD-3-Clause.txt. Exact commits are in Documentation/OpticalFlow.rst.
+Changes: mono-only per-instance storage, bounded validated inputs, zero-variance
+confidence handling, explicit interval metadata, 64-bit simulation timestamps,
+phased inclusive output scheduling and exception diagnostics. The native UE
+capture/bus/lifecycle adapter is new integration code.
+Gazebo Classic gazebo_opticalflow_plugin.cpp and gazebo_mavlink_interface.cpp
+are behavior references, Copyright Open Source Robotics Foundation, Apache-2.0
+(Gazebo-Apache-2.0.txt). This extension is not classified as a native Jetty sensor.
+The runtime uses the installed UE 5.6.1 OpenCV plugin's unmodified OpenCV 4.5.5
+shared library. Its engine-supplied license is reproduced in
+OpenCV-4.5.5-Apache-2.0.txt. No OpenCV source, engine headers or engine binary is
+copied into the source release. Independent source comparisons use system
+OpenCV 4.6.0, identified in each reference fixture.
+
+Camera visibility behavior references
+-------------------------------------
+gz-rendering 10.0.2 Ogre2Camera, Ogre2RenderTarget, Ogre2Visual and
+Ogre2DepthCamera (2018), Ogre2ThermalCamera (2019), Ogre2SegmentationCamera
+and Ogre2BoundingBoxCamera (2021), Ogre2WideAngleCamera (2022), Copyright
+Open Source Robotics Foundation, Apache-2.0 (Gazebo-Apache-2.0.txt).
+These sources and their actual renderer outputs informed the independent
+Unreal capture-local mask integration. No Ogre source is embedded. Native
+filtering deliberately supports all 32 bits and every camera output plane;
+source differences are documented in Documentation/CameraVisibility.rst.

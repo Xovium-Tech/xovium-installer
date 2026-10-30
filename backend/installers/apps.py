@@ -1,4 +1,5 @@
 import json
+import os
 from xovium.catalog import ISAAC_VERSION, QGC_VERSION, QGC_SHA256, QGC_RELEASES
 from xovium.core import Error, validate_zip, digest
 from installers.px4 import environment
@@ -103,14 +104,54 @@ def isaac(ctx):
             ctx.prefix / "simulation/isaac/plugins/xovium.dynamic_terrain/bin/libxovium.dynamic_terrain.plugin.so"]
 
 
-def unreal(ctx):
+def unreal_source(ctx):
+    """Stage project and bundled plugins without replacing the managed Plugins link."""
+    base = 'simulation/unreal-engine'
+    source = ctx.assets / 'unreal'
+    # Validate all bridge adaptations before copying anything into an installed
+    # project. A stale patch must not leave new source with old module binaries.
+    patched = {}
+    for group in ('unreal-assets', 'unreal-output'):
+        changes = json.loads((ctx.assets / ('patches/' + group + '.json')).read_text())
+        for name, replacements in changes.items():
+            value = patched.get(name, (source / name).read_text())
+            for old, new in replacements:
+                if old not in value:
+                    raise Error(f'Unsupported bundled Unreal source layout in {name}: missing {old!r}')
+                value = value.replace(old, new)
+            patched[name] = value
+    owned = ctx.state.get('copied_assets', {})
+    for folder, upstream in [('models', 'Content/Models'), ('worlds', 'Content/Worlds'), ('plugins', 'Plugins')]:
+        link = ctx.prefix / base / 'bridge/Unreal' / upstream
+        target = ctx.managed(base + '/' + folder)
+        if link.is_symlink():
+            if str(link.readlink()) != os.path.relpath(target, link.parent):
+                raise Error(f'Internal project link changed locally: {link}')
+        elif link.exists():
+            raise Error(f'Internal project link would overwrite a file: {link}')
+    for original in source.rglob('*'):
+        if not original.is_file():
+            continue
+        relative = original.relative_to(source)
+        if relative.parts[:2] == ('Unreal', 'Plugins'):
+            destination = ctx.managed(base + '/plugins/' + str(relative.relative_to('Unreal/Plugins')))
+        else:
+            destination = ctx.managed(base + '/bridge/' + str(relative))
+        if destination.exists() and digest(destination) not in (digest(original), owned.get(str(destination.relative_to(ctx.prefix)))):
+            raise Error(f'Locally modified managed source/config: {destination}. Preserve your edits before refreshing Unreal.')
     simulator(ctx, "unreal-engine")
-    project = ctx.copy_asset("unreal", "simulation/unreal-engine/bridge")
+    project = ctx.copy_asset("unreal", base + "/bridge", omit=("Plugins",))
+    ctx.copy_asset('unreal/Unreal/Plugins', base + '/plugins')
+    for folder, upstream in [("models", "Content/Models"), ("worlds", "Content/Worlds"), ("plugins", "Plugins")]:
+        internal_link(ctx, f"{base}/bridge/Unreal/{upstream}", f"{base}/{folder}")
+    return project
+
+
+def unreal(ctx):
+    project = unreal_source(ctx)
     adapt_assets(ctx, 'unreal-assets', project)
     adapt_assets(ctx, 'unreal-output', project)
     bind_px4_release(ctx, project, 'scripts/run_px4.sh')
-    for folder, upstream in [("models", "Content/Models"), ("worlds", "Content/Worlds"), ("plugins", "Plugins")]:
-        internal_link(ctx, f"simulation/unreal-engine/bridge/Unreal/{upstream}", f"simulation/unreal-engine/{folder}")
     install_source(ctx, "unreal", "simulation/unreal-engine/plugins/DynamicTerrain")
     engine = ctx.managed("simulation/unreal-engine/engine")
     env = environment(ctx)
@@ -138,9 +179,67 @@ def unreal(ctx):
     ctx.run("bash", project / "scripts/build_unreal.sh", env=env)
     launchers = unreal_launchers(ctx)
     return [editor, project / "Unreal/Binaries/Linux/libUnrealEditor-PX4Unreal.so",
+            *unreal_sensor_artifacts(ctx),
             ctx.prefix / "simulation/unreal-engine/plugins/DynamicTerrain/Binaries/Linux/libxovium_dynamic_terrain.so",
             ctx.prefix / "simulation/unreal-engine/plugins/DynamicTerrain/Binaries/Linux/libUnrealEditor-DynamicTerrain.so",
             *launchers]
+
+
+def unreal_sensor_artifacts(ctx):
+    """Require runtime assets and notices, independently of development files."""
+    root = ctx.prefix / "simulation/unreal-engine/plugins/XoviumSensors"
+    templates = json.loads((ctx.assets / "unreal/tools/sensor_templates.json").read_text())
+    render_resources = json.loads((ctx.assets / "unreal/tools/sensor_render_resources.json").read_text())
+    return [root / "XoviumSensors.uplugin", root / "README.rst",
+            ctx.prefix / "simulation/unreal-engine/engine/Engine/Binaries/Linux/libUnrealEditor-Cbor.so",
+            root / "ThirdParty/RealGps/LICENSE", root / "ThirdParty/RealGps/upstream.json",
+            root / "ThirdParty/NOTICE", root / "ThirdParty/Gazebo-Apache-2.0.txt",
+            root / "ThirdParty/Eigen-3.4.0-MPL-2.0.txt",
+            root / "ThirdParty/TinyXML2-9.0.0-license.txt",
+            root / "Tools/xovrec.py",
+            root / "ThirdParty/PX4-OpticalFlow-BSD-3-Clause.txt",
+            root / "ThirdParty/AIT-OpticalFlow-BSD-3-Clause.txt",
+            root / "ThirdParty/OpenCV-4.5.5-Apache-2.0.txt",
+            *(ctx.prefix / "simulation/unreal-engine/engine/Engine/Plugins/Runtime/OpenCV" / name
+              for name in ("OpenCV.uplugin", "Binaries/Linux/libUnrealEditor-OpenCVHelper.so",
+                           "Binaries/ThirdParty/Linux/libopencv_world.so", "Binaries/ThirdParty/Linux/libopencv_world.so.405")),
+            *(root / f"Binaries/Linux/libUnrealEditor-{module}.so" for module in
+              ("XoviumSensorCore", "XoviumSensorRendering", "XoviumSensorUI")),
+            *(root / "Content" / (entry[field] + ".uasset")
+              for entry in templates for field in ("blueprint", "definition")),
+            *(root / "Content" / (dataset["asset"] + ".uasset") for entry in templates for dataset in entry.get("datasets", [])),
+            *(root / "Content" / (name + ".uasset") for name in render_resources)]
+
+
+def refresh_unreal(ctx):
+    """Repair only the installed Unreal integration, with no package changes."""
+    from xovium.layout import check_layout
+    from xovium.core import assert_idle
+    from xovium.shared_assets import seed
+    check_layout(ctx)
+    if ctx.state.get('components', {}).get('unreal-engine', {}).get('status') != 'installed':
+        raise Error('Install Unreal before using --refresh-unreal.')
+    ctx.config = ctx.state['config']
+    if ctx.dry:
+        ctx.say('Refresh Unreal source, bundled sensor plugin, libraries and launchers; preserve edited files. No other simulator rebuilds or apt changes.')
+        return
+    assert_idle([ctx.storage, ctx.prefix])
+    ctx.start_log()
+    # Preflight the shared launch/conversion files before changing the bridge.
+    for name, relative in [('runtime/scripts/lib/session-model.py', 'scripts/lib/session-model.py'),
+                           ('shared/transform/model_adapters.py', 'shared/transform/model_adapters.py')]:
+        destination = ctx.managed(relative)
+        ownership = 'shared_seeds' if relative.startswith('shared/') else 'copied_assets'
+        if destination.exists() and digest(destination) not in (digest(ctx.assets / name), ctx.state.get(ownership, {}).get(relative)):
+            raise Error(f'Locally modified managed source/config: {destination}')
+    artifacts = unreal(ctx)
+    if not all(path.is_file() and path.stat().st_size for path in artifacts):
+        raise Error('Unreal refresh did not produce all required plugin/project artifacts.')
+    ctx.copy_asset('runtime/scripts/lib/session-model.py', 'scripts/lib/session-model.py')
+    seed(ctx, ctx.assets / 'shared/transform/model_adapters.py', 'shared/transform/model_adapters.py')
+    ctx.state['components']['unreal-engine']['artifacts'] = [str(path.relative_to(ctx.prefix)) for path in artifacts]
+    ctx.save()
+    ctx.say('Unreal integration refreshed. Press F4 during simulation to manage sensors.')
 
 
 def router(ctx):

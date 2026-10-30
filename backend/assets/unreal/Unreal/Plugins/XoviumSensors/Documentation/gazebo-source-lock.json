@@ -1,0 +1,83 @@
+{
+  "gz-sensors": {
+    "repository": "https://github.com/gazebosim/gz-sensors",
+    "version": "10.1.1",
+    "tag": "gz-sensors10_10.1.1",
+    "commit": "23911601cb96614951d711608cfbcd4d1a677a32",
+    "archive_sha256": "3801890a5da6ca9efecbf3b0a899f55a980227ec7ecff2f428cffa1e19161381"
+  },
+  "gz-sim": {
+    "repository": "https://github.com/gazebosim/gz-sim",
+    "version": "10.5.0",
+    "tag": "gz-sim10_10.5.0",
+    "commit": "2d3c7c777cc0a959666e3de497a38dca71b92409",
+    "archive_sha256": "f1e04c1b75e337d815066a9b2e861e717241cc07190ed07eb5a6734a5f311a15"
+  },
+  "gz-rendering": {
+    "repository": "https://github.com/gazebosim/gz-rendering",
+    "version": "10.0.2",
+    "tag": "gz-rendering10_10.0.2",
+    "commit": "574445fd7f614fcb70b6ea847ca8189485fdd09d",
+    "archive_sha256": "870f8420d364517cb251298de745e2297b51bbdf4251bd2a65cd9dafb72fe26f"
+  },
+  "gz-physics": {
+    "repository": "https://github.com/gazebosim/gz-physics",
+    "version": "9.5.1",
+    "tag": "gz-physics9_9.5.1",
+    "commit": "d1611113878d7fcba08212b0a03509f5b2d966ac",
+    "archive_sha256": "d5eb37a586a7ae23c059fddf058957e998af3b8302b8b587a2eb32572cfbdd3e"
+  },
+  "gz-math": {
+    "repository": "https://github.com/gazebosim/gz-math",
+    "version": "9.3.0",
+    "tag": "gz-math9_9.3.0",
+    "commit": "0fcf0459f034c6a69fbe45f670969bda658dde7c",
+    "archive_sha256": "325072fee387e83ce7613fdbdb7190821b5fef38548b58620f96d4b87ae8eaab"
+  },
+  "sdformat": {
+    "repository": "https://github.com/gazebosim/sdformat",
+    "version": "16.1.0",
+    "tag": "sdformat16_16.1.0",
+    "commit": "d6fb685fb9b4ba8f8c8037bc72f95bbac9bfc3c5",
+    "archive_sha256": "94a88f486c214bc1f74f0c7b25708ff143291747154f21b0f4452631cf1fbb6c"
+  },
+  "gz-msgs": {
+    "repository": "https://github.com/gazebosim/gz-msgs",
+    "version": "12.0.2",
+    "tag": "gz-msgs12_12.0.2",
+    "commit": "703d291e80e90df00f9ec0c44a9ee1f399939c09",
+    "archive_sha256": "beb7c9cea292ea622acc6aeebeb9ee4b19803603c8506cb6b2650a35a48295d7"
+  },
+  "unreal": {
+    "version": "5.6.1",
+    "changelist": 44394996
+  },
+  "sdf_schema": "1.12",
+  "distribution": "Jetty",
+  "px4": {
+    "version": "1.16.0",
+    "commit": "6ea3539157ca358c70a515878b77077af7d4611d",
+    "repository": "https://github.com/PX4/PX4-Autopilot"
+  },
+  "real-gps": {
+    "repository": "Xovium-Tech/gz-real-gps-plugin",
+    "commit": "68f8cfb9cfc9e0b3b4e710f392e98b2ab3637bd7",
+    "branch": "main"
+  },
+  "gazebo-classic": {
+    "repository": "gazebosim/gazebo-classic",
+    "commit": "b22c6e15e52299865b31093b8feebc9ca19e26e8",
+    "branch": "gazebo11"
+  },
+  "rotors": {
+    "repository": "ethz-asl/rotors_simulator",
+    "commit": "cd813b7a8c375d677352aa20ad20047feb661126"
+  },
+  "gz-common": {
+    "repository": "https://github.com/gazebosim/gz-common",
+    "version": "7.4.0",
+    "tag": "gz-common7_7.4.0",
+    "commit": "18fb06db31d01adb813e68736dd4a350539b6452",
+    "archive_sha256": "dc986cf257c47bd0170e32d0df39796068341d4b848ccd92290e8bc054bed3cd"
+  }
+}

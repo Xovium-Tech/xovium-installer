@@ -44,7 +44,7 @@ validate_jobs() {
 
 validate_sim_settings() {
     validate_instance
-    [[ $SIM_HZ == 250 ]] || die 'SIM_HZ must be 250 to match the PX4 IMU/control lockstep rate.'
+    case "$SIM_HZ" in 250|500|1000) ;; *) die 'SIM_HZ must be 250, 500 or 1000; PX4 flight exchange stays at 250 Hz.' ;; esac
     [[ $SIM_SPEED =~ ^[0-9]+([.][0-9]+)?$ ]] || die 'SIM_SPEED must be nonnegative (0 means unlimited).'
     [[ $PX4_TIMEOUT =~ ^[1-9][0-9]*$ ]] || die 'PX4_TIMEOUT must be a positive integer.'
     [[ $PX4_STARTUP_TIMEOUT =~ ^[1-9][0-9]*$ ]] || die 'PX4_STARTUP_TIMEOUT must be a positive integer.'

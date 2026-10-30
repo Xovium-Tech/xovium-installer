@@ -392,6 +392,7 @@ def launch_options(ctx, name):
             model = 'custom' if shared_custom else vehicle
             env['XOVIUM_UE_MODEL'] = f'/Game/Models/{model}/{model}.{model}'
             env['XOVIUM_UE_CAMERA_SCENE'] = str(base / 'models' / model / 'scene.json')
+            env['XOVIUM_UE_SENSOR_MODEL'] = str(base / 'models' / model / 'project.json')
         for kind in ('world', 'model'):
             if item[kind] == 'custom' and not (kind == 'model' and shared_custom):
                 _, package = unreal_content(Path(item[kind + '_path']))

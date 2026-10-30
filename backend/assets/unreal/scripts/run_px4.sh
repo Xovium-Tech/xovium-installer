@@ -26,10 +26,7 @@ HELP
 fi
 
 load_config
-if [[ "$SIM_HZ" != 250 ]]; then
-    printf '%s\n' 'SIM_HZ must be 250 for the validated PX4 v1.16 lockstep integration.' >&2
-    exit 1
-fi
+validate_sim_settings
 PX4_INSTANCE="${PX4_INSTANCE:-0}"
 PX4_MAVLINK_ROUTER="${PX4_MAVLINK_ROUTER:-0}"
 default_speed_factor="$SIM_SPEED"

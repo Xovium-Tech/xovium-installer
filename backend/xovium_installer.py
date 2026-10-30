@@ -46,6 +46,7 @@ def parser():
     cli.add_argument("--status", action="store_true")
     cli.add_argument("--refresh-launchers", action="store_true", help="Refresh scripts, rebuild installed native bridges and regenerate shared assets; no apt changes")
     cli.add_argument("--refresh-assets", action="store_true", help="Regenerate installed simulator formats from the editable shared library")
+    cli.add_argument("--refresh-unreal", action="store_true", help="Rebuild only the installed Unreal integration and bundled sensor plugin; no apt changes")
     cli.add_argument("--keep-system-packages", action="store_true", help="Uninstall local files while retaining apt packages and repository")
     return cli
 
@@ -258,18 +259,18 @@ def main(argv=None):
         cli.error("--jobs must be from 1 to 128")
     if options.relocate:
         if (options.action != "install" or selection(options) or options.prefix or options.status
-                or options.refresh_launchers or options.refresh_assets or options.gazebo_backend or options.keep_system_packages or options.print_prefix):
+                or options.refresh_launchers or options.refresh_unreal or options.refresh_assets or options.gazebo_backend or options.keep_system_packages or options.print_prefix):
             cli.error("Use --relocate PATH on its own, optionally with --dry-run")
         relocate(ROOT, options)
         return 0
     ctx = Context(ROOT, options)
     if options.print_prefix:
-        if options.action != "install" or selection(options) or options.refresh_launchers or options.refresh_assets or options.status or options.gazebo_backend:
+        if options.action != "install" or selection(options) or options.refresh_launchers or options.refresh_unreal or options.refresh_assets or options.status or options.gazebo_backend:
             cli.error("Use --print-prefix on its own")
         print(ctx.storage)
         return 0
     if options.refresh_assets:
-        if options.action != 'install' or selection(options) or options.refresh_launchers or options.gazebo_backend or options.status:
+        if options.action != 'install' or selection(options) or options.refresh_launchers or options.refresh_unreal or options.gazebo_backend or options.status:
             cli.error('--refresh-assets is used on its own, optionally with --dry-run')
         from xovium.shared_assets import refresh as refresh_shared
         if not ctx.state.get('components'):
@@ -289,6 +290,15 @@ def main(argv=None):
                 if ctx.config.get('wizard'):
                     from xovium.profiles import apply
                     apply(ctx, ctx.config['wizard'])
+        return 0
+    if options.refresh_unreal:
+        if options.action != 'install' or selection(options) or options.gazebo_backend or options.status or options.refresh_launchers or options.refresh_assets:
+            cli.error('--refresh-unreal is used on its own, optionally with --jobs or --dry-run')
+        if options.dry_run:
+            apps.refresh_unreal(ctx)
+        else:
+            with ctx.locked():
+                apps.refresh_unreal(ctx)
         return 0
     if options.refresh_launchers:
         if options.action != "install" or selection(options) or options.gazebo_backend or options.status:

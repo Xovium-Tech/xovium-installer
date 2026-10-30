@@ -1,0 +1,37 @@
+{
+  "FileVersion": 3,
+  "Version": 2,
+  "VersionName": "0.2.0",
+  "FriendlyName": "Xovium Sensors",
+  "Description": "Simulation-time, Blueprint-extensible vehicle sensors and live diagnostics.",
+  "Category": "Simulation",
+  "CreatedBy": "Xovium Tech",
+  "CanContainContent": true,
+  "Modules": [
+    {
+      "Name": "XoviumSensorCore",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "XoviumSensorRendering",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "XoviumSensorUI",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "OpenCV",
+      "Enabled": true
+    },
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ]
+}

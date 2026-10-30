@@ -4,6 +4,7 @@
 #include "GameFramework/Pawn.h"
 #include "ue_px4/flight_model.hpp"
 #include "ue_px4/mavlink_link.hpp"
+#include "SensorTypes.h"
 #include "PX4Plane.generated.h"
 
 class UBoxComponent;
@@ -13,6 +14,9 @@ class UPX4PostPhysicsComponent;
 class USpringArmComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class USensorManagerComponent;
+class USensorManagerWidget;
+class UPX4SensorRouterComponent;
 
 UCLASS()
 class PX4UNREAL_API APX4Plane : public APawn
@@ -30,6 +34,9 @@ public:
     bool LoadCameraScene(const FString& ScenePath);
     UFUNCTION(BlueprintCallable, Category="Xovium|Cameras")
     bool SelectCamera(FName Name);
+    UFUNCTION(BlueprintPure, Category="Xovium|Sensors")
+    USensorManagerComponent* GetSensorManager() const { return SensorManager; }
+    UFUNCTION(BlueprintPure,Category="Xovium|Sensors") UPX4SensorRouterComponent* GetSensorRouter() const {return SensorRouter;}
 
 protected:
     virtual void BeginPlay() override;
@@ -45,6 +52,9 @@ private:
     void ChaseView();
     void FrontView();
     void BottomView();
+    UFUNCTION() void ToggleSensorPanel();
+    UFUNCTION() void HandleFlightRouting(FName Action,const FString& Json);
+    FSensorPhysicsState ReadSensorPhysics() const;
 
     UPROPERTY() TObjectPtr<UBoxComponent> Body;
     UPROPERTY() TObjectPtr<USpringArmComponent> CameraArm;
@@ -53,6 +63,11 @@ private:
     TMap<FName, float> CameraNearClip;
     FName SelectedCamera = TEXT("chase");
     UPROPERTY() TObjectPtr<UPX4PostPhysicsComponent> SensorTick;
+    UPROPERTY() TObjectPtr<USensorManagerComponent> SensorManager;
+    UPROPERTY() TObjectPtr<USensorManagerWidget> SensorPanel;
+    UPROPERTY() TObjectPtr<UPX4SensorRouterComponent> SensorRouter;
+    FSensorPhysicsState PreviousSensorPhysics;
+    ue_px4::GeoOrigin SensorOrigin;
     UPROPERTY() TObjectPtr<UPhysicalMaterial> GroundContactMaterial;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Visuals;
 
@@ -61,9 +76,13 @@ private:
     ue_px4::Controls AppliedControls;
     FVector PreviousVelocity = FVector::ZeroVector;
     uint64 TimeUs = 1000000;
+    static constexpr uint64 FlightStepUs = 4000;
+    static constexpr double FlightStepSeconds = .004;
     uint64 StepUs = 4000;
+    uint64 StepsPerFlightFrame = 1;
     uint64 CompletedSteps = 0;
     uint64 LastRoverControlsUs = 0;
+    uint64 LastFlightControlsUs = 0;
     double StepSeconds = 0.004;
     double Speed = 1.0;
     double ControlTimeout = 30.0;
@@ -72,6 +91,7 @@ private:
     bool bRover = false;
     bool bReady = false;
     bool bHaveControls = false;
+    bool bWaitForFlightControls = true;
     bool bStepPending = false;
     bool bFailed = false;
 };

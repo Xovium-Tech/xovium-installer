@@ -11,9 +11,11 @@ Visible simulation starts in a 1280x720 window.
 --offscreen  Vulkan rendering without a visible window.
 --camera NAME  Initial view: chase (default), front, bottom, or an authored camera name.
                During simulation: 1 chase, 2 front, 3 bottom.
+F4          Open the sensor manager; selected managed inputs can be routed to PX4.
 --speed N    Wall-clock target; 1 real time, 0 unlimited, e.g. 5 five times real time.
---hz N       Physics/sensor rate; currently must be 250 for PX4 lockstep.
-R1 rover runs at real time with cached 100 Hz controls and 250 Hz sensors.
+--hz N       Completed physics/sensor step rate: 250 (default), 500 or 1000 Hz.
+             PX4 flight sensor/actuator exchange remains at 250 Hz.
+R1 rover runs at real time with cached 100 Hz controls and 250 Hz flight sensors.
 --editor     Open the interactive editor (alias for ./run_editor.sh).
 TCP simulator port is 4560 + instance. Extra engine options go after --.
 EOF
@@ -52,6 +54,7 @@ args+=(-game)
 [[ -z ${XOVIUM_UE_WORLD:-} ]] || args+=(-PX4CustomWorld)
 [[ -z ${XOVIUM_UE_MODEL:-} ]] || args+=("-PX4Model=$XOVIUM_UE_MODEL")
 [[ -z ${XOVIUM_UE_CAMERA_SCENE:-} ]] || args+=("-PX4CameraScene=$XOVIUM_UE_CAMERA_SCENE")
+[[ -z ${XOVIUM_UE_SENSOR_MODEL:-} ]] || args+=("-XoviumSensorModel=$XOVIUM_UE_SENSOR_MODEL")
 args+=("-PX4Camera=$camera_view")
 case "$render_mode" in
     headless) args+=(-nullrhi) ;;

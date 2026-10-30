@@ -1,0 +1,3237 @@
+{
+  "gz_sensors_version": "10.1.1",
+  "scenarios": [
+    {
+      "name": "stationary",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "velocity",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        1,
+        2,
+        0.5
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            0.9999999999999998,
+            2,
+            0.4999999999999997
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0.028093108923948507,
+                -0.028093108923948534,
+                0.0688137821521025
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.22190689107605152,
+                0.22190689107605147,
+                -0.5435586535436919
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                -0.2780931089239487,
+                0.2780931089239483,
+                0.6811862178478967
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                0.528093108923948,
+                0.5280931089239486,
+                1.2935586535436916
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "moving_target",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        1,
+        2,
+        0.5
+      ],
+      "target_velocity": [
+        0.5,
+        -0.2,
+        0.1
+      ],
+      "target_angular": [
+        0,
+        0,
+        0.03
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            0.9999999999999998,
+            2,
+            0.4999999999999997
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0.028093108923948507,
+                -0.028093108923948534,
+                0.0688137821521025
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.22190689107605152,
+                0.22190689107605147,
+                -0.5435586535436919
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                -0.2780931089239487,
+                0.2780931089239483,
+                0.6811862178478967
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                0.528093108923948,
+                0.5280931089239486,
+                1.2935586535436916
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rotated_sensor",
+      "depth": 40,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        1,
+        2,
+        0.5
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0.2,
+        -0.1,
+        0.7
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 41.97903823852539,
+          "range_variance": 0,
+          "velocity": [
+            2.092936434746394,
+            0.9259303371867762,
+            0.11077044185267522
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 49.04249191284179,
+              "range_variance": 0,
+              "velocity": [
+                0.17979214483516304,
+                -0.1797921448351632,
+                0.4403990146067199
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 53.59703063964844,
+              "range_variance": 0,
+              "velocity": [
+                0.3434419638514352,
+                0.34344196385143516,
+                -0.8412575676954012
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 45.27204513549805,
+              "range_variance": 0,
+              "velocity": [
+                0.11195937955474138,
+                -0.11195937955474124,
+                -0.2742433518277074
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 41.97903823852539,
+              "range_variance": 0,
+              "velocity": [
+                0.4112747291318568,
+                0.41127472913185725,
+                1.0074132304744143
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reference_rotation",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        1,
+        2,
+        0.5
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0.2,
+        0.3,
+        0.5
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            1.606651961958118,
+            1.4530262511589234,
+            0.746581667722411
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                -0.0096499767982481,
+                -0.023645370345403385,
+                0.07524331572388795
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.4483125159649038,
+                0.0011068538540078639,
+                -0.4392675828695674
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                -0.3070836613844845,
+                0.4926379578587696,
+                0.5307482314952512
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                0.30234684487021285,
+                0.4936587604354467,
+                1.3769335739918815
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no_bottom",
+      "depth": 150,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": false,
+          "has_target": false,
+          "target_type": 0,
+          "range": 0,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "covariance": [],
+          "beams": [
+            {
+              "id": 1,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 2,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 3,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 4,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "one_beam",
+      "depth": 80,
+      "patches": 1,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        1,
+        2,
+        0.5
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": false,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82609558105469,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "covariance": [],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0.028093108923948507,
+                -0.028093108923948534,
+                0.0688137821521025
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 3,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 4,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "three_beams",
+      "depth": 80,
+      "patches": 3,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        1,
+        2,
+        0.5
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82609558105467,
+          "range_variance": 0,
+          "velocity": [
+            1,
+            1.9999999999999996,
+            0.4999999999999998
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0.028093108923948507,
+                -0.028093108923948534,
+                0.0688137821521025
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.22190689107605152,
+                0.22190689107605147,
+                -0.5435586535436919
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                -0.2780931089239487,
+                0.2780931089239483,
+                0.6811862178478967
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bottom_mean",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0.02,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            4.9065389333867974e-18,
+            -0.023094010767585035
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                -0.007071067811865468,
+                0.0070710678118654745,
+                -0.017320508075688773
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.007071067811865477,
+                0.007071067811865476,
+                -0.01732050807568877
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.007071067811865481,
+                -0.007071067811865473,
+                -0.017320508075688773
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                -0.007071067811865468,
+                -0.007071067811865476,
+                -0.017320508075688773
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bottom_covariance",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "never",
+      "bottom_mean": 0,
+      "bottom_stddev": 0.02,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            0.014812420479924952,
+            -0.03018481318363388,
+            0.008774641977361816
+          ],
+          "covariance": [
+            0.0008000000000000004,
+            -4.4408920985006264e-20,
+            4.4408920985006264e-20,
+            -4.4408920985006264e-20,
+            0.0007999999999999999,
+            -3.33066907387547e-20,
+            4.4408920985006264e-20,
+            -3.33066907387547e-20,
+            0.0001333333333333334
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0.00315153717994286,
+                -0.003151537179942863,
+                0.007719657996269867
+              ],
+              "covariance": [
+                4.99999999999999e-05,
+                -4.999999999999995e-05,
+                0.0001224744871391588,
+                -4.999999999999995e-05,
+                4.9999999999999996e-05,
+                -0.00012247448713915892,
+                0.00012247448713915878,
+                -0.00012247448713915892,
+                0.0003000000000000001
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                -0.009768014996001228,
+                -0.009768014996001226,
+                0.023926652540057262
+              ],
+              "covariance": [
+                5.000000000000002e-05,
+                5.0000000000000016e-05,
+                -0.00012247448713915892,
+                5.000000000000001e-05,
+                5e-05,
+                -0.0001224744871391589,
+                -0.00012247448713915892,
+                -0.0001224744871391589,
+                0.0002999999999999999
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.008097771235946847,
+                -0.008097771235946839,
+                -0.019835407581856444
+              ],
+              "covariance": [
+                5.000000000000009e-05,
+                -5.000000000000003e-05,
+                -0.00012247448713915903,
+                -5.000000000000002e-05,
+                4.999999999999996e-05,
+                0.00012247448713915887,
+                -0.000122474487139159,
+                0.00012247448713915887,
+                0.0003
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                0.0059249168200739815,
+                0.005924916820073988,
+                0.014513022977614759
+              ],
+              "covariance": [
+                4.99999999999999e-05,
+                4.9999999999999955e-05,
+                0.0001224744871391588,
+                4.999999999999995e-05,
+                5e-05,
+                0.00012247448713915892,
+                0.00012247448713915878,
+                0.00012247448713915892,
+                0.0003000000000000001
+              ]
+            }
+          ]
+        }
+      ],
+      "noise_stats": {
+        "count": 10000,
+        "mean": [
+          -0.0007048882196686845,
+          -5.737621968683409e-05,
+          6.274706505941103e-05
+        ],
+        "covariance": [
+          0.0008212200048660244,
+          -2.5900261708866856e-06,
+          3.7078492988681103e-06,
+          -2.590026170886686e-06,
+          0.0007998827651109245,
+          3.3334100657175654e-06,
+          3.707849298868117e-06,
+          3.3334100657175654e-06,
+          0.00013319848641441266
+        ]
+      }
+    },
+    {
+      "name": "water_current",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "never",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -1,
+            -0.5,
+            -0.19999999999999976
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.12373724356957923,
+                0.12373724356957934,
+                -0.3030931089239484
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.12626275643042062,
+                -0.1262627564304206,
+                0.30927932677184594
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.00126275643042068,
+                0.0012627564304206786,
+                0.003093108923948953
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.24873724356957908,
+                -0.24873724356957935,
+                -0.6092793267718457
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "water_shear",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "never",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0.01,
+        -0.005,
+        0.002
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -0.5999999999999995,
+            -0.7000000000000003,
+            -0.11999999999999983
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.024242346141747504,
+                0.02424234614174753,
+                -0.05938137821520993
+              ],
+              "covariance": [
+                0.0009899234614174747,
+                -0.0009899234614174756,
+                0.002424807364882526,
+                -0.0009899234614174756,
+                0.0009899234614174765,
+                -0.002424807364882528,
+                0.002424807364882526,
+                -0.0024248073648825284,
+                0.0059395407685048605
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.12575765385825238,
+                -0.12575765385825236,
+                0.3080420832022664
+              ],
+              "covariance": [
+                2.5512860841098532e-08,
+                2.5512860841098525e-08,
+                -6.249349093932544e-08,
+                2.5512860841098525e-08,
+                2.5512860841098522e-08,
+                -6.249349093932543e-08,
+                -6.249349093932543e-08,
+                -6.249349093932541e-08,
+                1.5307716504659108e-07
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                0.04924234614174768,
+                -0.04924234614174762,
+                -0.12061862178478963
+              ],
+              "covariance": [
+                0.0002550765385825248,
+                -0.00025507653858252447,
+                -0.0006248073648825315,
+                -0.00025507653858252447,
+                0.00025507653858252414,
+                0.0006248073648825307,
+                -0.0006248073648825314,
+                0.0006248073648825307,
+                0.001530459231495146
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.1992423461417474,
+                -0.19924234614174763,
+                -0.48804208320226633
+              ],
+              "covariance": [
+                0.0002449744871391582,
+                0.00024497448713915846,
+                0.0006000624934909382,
+                0.00024497448713915846,
+                0.0002449744871391587,
+                0.0006000624934909388,
+                0.0006000624934909382,
+                0.0006000624934909388,
+                0.0014698469228349522
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "water_time",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "never",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0.01,
+        -0.005,
+        0.002
+      ],
+      "time_slope": [
+        0.003,
+        -0.001,
+        0.002
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -0.8999999999999996,
+            -0.6000000000000003,
+            -0.3199999999999998
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.1354795897113268,
+                0.13547958971132693,
+                -0.33185586535436873
+              ],
+              "covariance": [
+                0.0009899234614174743,
+                -0.0009899234614174754,
+                0.0024248073648825254,
+                -0.0009899234614174754,
+                0.0009899234614174765,
+                -0.0024248073648825276,
+                0.0024248073648825254,
+                -0.002424807364882528,
+                0.00593954076850486
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.08952041028867294,
+                -0.08952041028867293,
+                0.21927932677184594
+              ],
+              "covariance": [
+                2.5512860841100514e-08,
+                2.551286084110051e-08,
+                -6.249349093933028e-08,
+                2.551286084110051e-08,
+                2.5512860841100507e-08,
+                -6.249349093933027e-08,
+                -6.24934909393303e-08,
+                -6.249349093933028e-08,
+                1.5307716504660294e-07
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                0.060479589711327116,
+                -0.06047958971132704,
+                -0.14814413464563067
+              ],
+              "covariance": [
+                0.0002550765385825246,
+                -0.00025507653858252425,
+                -0.000624807364882531,
+                -0.00025507653858252425,
+                0.0002550765385825239,
+                0.0006248073648825301,
+                -0.000624807364882531,
+                0.0006248073648825301,
+                0.0015304592314951447
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.2854795897113267,
+                -0.28547958971132703,
+                -0.6992793267718456
+              ],
+              "covariance": [
+                0.00024497448713915883,
+                0.0002449744871391591,
+                0.0006000624934909399,
+                0.0002449744871391591,
+                0.0002449744871391594,
+                0.0006000624934909406,
+                0.0006000624934909399,
+                0.0006000624934909406,
+                0.0014698469228349564
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "water_noise_discarded",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "never",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 3,
+      "water_stddev": 0.2,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -1,
+            -0.5,
+            -0.19999999999999976
+          ],
+          "covariance": [
+            0.08000000000000006,
+            -4.440892098500627e-18,
+            4.440892098500627e-18,
+            -4.440892098500627e-18,
+            0.08,
+            -3.3306690738754703e-18,
+            4.440892098500627e-18,
+            -3.3306690738754703e-18,
+            0.013333333333333341
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.12373724356957923,
+                0.12373724356957934,
+                -0.3030931089239484
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.12626275643042062,
+                -0.1262627564304206,
+                0.30927932677184594
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.00126275643042068,
+                0.0012627564304206786,
+                0.003093108923948953
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.24873724356957908,
+                -0.24873724356957935,
+                -0.6092793267718457
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "water_obstructed",
+      "depth": 10,
+      "patches": 4,
+      "bottom_mode": "never",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": false,
+          "has_target": false,
+          "target_type": 0,
+          "range": 0,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "covariance": [],
+          "beams": [
+            {
+              "id": 1,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 2,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 3,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            },
+            {
+              "id": 4,
+              "locked": false,
+              "range": 0,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "water_missing",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "never",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": false,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": false,
+          "has_target": false,
+          "target_type": 0,
+          "range": 0,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "covariance": [],
+          "beams": []
+        }
+      ]
+    },
+    {
+      "name": "best_bottom",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "best",
+      "water_mode": "best",
+      "bottom_mean": 0,
+      "bottom_stddev": 0.001,
+      "water_mean": 0,
+      "water_stddev": 0.01,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            -0.00021803142377186334,
+            0.002882378241959428,
+            -0.0006412098151125586
+          ],
+          "covariance": [
+            2.0000000000000008e-06,
+            -1.1102230246251565e-22,
+            1.1102230246251565e-22,
+            -1.1102230246251565e-22,
+            1.9999999999999995e-06,
+            -8.326672684688674e-23,
+            1.1102230246251565e-22,
+            -8.326672684688674e-23,
+            3.3333333333333346e-07
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                -0.0005291130475948461,
+                0.0005291130475948467,
+                -0.0012960569828563246
+              ],
+              "covariance": [
+                1.2499999999999973e-07,
+                -1.2499999999999984e-07,
+                3.0618621784789693e-07,
+                -1.2499999999999986e-07,
+                1.2499999999999997e-07,
+                -3.0618621784789724e-07,
+                3.06186217847897e-07,
+                -3.0618621784789724e-07,
+                7.500000000000001e-07
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0.0005841407291675379,
+                0.0005841407291675378,
+                -0.00143084672443777
+              ],
+              "covariance": [
+                1.2500000000000005e-07,
+                1.2500000000000005e-07,
+                -3.061862178478973e-07,
+                1.2500000000000005e-07,
+                1.2500000000000002e-07,
+                -3.0618621784789724e-07,
+                -3.0618621784789724e-07,
+                -3.0618621784789724e-07,
+                7.499999999999997e-07
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                -0.000245989368837976,
+                0.00024598936883797574,
+                0.0006025484358023297
+              ],
+              "covariance": [
+                1.250000000000002e-07,
+                -1.2500000000000005e-07,
+                -3.061862178478975e-07,
+                -1.2500000000000005e-07,
+                1.2499999999999991e-07,
+                3.0618621784789714e-07,
+                -3.061862178478975e-07,
+                3.061862178478971e-07,
+                7.499999999999999e-07
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                8.19459753793536e-05,
+                8.194597537935368e-05,
+                0.00020072582615408968
+              ],
+              "covariance": [
+                1.2499999999999973e-07,
+                1.2499999999999986e-07,
+                3.0618621784789693e-07,
+                1.249999999999999e-07,
+                1.2500000000000002e-07,
+                3.061862178478973e-07,
+                3.06186217847897e-07,
+                3.061862178478973e-07,
+                7.500000000000001e-07
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "best_water",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "best",
+      "water_mode": "best",
+      "bottom_mean": 0,
+      "bottom_stddev": 0.01,
+      "water_mean": 0,
+      "water_stddev": 0.001,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -1,
+            -0.5,
+            -0.19999999999999976
+          ],
+          "covariance": [
+            2.0000000000000008e-06,
+            -1.1102230246251565e-22,
+            1.1102230246251565e-22,
+            -1.1102230246251565e-22,
+            1.9999999999999995e-06,
+            -8.326672684688674e-23,
+            1.1102230246251565e-22,
+            -8.326672684688674e-23,
+            3.3333333333333346e-07
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.12373724356957923,
+                0.12373724356957934,
+                -0.3030931089239484
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.12626275643042062,
+                -0.1262627564304206,
+                0.30927932677184594
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.00126275643042068,
+                0.0012627564304206786,
+                0.003093108923948953
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.24873724356957908,
+                -0.24873724356957935,
+                -0.6092793267718457
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "both_modes",
+      "depth": 80,
+      "patches": 4,
+      "bottom_mode": "always",
+      "water_mode": "always",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 1,
+          "range": 91.82608032226561,
+          "range_variance": 0,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 91.82609558105469,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 91.82609558105467,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 91.82608032226561,
+              "range_variance": 0,
+              "velocity": [
+                0,
+                0,
+                0
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -1,
+            -0.5,
+            -0.19999999999999976
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.12373724356957923,
+                0.12373724356957934,
+                -0.3030931089239484
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.12626275643042062,
+                -0.1262627564304206,
+                0.30927932677184594
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.00126275643042068,
+                0.0012627564304206786,
+                0.003093108923948953
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.24873724356957908,
+                -0.24873724356957935,
+                -0.6092793267718457
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "best_no_bottom",
+      "depth": 150,
+      "patches": 4,
+      "bottom_mode": "best",
+      "water_mode": "best",
+      "bottom_mean": 0,
+      "bottom_stddev": 0,
+      "water_mean": 0,
+      "water_stddev": 0,
+      "environment": true,
+      "velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_velocity": [
+        0,
+        0,
+        0
+      ],
+      "target_angular": [
+        0,
+        0,
+        0
+      ],
+      "rpy": [
+        0,
+        0,
+        0
+      ],
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        0.5,
+        0.2
+      ],
+      "gradient": [
+        0,
+        0,
+        0
+      ],
+      "time_slope": [
+        0,
+        0,
+        0
+      ],
+      "messages": [
+        {
+          "has_velocity": true,
+          "has_target": true,
+          "target_type": 2,
+          "range": 46.18802153517006,
+          "range_variance": 177.77777777777774,
+          "velocity": [
+            -1,
+            -0.5,
+            -0.19999999999999976
+          ],
+          "covariance": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "beams": [
+            {
+              "id": 1,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.12373724356957923,
+                0.12373724356957934,
+                -0.3030931089239484
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 2,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.12626275643042062,
+                -0.1262627564304206,
+                0.30927932677184594
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 3,
+              "locked": true,
+              "range": 46.188021535170066,
+              "range_variance": 177.77777777777783,
+              "velocity": [
+                -0.00126275643042068,
+                0.0012627564304206786,
+                0.003093108923948953
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": 4,
+              "locked": true,
+              "range": 46.18802153517006,
+              "range_variance": 177.77777777777774,
+              "velocity": [
+                -0.24873724356957908,
+                -0.24873724356957935,
+                -0.6092793267718457
+              ],
+              "covariance": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "producer": "tests/gazebo/dvl_reference.cpp",
+    "sha256": "10972be575dc2569cd09ac60a7e16cc0807daa6a99bdd1e3439224b55c188984",
+    "source_lock": "Documentation/gazebo-source-lock.json",
+    "render_engine": "gz-rendering 10.0.2 Ogre2, headless EGL",
+    "scenario": "Actual rendered DVL transport messages: plane/patch targets, target kinematics, constant or linear space/time water field. All input vectors/world poses are Gazebo ENU; output reference frame FLU.",
+    "cleanup": "Fresh process per scene avoids an Ogre2 2.3.1 compositor assertion when recreating a scene; each process explicitly destroys sensors and unloads renderer normally.",
+    "noise": "Bottom cases with nonzero stddev compare covariance and distribution bounds, not identical RNG samples. Jetty discards water noise results; fixture verifies its actual behavior."
+  }
+}

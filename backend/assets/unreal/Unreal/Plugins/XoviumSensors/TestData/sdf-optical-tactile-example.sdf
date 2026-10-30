@@ -1,0 +1,4 @@
+<plugin name="gz::sim::systems::OpticalTactilePlugin" filename="gz-sim-opticaltactileplugin-system">
+  <enabled>true</enabled><namespace>optical_tactile_plugin</namespace>
+  <visualization_resolution>1</visualization_resolution><extended_sensing>0.001</extended_sensing>
+</plugin>

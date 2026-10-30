@@ -1,0 +1,744 @@
+{
+  "source_commit": "68f8cfb9cfc9e0b3b4e710f392e98b2ab3637bd7",
+  "geographic": [
+    {
+      "input": [
+        47.397742,
+        8.545594,
+        489.4,
+        0,
+        0,
+        0,
+        10,
+        20,
+        3
+      ],
+      "lla": [
+        47.39774200000002,
+        8.545594,
+        489.4000000022352
+      ],
+      "velocity_enu": [
+        20,
+        10,
+        -2.9999999999999956
+      ]
+    },
+    {
+      "input": [
+        47.397742,
+        8.545594,
+        489.4,
+        1000,
+        -2000,
+        -300,
+        5,
+        7,
+        -1
+      ],
+      "lla": [
+        47.4067323537784,
+        8.519099100710735,
+        789.7914455514401
+      ],
+      "velocity_enu": [
+        6.998610387934715,
+        5.002225766854767,
+        0.9985940192623413
+      ]
+    },
+    {
+      "input": [
+        80,
+        179.99,
+        0,
+        500,
+        50000,
+        -50,
+        30,
+        20,
+        1
+      ],
+      "lla": [
+        79.99455710401897,
+        -177.4324320840686,
+        245.35978004150093
+      ],
+      "velocity_enu": [
+        21.316233857862933,
+        29.084537023935987,
+        -0.841356179150293
+      ]
+    },
+    {
+      "input": [
+        -90,
+        0,
+        100,
+        0,
+        0,
+        0,
+        1,
+        2,
+        3
+      ],
+      "lla": [
+        -90,
+        0,
+        100
+      ],
+      "velocity_enu": [
+        2,
+        1,
+        -3
+      ]
+    },
+    {
+      "input": [
+        0,
+        0,
+        0,
+        100000,
+        200000,
+        -10000,
+        100,
+        200,
+        -5
+      ],
+      "lla": [
+        0.902423693856267,
+        1.7932323683674958,
+        13917.566257165745
+      ],
+      "velocity_enu": [
+        199.7455892119984,
+        99.81031762751022,
+        12.82965648203831
+      ]
+    },
+    {
+      "input": [
+        -35,
+        -170,
+        1500,
+        -30000,
+        -50000,
+        1000,
+        40,
+        -15,
+        7
+      ],
+      "lla": [
+        -35.269138049740995,
+        -170.54946393102045,
+        766.5301276063547
+      ],
+      "velocity_enu": [
+        -14.834279315669562,
+        40.049280383773024,
+        -7.071018167607194
+      ]
+    }
+  ],
+  "receiver": [
+    {
+      "scenario": 0,
+      "time": 0,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.010628904172368,
+      "vdop": 1.5494952522654826,
+      "eph": 0.45478300687756557,
+      "epv": 0.6972728635194672,
+      "speed_accuracy": 0.046248691324335824
+    },
+    {
+      "scenario": 0,
+      "time": 0.2,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0106327651204927,
+      "vdop": 1.5495100046914032,
+      "eph": 0.4547847443042217,
+      "epv": 0.6972795021111314,
+      "speed_accuracy": 0.046249052967154404
+    },
+    {
+      "scenario": 0,
+      "time": 30,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0112089676114755,
+      "vdop": 1.551641945700175,
+      "eph": 0.455044035425164,
+      "epv": 0.6982388755650788,
+      "speed_accuracy": 0.04630156789889849
+    },
+    {
+      "scenario": 0,
+      "time": 60,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0117908303456102,
+      "vdop": 1.5536542781836127,
+      "eph": 0.4553058736555246,
+      "epv": 0.6991444251826258,
+      "speed_accuracy": 0.046351660572260665
+    },
+    {
+      "scenario": 0,
+      "time": 90,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0123744095176124,
+      "vdop": 1.555530630467033,
+      "eph": 0.45556848428292557,
+      "epv": 0.6999887837101649,
+      "speed_accuracy": 0.04639893241880208
+    },
+    {
+      "scenario": 1,
+      "time": 0,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.010628904172368,
+      "vdop": 1.5494952522654826,
+      "eph": 1.515943356258552,
+      "epv": 2.324242878398224,
+      "speed_accuracy": 0.14799581223787464
+    },
+    {
+      "scenario": 1,
+      "time": 0.2,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0106327651204927,
+      "vdop": 1.5495100046914032,
+      "eph": 1.5159491476807392,
+      "epv": 2.3242650070371047,
+      "speed_accuracy": 0.1479969694948941
+    },
+    {
+      "scenario": 1,
+      "time": 30,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0112089676114755,
+      "vdop": 1.551641945700175,
+      "eph": 1.5168134514172134,
+      "epv": 2.3274629185502627,
+      "speed_accuracy": 0.14816501727647516
+    },
+    {
+      "scenario": 1,
+      "time": 60,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0117908303456102,
+      "vdop": 1.5536542781836127,
+      "eph": 1.5176862455184152,
+      "epv": 2.330481417275419,
+      "speed_accuracy": 0.14832531383123412
+    },
+    {
+      "scenario": 1,
+      "time": 90,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0123744095176124,
+      "vdop": 1.555530630467033,
+      "eph": 1.5185616142764187,
+      "epv": 2.3332959457005495,
+      "speed_accuracy": 0.14847658374016665
+    },
+    {
+      "scenario": 2,
+      "time": 0,
+      "fix": 3,
+      "visible": 7,
+      "used": 5,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 3.010364062365945,
+      "vdop": 2.989275245418511,
+      "eph": 18.06218437419567,
+      "epv": 17.935651472511065,
+      "speed_accuracy": 1.2727235541456228
+    },
+    {
+      "scenario": 2,
+      "time": 0.2,
+      "fix": 3,
+      "visible": 7,
+      "used": 5,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 3.0103197377341737,
+      "vdop": 2.9891024982052756,
+      "eph": 18.061918426405043,
+      "epv": 17.934614989231655,
+      "speed_accuracy": 1.2726776025903839
+    },
+    {
+      "scenario": 2,
+      "time": 30,
+      "fix": 3,
+      "visible": 7,
+      "used": 5,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 3.0037581853445925,
+      "vdop": 2.963412680597326,
+      "eph": 18.022549112067555,
+      "epv": 17.780476083583956,
+      "speed_accuracy": 1.2658570281194754
+    },
+    {
+      "scenario": 2,
+      "time": 60,
+      "fix": 3,
+      "visible": 7,
+      "used": 5,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 2.9972433945397423,
+      "vdop": 2.937659813376381,
+      "eph": 17.983460367238454,
+      "epv": 17.625958880258285,
+      "speed_accuracy": 1.259046537293789
+    },
+    {
+      "scenario": 2,
+      "time": 90,
+      "fix": 3,
+      "visible": 7,
+      "used": 5,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 2.9908265997731855,
+      "vdop": 2.9120309754295928,
+      "eph": 17.944959598639112,
+      "epv": 17.472185852577557,
+      "speed_accuracy": 1.2522967434516084
+    },
+    {
+      "scenario": 3,
+      "time": 0,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.010628904172368,
+      "vdop": 1.5494952522654826,
+      "eph": 1.515943356258552,
+      "epv": 2.324242878398224,
+      "speed_accuracy": 0.14799581223787464
+    },
+    {
+      "scenario": 3,
+      "time": 0.2,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0106327651204927,
+      "vdop": 1.5495100046914032,
+      "eph": 1.5159491476807392,
+      "epv": 2.3242650070371047,
+      "speed_accuracy": 0.1479969694948941
+    },
+    {
+      "scenario": 3,
+      "time": 30,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": true,
+      "hdop": 1.0112089676114755,
+      "vdop": 1.551641945700175,
+      "eph": 1.5168134514172134,
+      "epv": 2.3274629185502627,
+      "speed_accuracy": 0.14816501727647516
+    },
+    {
+      "scenario": 3,
+      "time": 60,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": true,
+      "hdop": 1.0117908303456102,
+      "vdop": 1.5536542781836127,
+      "eph": 1.5176862455184152,
+      "epv": 2.330481417275419,
+      "speed_accuracy": 0.14832531383123412
+    },
+    {
+      "scenario": 3,
+      "time": 90,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": true,
+      "hdop": 1.0123744095176124,
+      "vdop": 1.555530630467033,
+      "eph": 1.5185616142764187,
+      "epv": 2.3332959457005495,
+      "speed_accuracy": 0.14847658374016665
+    },
+    {
+      "scenario": 4,
+      "time": 0,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 4,
+      "time": 0.2,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 4,
+      "time": 30,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 4,
+      "time": 60,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 4,
+      "time": 90,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 5,
+      "time": 0,
+      "fix": 1,
+      "visible": 0,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 5,
+      "time": 0.2,
+      "fix": 1,
+      "visible": 0,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 5,
+      "time": 30,
+      "fix": 1,
+      "visible": 0,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 5,
+      "time": 60,
+      "fix": 1,
+      "visible": 0,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 5,
+      "time": 90,
+      "fix": 1,
+      "visible": 0,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 6,
+      "time": 0,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 6,
+      "time": 0.2,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 6,
+      "time": 30,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 6,
+      "time": 60,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 6,
+      "time": 90,
+      "fix": 1,
+      "visible": 7,
+      "used": 0,
+      "valid": false,
+      "spoofing": false,
+      "hdop": 9999,
+      "vdop": 9999,
+      "eph": 9999,
+      "epv": 9999,
+      "speed_accuracy": 9999
+    },
+    {
+      "scenario": 7,
+      "time": 0,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.010628904172368,
+      "vdop": 1.5494952522654826,
+      "eph": 1.515943356258552,
+      "epv": 2.324242878398224,
+      "speed_accuracy": 0.14799581223787464
+    },
+    {
+      "scenario": 7,
+      "time": 0.2,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0106327651204927,
+      "vdop": 1.5495100046914032,
+      "eph": 1.5159491476807392,
+      "epv": 2.3242650070371047,
+      "speed_accuracy": 0.1479969694948941
+    },
+    {
+      "scenario": 7,
+      "time": 30,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0112089676114755,
+      "vdop": 1.551641945700175,
+      "eph": 1.5168134514172134,
+      "epv": 2.3274629185502627,
+      "speed_accuracy": 0.14816501727647516
+    },
+    {
+      "scenario": 7,
+      "time": 60,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0117908303456102,
+      "vdop": 1.5536542781836127,
+      "eph": 1.5176862455184152,
+      "epv": 2.330481417275419,
+      "speed_accuracy": 0.14832531383123412
+    },
+    {
+      "scenario": 7,
+      "time": 90,
+      "fix": 3,
+      "visible": 7,
+      "used": 7,
+      "valid": true,
+      "spoofing": false,
+      "hdop": 1.0123744095176124,
+      "vdop": 1.555530630467033,
+      "eph": 1.5185616142764187,
+      "epv": 2.3332959457005495,
+      "speed_accuracy": 0.14847658374016665
+    }
+  ],
+  "statistics_count": 12000,
+  "statistics": [
+    [
+      -0.006928905428105702,
+      1.24058152288448,
+      0.99315471566125
+    ],
+    [
+      -0.017924276952266872,
+      1.0313502962391592,
+      0.9933253228708908
+    ],
+    [
+      -0.008715167444180046,
+      5.387315393558814,
+      0.9934465646164743
+    ],
+    [
+      -0.0007833425103811858,
+      0.0035549512462799246,
+      0.9037160038901872
+    ],
+    [
+      0.0007364293559056866,
+      0.002945636110157756,
+      0.9045267136341362
+    ],
+    [
+      0.0016786919061169412,
+      0.01562160213487843,
+      0.9054455479155884
+    ]
+  ],
+  "provenance": {
+    "producer": "tests/gazebo/real_gps_reference.cpp",
+    "sha256": "4d44c36916a8d339e499bada78bbd84a36b649576b748e5652593f076c111cf2",
+    "reference_sources": "Unmodified pinned Receiver/Almanac/Geometry plus Gazebo Math 9.3.0 Coordinates adapter",
+    "statistics": "12000 independent seeds; ENU position errors metres, ENU velocity errors m/s; compare distributions across standard libraries."
+  }
+}

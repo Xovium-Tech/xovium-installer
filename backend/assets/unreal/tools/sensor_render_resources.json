@@ -1,0 +1,7 @@
+[
+  "M_SensorSegmentationStencil",
+  "T_SensorThermalRamp",
+  "M_SensorThermalSignature",
+  "M_SensorLidarSurface",
+  "M_SensorBrownDistortion"
+]

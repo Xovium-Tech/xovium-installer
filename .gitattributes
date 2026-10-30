@@ -4,6 +4,7 @@
 *.py text eol=lf
 *.png binary
 *.xovmodel binary
+*.uasset binary
 /backend/assets/patches/*.patch -whitespace
 
 # Unreal requires these C# build rules; omit configuration from language stats.
@@ -33,11 +34,20 @@
 **/.agents/** export-ignore
 **/.codex/** export-ignore
 **/docs/** export-ignore
+**/Documentation export-ignore
+**/Documentation/** export-ignore
 **/tests/** export-ignore
+**/Tests export-ignore
+**/Tests/** export-ignore
+**/TestData export-ignore
+**/TestData/** export-ignore
 **/test/** export-ignore
 **/examples/** export-ignore
 **/screenshots/** export-ignore
 **/videos/** export-ignore
+# Editor authoring helpers need test fixtures; committed assets are runtime inputs.
+/backend/assets/unreal/tools/create_sensor_templates.py export-ignore
+/backend/assets/unreal/tools/create_sensor_materials.py export-ignore
 
 # Generated binaries, downloaded archives and local state never belong in a
 # source archive. Do not exclude mesh formats (.obj/.fbx) or texture images:

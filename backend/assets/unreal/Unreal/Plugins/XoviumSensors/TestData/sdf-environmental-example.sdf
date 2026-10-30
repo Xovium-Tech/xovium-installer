@@ -1,0 +1,4 @@
+<sensor name="temperature_probe" type="custom" gz:type="environmental_sensor/temperature" xmlns:gz="https://gazebosim.org">
+  <update_rate>10</update_rate>
+  <frame_id>temperature_probe</frame_id>
+</sensor>

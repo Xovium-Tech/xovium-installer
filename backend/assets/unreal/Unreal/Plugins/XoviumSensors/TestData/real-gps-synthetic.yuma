@@ -1,0 +1,337 @@
+# Synthetic test constellation, NOT a real satellite almanac.
+ID: 1
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 25.202862527721603
+Argument of Perigee(rad): 0
+Mean Anom(rad): 0
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 2
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 25.202862527721603
+Argument of Perigee(rad): 0
+Mean Anom(rad): 1.5707963267948966
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 3
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 25.202862527721603
+Argument of Perigee(rad): 0
+Mean Anom(rad): 3.1415926535897931
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 4
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 25.202862527721603
+Argument of Perigee(rad): 0
+Mean Anom(rad): 4.7123889803846897
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 5
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 26.250060078918199
+Argument of Perigee(rad): 0
+Mean Anom(rad): 0.52359877559829882
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 6
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 26.250060078918199
+Argument of Perigee(rad): 0
+Mean Anom(rad): 2.0943951023931953
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 7
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 26.250060078918199
+Argument of Perigee(rad): 0
+Mean Anom(rad): 3.6651914291880918
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 8
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 26.250060078918199
+Argument of Perigee(rad): 0
+Mean Anom(rad): 5.2359877559829888
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 9
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 27.2972576301148
+Argument of Perigee(rad): 0
+Mean Anom(rad): 1.0471975511965976
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 10
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 27.2972576301148
+Argument of Perigee(rad): 0
+Mean Anom(rad): 2.617993877991494
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 11
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 27.2972576301148
+Argument of Perigee(rad): 0
+Mean Anom(rad): 4.1887902047863905
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 12
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 27.2972576301148
+Argument of Perigee(rad): 0
+Mean Anom(rad): 5.7595865315812871
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 13
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 28.344455181311396
+Argument of Perigee(rad): 0
+Mean Anom(rad): 1.5707963267948966
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 14
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 28.344455181311396
+Argument of Perigee(rad): 0
+Mean Anom(rad): 3.1415926535897931
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 15
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 28.344455181311396
+Argument of Perigee(rad): 0
+Mean Anom(rad): 4.7123889803846897
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 16
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 28.344455181311396
+Argument of Perigee(rad): 0
+Mean Anom(rad): 6.2831853071795862
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 17
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 29.391652732507993
+Argument of Perigee(rad): 0
+Mean Anom(rad): 2.0943951023931953
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 18
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 29.391652732507993
+Argument of Perigee(rad): 0
+Mean Anom(rad): 3.6651914291880918
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 19
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 29.391652732507993
+Argument of Perigee(rad): 0
+Mean Anom(rad): 5.2359877559829879
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 20
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 29.391652732507993
+Argument of Perigee(rad): 0
+Mean Anom(rad): 6.8067840827778845
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 21
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 30.438850283704593
+Argument of Perigee(rad): 0
+Mean Anom(rad): 2.6179938779914944
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 22
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 30.438850283704593
+Argument of Perigee(rad): 0
+Mean Anom(rad): 4.1887902047863914
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 23
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 30.438850283704593
+Argument of Perigee(rad): 0
+Mean Anom(rad): 5.759586531581288
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+
+ID: 24
+Health: 0
+Eccentricity: 0
+Time of Applicability(s): 345618
+Orbital Inclination(rad): 0.95993108859688125
+Rate of Right Ascen(r/s): -8.0000000000000005e-09
+SQRT(A) (m 1/2): 5153.6394906900505
+Right Ascen at Week(rad): 30.438850283704593
+Argument of Perigee(rad): 0
+Mean Anom(rad): 7.3303828583761845
+Af0(s): 0
+Af1(s/s): 0
+week: 2399
+

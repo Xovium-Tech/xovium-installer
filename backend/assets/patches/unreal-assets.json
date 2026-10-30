@@ -35,10 +35,6 @@
       "Managed PX4 checkout selected in the installer"
     ],
     [
-      "validated PX4 v1.16 lockstep integration",
-      "PX4 lockstep integration"
-    ],
-    [
       "PX4 v1.16 SITL build is missing at %s. Run ./install.sh --px4-only.",
       "PX4 SITL build is missing at %s. Repair PX4 in the installer kit."
     ],

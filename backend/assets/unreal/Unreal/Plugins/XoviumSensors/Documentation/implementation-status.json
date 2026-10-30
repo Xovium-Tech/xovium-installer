@@ -1,0 +1,1846 @@
+{
+  "overall_status": "In development",
+  "target": "UE 5.6.1 / Gazebo Jetty pinned in gazebo-source-lock.json",
+  "validated_increment": [
+    "Native altimeter numeric comparison, mounts, lifecycle, profiles and panel configuration",
+    "Scalar Gazebo noise: quantization, startup bias, correlation, distributions, reset and continuity",
+    "17 compiled Blueprint sensor classes, 17 definition assets and three required render resources (37 assets); previous 33 installed assets byte-preserved.",
+    "Installer required-asset checks and source release completeness",
+    "Real GPS upstream receiver integrated with typed quality, satellite and error outputs; atomic almanac preparation, profiles and runtime panel",
+    "WGS84 position/velocity comparison against Gazebo Math and upstream Real GPS adapter (bridge projection preserved by default)",
+    "Native NavSat horizontal/vertical noise and magnetometer per-axis noise compared against Gazebo",
+    "IMU orientation/reference/covariance: 40 actual Gazebo cases, lifecycle/profile/UI tests",
+    "250/500/1000 Hz completed Chaos steps with provider-aware validation; PX4 flight exchange preserved at 250 Hz",
+    "Six isolated headless Cessna/rover PX4 smoke tests and rendered 1000 Hz Cessna with two cameras",
+    "32-IMU / four-manager native scheduling-noise-bus benchmark: 160000 deliveries",
+    "Air pressure and signed airspeed: 26 actual Gazebo transport-message cases plus 12000 noise observations; metadata/units/reference differences documented",
+    "Shared atmosphere, wind and magnetic overrides with atomic boundary changes, headless APIs, Blueprint calculation/noise/publication nodes and F4 controls",
+    "Four additional isolated Cessna/rover PX4 runs with barometer and pitot at 250/1000 Hz physics; all managed native counts and 4 ms flight timestamps verified",
+    "DVL cone collision, bottom/water SVD tracking and covariance: 20 actual rendered Gazebo scenes, 10000 actual noise measurements; upstream range/moving-target deviations documented",
+    "DVL full Blueprint/F4/profile configuration, lifecycle, deterministic continuity/reset, shared space/time water-field transactions and four-vehicle collision-query benchmark",
+    "Four additional isolated Cessna/rover PX4 runs with 30 Hz DVL and pitot at 250/1000 Hz physics; sample counts and 4 ms flight timestamps verified",
+    "Force-torque: actual Chaos joint reaction impulses converted with completed solver dt, all reference frames/directions and physical mounting transport, full Blueprint/F4/profiles/lifecycle and six-channel noise",
+    "Force-torque comparison: 18 actual Gazebo cases, 12000 noise publications, four DART suspended-body worlds at 250/1000 Hz and a captured upstream rotated-offset frame defect",
+    "Actual articulated Chaos joint and four-vehicle/eight-sensor physics benchmark: 8000 typed wrench deliveries; solver stabilization reported without changing vehicle physics",
+    "Four post-wrench-integration Cessna/rover PX4 smoke runs at 250/1000 Hz; original 4 ms flight exchange and managed sensor counts preserved",
+    "Contact overlap approximation replaced with shared native Chaos post-solve manifolds, per-point normal/depth/impulse/force, selected-body signs, welded shape filters, mount moments, sleeping-force availability and full Blueprint/F4/profile support",
+    "Contact reference: seven actual Gazebo/DART worlds, 250/1000 Hz and 2/5 kg loads, multiple collisions, missing/empty behavior and verified upstream publication/body-ordering deviations",
+    "Contact physics checks include impact momentum, loaded friction, deterministic noise, lifecycle/teardown, existing Blueprint sampling, rates and a four-vehicle/eight-sensor shared-capture benchmark",
+    "Four isolated Cessna/rover PX4 runs with contact capture active: 500 contact samples over five seconds, fresh data, four measured force points on Cessna and valid empty rover manifolds; original 4 ms flight stream preserved",
+    "Optical tactile: native asynchronous bounded R32F depth readback, source-equivalent geometric normal image, FRD points, finite validity mask, capture/delivery timestamps, deterministic depth-noise extension and Blueprint/F4/profile lifecycle",
+    "Optical tactile comparison: seven actual unmodified Gazebo algorithm cases and five actual Ogre2 depth-rendered scenes; native rendered plane/mount/resize/teardown checks and eight-camera/four-vehicle benchmark",
+    "Two rendered Cessna/rover PX4 smoke checks with optical tactile active: 149 images/5s, correct asynchronous capture/delivery timestamps, no skips, preserved native counts and 4 ms flight exchange; measured below real time at 0.31x/0.35x",
+    "RGB/depth: calibrated scene capture, immutable RGB/mono/Bayer and metric R32F CPU images, shared bounded async GPU readback, capture pose/time and delivery diagnostics, Blueprint processing nodes and complete F4/profile configuration",
+    "RGB/depth actual-source comparison: 27 Ogre2 cases and 1536000 noise observations; shader float-hash tails, radial clipping, noise-limit behavior, calibration and Bayer-label deviations documented",
+    "Camera validation: real custom-projection tilted-plane rays, near/far geometry, immutable snapshots, configure/resize/enable/reset/removal, deterministic noise continuity and four-vehicle/eight-camera GPU streams",
+    "Two isolated rendered Cessna/rover PX4 runs at 1000 Hz with native, contact and tactile sensors: 149 full frames per Cessna RGB camera, 149 tactile frames per vehicle and preserved 4000-us flight exchange",
+    "RGBD and organized depth clouds: synchronized immutable RGB8/depth/XYZRGB frames, source-specific coupled noise and grayscale, calibrated FRD points, bounded async capture, full Blueprint/F4/profiles/lifecycle",
+    "RGBD actual-source comparison: 20 Ogre2 transport cases and 384000 noisy pixel/point observations; upstream clipping/calibration deviations and native point-light/far-plane limitation documented",
+    "RGBD native rendered alignment/custom rays, runtime resize/rate/output edits, deterministic output-selection continuity, removal cancellation and four-vehicle/eight-capture benchmark; 28 real Blueprint/definition assets",
+    "Two isolated rendered Cessna/rover PX4 smoke runs: 149 aligned RGBD frames/clouds per vehicle, zero skipped captures, exact payload sizes and shared capture times, preserved native counts and 4 ms flight exchange; measured below real time at 0.26x/0.20x",
+    "Segmentation native capture: semantic/panoptic RGB8 labels, source palette, stable object IDs, typed bus, Blueprint/F4/profiles, opaque/translucent occlusion and bounded async readback; original materials and ordinary RGB preserved",
+    "Segmentation actual-source fixture: 14 scenarios / 42 transport frames, all rendered geometry cases validated with explicit standard-K skew correction, stable deletion IDs and explicit multi-primitive grouping",
+    "Segmentation four-vehicle benchmark: 257 labeled objects, two stencil passes, 116 full 256x192 mask/color pairs, zero skipped captures; ordinary RGB remains byte-identical after capture",
+    "Two rendered Cessna/rover PX4 smoke runs: 148 segmentation frames per vehicle after material warmup, 149 RGBD/tactile frames, zero readback skips and original 4000-us flight exchange preserved; scenes have no authored labels and masks are background-only",
+    "Bounding-box native visible/full 2D and oriented 3D capture: shared exact label passes, immutable static/procedural geometry snapshots, optional synchronized RGB overlays, Blueprint/F4/profiles and strict typed publication",
+    "Bounding-box actual-source comparison: all 48 cases / 144 frames; exact visible bounds, full cube bounds within 0.000023 pixels after source final-row correction, sphere mesh difference <=0.0423 pixels, 3D corners within 0.0002 metres",
+    "Bounding-box four-vehicle benchmark: 257 objects, two stencil passes plus RGB, 116 complete 256x192 frames, zero skipped captures; pending procedural deformation retains capture-time geometry",
+    "Bounding-box Cessna/rover PX4 smoke: 148 frames each after shader warmup, 5000 managed IMU samples each, zero readback skips, unchanged 4000-us flight exchange; disarmed scenes have no authored visual labels",
+    "Native thermal camera: authored Kelvin surfaces, UV heat textures, 52 actual-source cases/156 frames (137 exact), runtime-update corrections, typed bus, Blueprint/F4/profiles, lifecycle tests and four-camera/two-vehicle GPU benchmark.",
+    "Local installer repair: 17 sensor types, all 53 required artifacts, 37 real assets, shared plugin symlink and 137 model files preserved; four installed Cessna/rover PX4 smoke scenarios at 250/1000 Hz passed with thermal frames and unchanged 4 ms flight timestamps.",
+    "Native wide-angle camera: six native views, five lens presets/custom radial functions, calibrated FRD rays, RGB/mono formats, pre-stitch deterministic noise, Blueprint/F4/profile lifecycle and source comparison (30 cases / 90 reference frames).",
+    "Local installer repair: 18 sensor types, 55 required artifacts, 39 sample/render assets, 95 installed automation passes and four installed Cessna/rover PX4 smoke scenarios with 149 wide-angle frames and unchanged 4 ms flight exchange.",
+    "Triggered mode across seven existing camera families: actual Gazebo Boolean transport/reference, native manual/scheduled/synchronized capture, bounded readiness, independent asynchronous delivery, lifecycle/profile/headless APIs and F4 controls. Full isolated GPU suite: 100 pass, zero failures/warnings.",
+    "Logical camera: native CPU model-origin frustum and relative poses, shared actor registry, stable identities, compiled Blueprint/definition assets, F4/profiles/headless APIs; actual Gazebo 16-case comparison with explicitly tested zero/tiny-near numerical corrections. 105 isolated headless and GPU tests pass without warnings.",
+    "Bounding-box ISM/HISM and bone-skinned capture: immutable transforms/poses, runtime edits/removal, visible section filtering and explicit unsupported GPU deformation diagnostics. 18 actual Gazebo compound/baked-geometry cases, 54 frames; 108 isolated headless and GPU tests pass.",
+    "CPU LiDAR: existing component upgraded to source minimum-range/scan/invalid/cloud semantics; 21 actual Gazebo cases, 376 Bullet/Chaos rays and 60000 source noise observations. Strict Blueprint/F4/profile APIs, lifecycle and 12-sensor/four-vehicle benchmark; all 114 isolated headless and GPU tests pass.",
+    "Logical audio: native source/detector and per-source levels, exact actual-source numeric/playback comparisons, lifecycle/profiles/Blueprint/F4/headless tests and four-vehicle shared snapshot benchmark. Full isolated headless and GPU suites: 129 passes each.",
+    "Environmental scalar/vector probes: 12600 grid queries, 240 coordinate cases, 24 vector transforms and 50 actual-system messages source-compared; 12 focused and 141 full headless/rendered tests pass. JSON/assets, Blueprint/F4/profiles/headless lifecycle and 64-probe/four-vehicle benchmark implemented.",
+    "Environmental CSV input: 18 actual-source datasets/1728 queries and eight actual preload cases plus reload/864 queries match exactly; 15 malformed/ambiguous inputs reject atomically. Shared file API, Blueprint/F4/profiles and CSV option cache identity tested; 145 full headless/rendered tests pass.",
+    "Touch duration sensor: 18 valid actual-system scenarios/69 steps/18 events match exactly; negative duration rejected. Chaos lifecycle, slow-rate events, two-vehicle routes, profiles, F4 controls and 64-sensor/four-vehicle benchmark passed; 150 full headless/rendered tests pass.",
+    "Selected managed PX4 inputs: IMU, GNSS/Real GPS, magnetometer, barometer, airspeed and one CPU/GPU LiDAR range cell. F4/Blueprint/model profiles, 183 isolated and installed tests per headless/GPU suite, 22 disarmed live PX4 scenarios including no-fix and 30 Hz IMU; optical flow remains pending.",
+    "Native image-based optical flow: 256 upstream input images, four textured motion sequences match exactly, explicit stationary/clock/rate fixes; 188 full headless/GPU tests plus focused F4 test pass per mode. Two Blueprint assets added, 51 prior assets preserved. SDF, PX4 flow routing and installed rollout remain pending.",
+    "Brown camera distortion: six actual Ogre GPU maps and rendered image comparisons, native per-capture GPU material, calibrated rays, explicit Ogre2 difference, strict SDF/F4/profile controls and 198 headless/GPU regression tests",
+    "Camera visibility: seven actual Ogre2 camera passes / 77 frames; native capture-local filtering for all camera families, all uint32 bits, strict SDF/F4/profile controls and unchanged comparison-camera bytes. Full isolated headless/GPU suites: 200 passes each."
+  ],
+  "evidence": {
+    "full_suite": {
+      "path": ".build/sensor-validation/thermal-headless-full-tests/index.json",
+      "succeeded": 90,
+      "failed": 0,
+      "warnings": 0,
+      "sha256": "9cab9d9cc56a420fe483a7dbe4247f5042ee1a37d22687249cc3778a36e93018"
+    },
+    "headless_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-3184fdd26f/results.json",
+      "passed": 6,
+      "scope": "disarmed connection/clock/sample tests; real TCP HIL timestamps"
+    },
+    "rendered_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-1ddf3195a2/results.json",
+      "passed": 1,
+      "realtime_factor": 0.54,
+      "scope": "two managed camera frame publications, not image quality or armed flight"
+    },
+    "imu_benchmark": {
+      "vehicles": 4,
+      "sensors_per_vehicle": 8,
+      "rate_hz": 1000,
+      "samples": 160000,
+      "elapsed_seconds": 0.08831642699806252,
+      "microseconds_per_sample": 0.5519776687378908,
+      "scope": "Native IMU math, independent Gaussian noise, manager scheduling and typed subscription; prescribed physics states, excludes Chaos/rendering."
+    },
+    "atmosphere_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-29ee1d64cf/results.json",
+      "passed": 4,
+      "scope": "Disarmed headless Cessna/rover at 250/1000 Hz physics, 5 simulated seconds; barometer/airspeed/GPS/magnetometer/IMU counts and actual TCP flight timestamps. All RTF 1.00."
+    },
+    "atmosphere_reference": {
+      "path": "TestData/gazebo-atmosphere-reference.json",
+      "pressure_cases": 12,
+      "airspeed_cases": 14,
+      "actual_noisy_messages": 12000,
+      "unreal_tests": 4
+    },
+    "dvl_reference": {
+      "path": "TestData/gazebo-dvl-reference.json",
+      "rendered_scenes": 20,
+      "actual_noisy_messages": 10000,
+      "unreal_tests": 6
+    },
+    "dvl_benchmark": {
+      "vehicles": 4,
+      "sensors_per_vehicle": 2,
+      "rate_hz": 30,
+      "rays_per_sample": 22,
+      "water_bins_per_beam": 5,
+      "samples": 1200,
+      "elapsed_seconds": 0.02784091899957275,
+      "microseconds_per_sample": 23.200765832977293,
+      "scope": "Actual Chaos collision cone queries, bottom/water SVD, noise, manager scheduling and typed bus; prescribed 1000 Hz states. Excludes physics advancement and rendering."
+    },
+    "dvl_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-54ea764f0c/results.json",
+      "passed": 4,
+      "scope": "Disarmed headless Cessna/rover at 250/1000 Hz physics, 5 simulated seconds; DVL 150 samples, preserved pitot/barometer/GPS/magnetometer/IMU counts and 4000-us TCP flight intervals. All RTF 1.00."
+    },
+    "force_torque_reference": {
+      "path": "TestData/gazebo-force-torque-reference.json",
+      "numeric_cases": 18,
+      "actual_noisy_messages": 12000,
+      "physics_worlds": 4,
+      "rotated_offset_system_cases": 1,
+      "unreal_tests": 7
+    },
+    "force_torque_benchmark": {
+      "vehicles": 4,
+      "sensors_per_vehicle": 2,
+      "rate_hz": 1000,
+      "physics_steps": 1000,
+      "samples": 8000,
+      "elapsed_seconds": 0.101035438994586,
+      "microseconds_per_sample": 12.62942987432325,
+      "scope": "One real Chaos world, four constrained 2 kg bodies, eight sensors; includes physics advancement, joint resolution, wrench transforms, scheduling and typed publication. No rendering or PX4."
+    },
+    "force_torque_integration_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-843091f920/results.json",
+      "passed": 4,
+      "scope": "Disarmed headless Cessna/rover at 250/1000 Hz, five simulated seconds, managed IMU/GPS/barometer/magnetometer/pitot/DVL counts and actual TCP HIL intervals. RTF 1.00; no model force-torque joints in these smoke runs."
+    },
+    "contact_reference": {
+      "path": "TestData/gazebo-contact-reference.json",
+      "actual_worlds": 7,
+      "unreal_tests": 8,
+      "scope": "Actual Contact system/DART messages from body and floor; native Chaos force/geometry comparisons and independent impact/friction conservation tests."
+    },
+    "contact_benchmark": {
+      "vehicles": 4,
+      "sensors_per_vehicle": 2,
+      "rate_hz": 1000,
+      "physics_steps": 1000,
+      "samples": 8000,
+      "contact_points": 31032,
+      "elapsed_seconds": 0.1293694069972844,
+      "microseconds_per_sample": 16.17117587466055,
+      "scope": "One real Chaos world with four resting 2 kg bodies; shared post-solve manifold capture, eight contact sensors, transforms, scheduling and typed publication. Includes physics advancement; excludes rendering/PX4."
+    },
+    "contact_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-56fa0ace9e/results.json",
+      "passed": 4,
+      "scope": "Disarmed headless Cessna/rover at 250/1000 Hz, five simulated seconds; fresh 100 Hz contact capture, previous native counts and 4000-us flight intervals. Cessna: four force-bearing points. Rover: zero points with valid availability. All RTF 1.00."
+    },
+    "optical_tactile_reference": {
+      "path": "TestData/gazebo-optical-tactile-reference.json",
+      "prescribed_clouds": 7,
+      "actual_ogre2_scenes": 5,
+      "unreal_tests": 5,
+      "scope": "Actual upstream normal image publications; explicit invalid-point, stride, encoding and timestamp deviations."
+    },
+    "optical_tactile_rendered": {
+      "path": ".build/sensor-validation/tactile-rendered-tests/index.json",
+      "succeeded": 6,
+      "failed": 0,
+      "scope": "Rendered source comparison, lifecycle, four-vehicle GPU benchmark, noise/profiles/UI and RGB/depth regression."
+    },
+    "optical_tactile_benchmark": {
+      "vehicles": 4,
+      "sensors_per_vehicle": 2,
+      "rate_hz": 30,
+      "width": 64,
+      "height": 64,
+      "packets": 232,
+      "valid_pixels": 891808,
+      "elapsed_seconds": 0.18595600400294643,
+      "max_capture_delivery_latency_us": 36000,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "scope": "One scene, four vehicle managers, eight real R32F GPU capture/readback/normal/bus streams. Test synchronizes GPU at each physics boundary for deterministic accounting; includes those waits, excludes physics advancement and PX4. Production readback never waits for GPU idle."
+    },
+    "optical_tactile_px4": {
+      "path": ".build/sensor-validation/tactile-px4-results.json",
+      "original_results": [
+        ".build/sensor-validation/runtime/high-rate-4bc1468eb6/results.json",
+        ".build/sensor-validation/runtime/high-rate-131c62020d/results.json"
+      ],
+      "passed": 2,
+      "scope": "Disarmed rendered Cessna/rover at 1000 Hz, five simulated seconds; 149 tactile frames per vehicle (one in-flight), no skipped captures, previous managed counts and actual 4000-us flight exchange. Empty normal images are expected for the tiny default sensing volume; nonempty geometry validated in rendered automation.",
+      "realtime_factors": {
+        "rc_cessna": 0.31,
+        "r1_rover": 0.35
+      }
+    },
+    "camera_reference": {
+      "path": "TestData/gazebo-camera-reference.json",
+      "actual_ogre2_cases": 27,
+      "noise_observations": 1536000,
+      "scope": "Actual pinned CameraSensor/DepthCameraSensor image and CameraInfo outputs; encodings/calibration/noise/clipping comparisons. No rendering-library runtime dependency."
+    },
+    "camera_rendered": {
+      "path": ".build/sensor-validation/camera-verified-rendered-tests/index.json",
+      "succeeded": 11,
+      "failed": 0,
+      "scope": "RGB/depth and tactile rendered lifecycle, calibrated geometry, multi-vehicle streams, processing and F4 controls."
+    },
+    "camera_benchmark": {
+      "vehicles": 4,
+      "cameras_per_vehicle": 2,
+      "width": 256,
+      "height": 192,
+      "rate_hz": 30,
+      "packets": 232,
+      "bytes": 39911424,
+      "elapsed_seconds": 0.7375365949992556,
+      "max_capture_delivery_latency_us": 36000,
+      "max_skipped_captures": 0,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "scope": "Four vehicles, four RGB and four depth streams, native GPU rendering/readback, CPU shader-compatible noise, immutable full-frame publication. One simulated second. Test waits for GPU at each physics boundary for deterministic accounting; time includes waits, excludes physics/PX4 advancement. Production uses asynchronous readback."
+    },
+    "camera_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-14a7fb5fdf/results.json",
+      "passed": 2,
+      "scope": "Disarmed offscreen Cessna/rover at 1000 Hz for five simulated seconds, original flight stream at 250 Hz. Cessna RGB streams deliver 149 complete frames each; rover has no authored RGB cameras. Native counts and tactile 149-frame streams preserved.",
+      "realtime_factors": {
+        "rc_cessna": 0.52,
+        "r1_rover": 0.58
+      }
+    },
+    "rgbd_reference": {
+      "path": "TestData/gazebo-rgbd-reference.json",
+      "actual_ogre2_cases": 20,
+      "noise_observations": 384000,
+      "scope": "Actual pinned RGBD/depth images, calibrated organized cloud packing and coupled noise; native source comparison and explicit corrections for upstream geometry/subscription defects."
+    },
+    "rgbd_rendered": {
+      "path": ".build/sensor-validation/rgbd-verified-rendered-tests/index.json",
+      "succeeded": 16,
+      "failed": 0,
+      "scope": "All RGB/depth/RGBD and tactile rendered regressions, processing, F4 configuration, lifecycle and multi-vehicle streams."
+    },
+    "rgbd_benchmark": {
+      "vehicles": 4,
+      "rgbd_sensors_per_vehicle": 1,
+      "width": 256,
+      "height": 192,
+      "rate_hz": 30,
+      "frames": 116,
+      "clouds": 116,
+      "bytes": 131137536,
+      "elapsed_seconds": 0.6117812039956334,
+      "max_capture_delivery_latency_us": 36000,
+      "max_skipped_captures": 0,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "scope": "Four vehicle managers and four synchronized RGBD sensors (eight actual scene captures), calibrated organized clouds, coupled shader noise and typed publication. One simulated second. Includes test-only GPU waits at each physics boundary; excludes physics/PX4 advancement. Production readback is asynchronous."
+    },
+    "rgbd_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-127e377b35/results.json",
+      "passed": 2,
+      "scope": "Disarmed offscreen Cessna/rover at 1000 Hz for five simulated seconds. Each delivered 149 complete synchronized RGBD frames and clouds, zero skips, correct byte counts and fresh timestamps, preserved native/tactile counts and actual 4000-us flight exchange.",
+      "realtime_factors": {
+        "rc_cessna": 0.26,
+        "r1_rover": 0.2
+      }
+    },
+    "segmentation_rendered": {
+      "path": ".build/sensor-validation/segmentation-translucent-verified-tests/index.json",
+      "succeeded": 14,
+      "failed": 0,
+      "warnings": 0,
+      "sha256": "ec583eda9b5df1168f6291cbd988fcd3429bb1673d00d178d60ef7a3aafa6bca"
+    },
+    "segmentation_benchmark": {
+      "vehicles": 4,
+      "labeled_objects": 257,
+      "stencil_passes": 2,
+      "width": 256,
+      "height": 192,
+      "frames": 116,
+      "bytes": 34209792,
+      "elapsed_seconds": 0.6582051680015866,
+      "max_delivery_latency_us": 36000,
+      "skipped_captures": 0,
+      "scope": "Test-driven GPU completion; capture/readback/encoding/bus only; excludes vehicle physics/PX4",
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    "segmentation_reference": {
+      "path": "TestData/gazebo-segmentation-reference.json",
+      "cases": 14,
+      "transport_frames": 42,
+      "rendered_geometry_cases": 14,
+      "translucent_geometry": "Validated opaque labels and occlusion, with ordinary colored translucent RGB byte-preserved",
+      "sha256": "822e8db827636aca6af99f5c00fa8922fa880c2d7a1100905b8d712c96193c36"
+    },
+    "segmentation_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-ff86cc8bf5/results.json",
+      "passed": 2,
+      "segmentation_frames_per_vehicle": 148,
+      "rgbd_frames_per_vehicle": 149,
+      "skipped_readbacks": 0,
+      "flight_interval_us": 4000,
+      "scope": "Disarmed offscreen 1000 Hz completed Chaos steps, five simulation seconds, background-only segmentation scenes",
+      "real_time_factors": [
+        0.51,
+        0.59
+      ],
+      "sha256": "90339bc06d6e0f5c14eb6dbcf0901a71063836202a841bff4b1d45ac33407211"
+    },
+    "bounding_box_rendered": {
+      "path": ".build/sensor-validation/bounding-box-final-rendered-tests/index.json",
+      "succeeded": 7,
+      "failed": 0,
+      "warnings": 0,
+      "sha256": "66eaf4b03ddf9b6a3f40efa058e606694edab2539032eb2af0456c3ec8486229"
+    },
+    "bounding_box_camera_regressions": {
+      "path": ".build/sensor-validation/bounding-box-benchmark-rendered-tests/index.json",
+      "succeeded": 21,
+      "failed": 0,
+      "warnings": 0,
+      "sha256": "d411c4f81b99a2f78be23b6dd70a8214d6ad25437b4776326287149309a51020"
+    },
+    "bounding_box_benchmark": {
+      "vehicles": 4,
+      "labeled_objects": 257,
+      "stencil_passes": 2,
+      "rgb_passes": 1,
+      "width": 256,
+      "height": 192,
+      "frames": 116,
+      "rgb_bytes": 17104896,
+      "elapsed_seconds": 1.1011152279970702,
+      "max_delivery_latency_us": 36000,
+      "skipped_captures": 0,
+      "scope": "Test-driven GPU completion; capture/readback/geometry/overlay/bus only; excludes vehicle physics/PX4",
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    "bounding_box_reference": {
+      "fixture": "TestData/gazebo-bounding-box-reference.json",
+      "cases": 48,
+      "frames": 144,
+      "visible_pixel_bounds": "Exact",
+      "maximum_full_cube_error_pixels": 2.2783053879038562e-05,
+      "maximum_full_sphere_error_pixels": 0.04229750712000069,
+      "deviations": "Source final row corrected to height-1; grouped mesh vertex weighting matched; native near clipping/endpoint rasterization corrections documented"
+    },
+    "bounding_box_px4": {
+      "path": ".build/sensor-validation/runtime/high-rate-56ecf36015/results.json",
+      "scenarios": 2,
+      "status": "passed",
+      "frames_per_vehicle": 148,
+      "rgb_bytes_per_frame": 9216,
+      "skipped_captures": 0,
+      "flight_interval_us": 4000,
+      "scope": "Disarmed offscreen 1000 Hz Chaos steps, five simulation seconds; unlabeled scenes have empty detection lists"
+    },
+    "installed_px4": {
+      "path": ".build/sensor-validation/installed-sensor-smoke-results.json",
+      "passed": 4,
+      "physics_hz": [
+        250,
+        1000
+      ],
+      "vehicles": [
+        "rc_cessna",
+        "r1_rover"
+      ],
+      "flight_interval_us": 4000,
+      "scope": "Disarmed, five simulation seconds; real TCP timestamps, native counts and GPU payloads; not armed flight."
+    },
+    "thermal_numeric": {
+      "fixture": "TestData/gazebo-thermal-reference.json",
+      "source_cases": 52,
+      "source_frames": 156,
+      "scalar_comparison_frames": 84,
+      "known_one_code_differences": 2,
+      "scope": "Numeric codec and typed contract; supplemented by complete native scene comparison."
+    },
+    "full_gpu_suite": {
+      "path": ".build/sensor-validation/thermal-runtime-full-tests/index.json",
+      "succeeded": 90,
+      "failed": 0,
+      "warnings": 0,
+      "sha256": "4497d1b2fa05d71febc591dd4998961c477a21c8aaef3c4bfb55722ba2008acb"
+    },
+    "thermal_native": {
+      "fixture": "TestData/gazebo-thermal-reference.json",
+      "geometry_fixture": "TestData/gazebo-thermal-box-mesh.json",
+      "source_cases": 52,
+      "source_frames": 156,
+      "byte_identical_frames": 137,
+      "other_frames": "Explicit per-pixel rounding, translucent ambient-color and runtime-source corrections; see ThermalSourceFindings.rst",
+      "benchmark": {
+        "runs": [
+          {
+            "mode": "uniform",
+            "vehicles": 2,
+            "cameras": 4,
+            "width": 256,
+            "height": 192,
+            "passes_per_capture": 1,
+            "frames": 116,
+            "temperature_bytes": 11403264,
+            "wall_seconds_including_test_gpu_waits": 0.5286376219955855,
+            "game_thread_submit_seconds": 0.328343894041609,
+            "maximum_delivery_latency_us": 36000,
+            "skipped_captures": 0
+          },
+          {
+            "mode": "uv_and_ambient",
+            "vehicles": 2,
+            "cameras": 4,
+            "width": 256,
+            "height": 192,
+            "passes_per_capture": 3,
+            "frames": 116,
+            "temperature_bytes": 11403264,
+            "wall_seconds_including_test_gpu_waits": 0.5754554979939712,
+            "game_thread_submit_seconds": 0.4372693439509021,
+            "maximum_delivery_latency_us": 36000,
+            "skipped_captures": 0
+          }
+        ]
+      },
+      "installed_rollout": "Installed through --refresh-unreal; all 53 required artifacts and 37 assets verified; 90 installed automation tests and four installed PX4 smoke scenarios passed."
+    },
+    "thermal_installed_automation": {
+      "path": ".build/sensor-validation/thermal-installed-full-tests/index.json",
+      "passed": 90,
+      "failed": 0,
+      "warnings": 0,
+      "sha256": "bc334888aaf849d8a5d4e0e1cd1329cce3063db227eb979fffe6cc1900a808fc"
+    },
+    "thermal_px4": {
+      "isolated_report": ".build/sensor-validation/thermal-isolated-px4-results.json",
+      "isolated_passed": 2,
+      "installed_report": ".build/sensor-validation/thermal-installed-px4-results.json",
+      "installed_passed": 4,
+      "thermal_frames_each": 148,
+      "skipped_captures": 0,
+      "flight_interval_us": 4000,
+      "scope": "Disarmed offscreen five-second Cessna/rover tests. No authored heat surfaces in these scenes: payloads use 288.15 K atmosphere. Thermal scene/image quality is covered separately by automation; no armed-motion claim.",
+      "installed_realtime_factors": {
+        "rc_cessna/250": [
+          [
+            "5.00",
+            "1.00"
+          ]
+        ],
+        "rc_cessna/1000": [
+          [
+            "5.00",
+            "0.45"
+          ]
+        ],
+        "r1_rover/250": [
+          [
+            "5.00",
+            "1.00"
+          ]
+        ],
+        "r1_rover/1000": [
+          [
+            "5.00",
+            "0.57"
+          ]
+        ]
+      }
+    },
+    "wide_angle": {
+      "fixture": "TestData/gazebo-wide-angle-reference.json",
+      "producer": "tests/gazebo/wide_angle_reference.cpp",
+      "source_cases": 30,
+      "source_frames": 90,
+      "rendered_frames": 84,
+      "marker_pixels": 2720,
+      "unmatched_marker_pixels": 0,
+      "max_pixel_difference_fraction": 0.035807291666666664,
+      "comparison": ".build/sensor-validation/wide-comparison.json",
+      "full_gpu_suite": ".build/sensor-validation/wide-runtime-full-tests/index.json",
+      "full_gpu_passed": 95,
+      "final_wide_gpu": ".build/sensor-validation/wide-validated-gpu-tests/index.json",
+      "final_wide_gpu_passed": 4,
+      "benchmark": {
+        "vehicles": 2,
+        "cameras": 4,
+        "views_per_camera": 6,
+        "face_size": 128,
+        "width": 256,
+        "height": 192,
+        "rate_hz": 30,
+        "frames": 116,
+        "wall_seconds": 0.45909686599770794,
+        "max_latency_us": 36000,
+        "skipped": 0,
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "scope": "One simulated second, four cameras / 24 real native views, async readback and CPU stitch; deterministic test waits for GPU at each physics boundary. Empty scene, no vehicle physics/PX4 advancement. Runtime never blocks for this test synchronization."
+      },
+      "noise_encoded_mean_native": 0.48621142,
+      "noise_encoded_mean_source": 0.48588034436791977,
+      "noise_variance_native": 0.00019714025,
+      "noise_variance_source": 0.00019291569534804487,
+      "known_differences": "Source startup noise defaults, undefined centre/asin pixels, exact-forward custom-offset ambiguity, source-ignored SDF renderer fields; see WideAngleCamera.rst.",
+      "headless": {
+        "report": ".build/sensor-validation/wide-headless-full-tests/index.json",
+        "passed": 95,
+        "failed": 0,
+        "warnings": 0,
+        "sha256": "63d4c6fc784996ccaec77933cfe20d60f8f792a138920a0f17887e2c1adfc864"
+      },
+      "projected_markers": 629,
+      "maximum_projection_error_px": 3.59976928e-05,
+      "source_noise_stats": {
+        "frames": 128,
+        "samples": 393216,
+        "mean": 0.48588034436791977,
+        "variance": 0.00019291569534804487
+      },
+      "isolated_px4_report": ".build/sensor-validation/wide-isolated-px4-results.json",
+      "isolated_px4_passed": 2,
+      "isolated_px4_wide_frames_each": 149,
+      "isolated_px4_skipped": 0,
+      "isolated_px4_flight_interval_us": 4000,
+      "installed_automation": {
+        "report": ".build/sensor-validation/wide-installed-full-tests/index.json",
+        "passed": 95,
+        "failed": 0,
+        "warnings": 0,
+        "sha256": "50a9c79cdfefaf61e6a00927f13c592291a27d29dff829b6ce2e1ad60587eb20"
+      },
+      "installed_px4": {
+        "report": ".build/sensor-validation/wide-installed-px4-results.json",
+        "passed": 4,
+        "wide_frames_each": 149,
+        "skipped": 0,
+        "flight_interval_us": 4000,
+        "real_time_factors": {
+          "rc_cessna/250": [
+            [
+              "5.00",
+              "0.92"
+            ]
+          ],
+          "rc_cessna/1000": [
+            [
+              "5.00",
+              "0.44"
+            ]
+          ],
+          "r1_rover/250": [
+            [
+              "5.00",
+              "1.00"
+            ]
+          ],
+          "r1_rover/1000": [
+            [
+              "5.00",
+              "0.51"
+            ]
+          ]
+        },
+        "scope": "Disarmed offscreen five-second Cessna/rover checks, not armed-motion or camera-image quality validation. Camera scene quality is tested separately against Gazebo."
+      }
+    },
+    "triggered_camera": {
+      "source_cases": 13,
+      "direct_native_comparisons": 6,
+      "isolated_gpu_tests": 100,
+      "isolated_headless_tests": 100,
+      "failed": 0,
+      "warnings": 0,
+      "documentation": "Documentation/TriggeredCamera.rst",
+      "source_fixture": "TestData/gazebo-trigger-reference.json",
+      "validation_report": ".build/sensor-validation/trigger-rollout-validation.json",
+      "installed_headless_tests": 100,
+      "installed_gpu_tests": 5,
+      "isolated_px4": 4,
+      "installed_px4": 4
+    },
+    "logical_camera": {
+      "source_cases": 16,
+      "comparison": {
+        "cases": [
+          {
+            "case": "grid",
+            "source_detections": 39,
+            "native_detections": 39,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "narrow",
+            "source_detections": 13,
+            "native_detections": 13,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "wide",
+            "source_detections": 65,
+            "native_detections": 65,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "tall",
+            "source_detections": 45,
+            "native_detections": 45,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "short",
+            "source_detections": 19,
+            "native_detections": 19,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "near",
+            "source_detections": 37,
+            "native_detections": 37,
+            "compared_origins": 121,
+            "boundary_ambiguous": 22,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "far",
+            "source_detections": 7,
+            "native_detections": 7,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "rotated",
+            "source_detections": 38,
+            "native_detections": 39,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "translated",
+            "source_detections": 39,
+            "native_detections": 39,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "mount",
+            "source_detections": 38,
+            "native_detections": 39,
+            "compared_origins": 106,
+            "boundary_ambiguous": 37,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "empty",
+            "source_detections": 0,
+            "native_detections": 0,
+            "compared_origins": 0,
+            "boundary_ambiguous": 0,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "collinear",
+            "source_detections": 5,
+            "native_detections": 5,
+            "compared_origins": 5,
+            "boundary_ambiguous": 0,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "moving",
+            "source_detections": 1,
+            "native_detections": 1,
+            "compared_origins": 2,
+            "boundary_ambiguous": 0,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "removed",
+            "source_detections": 0,
+            "native_detections": 0,
+            "compared_origins": 0,
+            "boundary_ambiguous": 0,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "zero_near",
+            "source_detections": 87,
+            "native_detections": 41,
+            "compared_origins": 0,
+            "boundary_ambiguous": 0,
+            "zero_near_corrections": 46,
+            "tiny_near_corrections": 0
+          },
+          {
+            "case": "tiny_near",
+            "source_detections": 39,
+            "native_detections": 41,
+            "compared_origins": 112,
+            "boundary_ambiguous": 30,
+            "zero_near_corrections": 0,
+            "tiny_near_corrections": 1
+          }
+        ],
+        "compared_origins": 1194,
+        "compared_relative_poses": 426,
+        "boundary_ambiguous": 385,
+        "maximum_position_error_m": 4.440892098500626e-15,
+        "zero_near_corrections": 46,
+        "tiny_near_corrections": 1
+      },
+      "benchmark": {
+        "vehicles": 4,
+        "cameras": 8,
+        "models": 500,
+        "frames": 800,
+        "detections": 400000,
+        "shared_snapshots": 100,
+        "wall_seconds": 0.28169428199908,
+        "scope": "One simulation second; CPU actor-pose snapshot and typed publication only; excludes physics/PX4."
+      },
+      "isolated_headless_tests": 105,
+      "isolated_gpu_tests": 105,
+      "failed": 0,
+      "warnings": 0,
+      "documentation": "Documentation/LogicalCamera.rst",
+      "source_fixture": "TestData/gazebo-logical-camera-reference.json",
+      "isolated_rendered_px4": 4,
+      "isolated_headless_px4": 2,
+      "validation_report": ".build/sensor-validation/logical-rollout-validation.json",
+      "isolated_rendered_px4_report": {
+        "path": ".build/sensor-validation/logical-isolated-px4-results.json",
+        "sha256": "b37236f7b9c19d19fa5677df74327a7550a197f1b0b60d3de397981b693ab817"
+      },
+      "isolated_headless_px4_report": {
+        "path": ".build/sensor-validation/logical-isolated-headless-px4-results.json",
+        "sha256": "a3cf7f4f8c5d659570cbb2af86666040f5edee9e9cf62f91a2cf38d34aec4dd9"
+      }
+    },
+    "bounding_box_geometry": {
+      "comparison": {
+        "frames": 54,
+        "maximum_pixel_error": 1.3618044853558331e-05,
+        "maximum_corner_error_m": 1.0438352548284633e-06,
+        "bone_scope": "Native bone-skinned unit cube against source equivalent baked final surface; not a claim of source skeletal animation equivalence."
+      },
+      "source_fixture": "TestData/gazebo-box-geometry-reference.json",
+      "source_cases": 18,
+      "isolated_gpu_tests": 108,
+      "isolated_headless_tests": 108,
+      "failed": 0,
+      "warnings": 0,
+      "report": ".build/sensor-validation/box-geometry-validation.json",
+      "rollout": "Isolated source increment; installed component remains the verified logical-camera archive until the next sensor rollout."
+    },
+    "cpu_lidar": {
+      "status": "Native CPU upgrade validated in isolated headless and GPU suites; local rollout verification tracked separately",
+      "source_fixture": "TestData/gazebo-cpu-lidar-reference.json",
+      "source_cases": 21,
+      "noise_observations": 60000,
+      "numeric_rays": 543,
+      "physics_rays": 376,
+      "actual_physics_scenes": 10,
+      "maximum_native_analytic_error_m": 4.659125618644566e-07,
+      "maximum_source_analytic_error_m": 0.004470117946612007,
+      "source_tolerance_differences": 18,
+      "native_analytic_tolerance_m": 2e-05,
+      "cross_engine_tolerance_m": 0.005,
+      "headless_tests": 114,
+      "documentation": "Documentation/CpuLidar.rst",
+      "rollout": "See .build/sensor-validation/cpu-lidar-rollout-validation.json for installed verification and preservation evidence.",
+      "gpu_tests": 114,
+      "comparison": {
+        "numeric_rays": 543,
+        "physics_rays": 376,
+        "maximum_physics_range_error_m": 0.0044699013233184814,
+        "maximum_native_analytic_error_m": 4.659125618644566e-07,
+        "maximum_source_analytic_error_m": 0.004470117946612007,
+        "source_tolerance_differences": 18,
+        "physics_cases": [
+          {
+            "case": "world_wall",
+            "rays": 27,
+            "maximum_error_m": 3.5405159000134745e-06,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_box",
+            "rays": 27,
+            "maximum_error_m": 0,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_occlusion",
+            "rays": 27,
+            "maximum_error_m": 0.0019505292177202094,
+            "source_ray_tolerance_differences": [
+              {
+                "ray": 11,
+                "analytic_m": 3.7258906418422333,
+                "native_m": 3.725890424847603,
+                "source_m": 3.723939895629883
+              }
+            ]
+          },
+          {
+            "case": "world_rotated_mount",
+            "rays": 27,
+            "maximum_error_m": 3.2454729081976552e-06,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_moved_mount",
+            "rays": 27,
+            "maximum_error_m": 3.2454729081976552e-06,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_inside",
+            "rays": 27,
+            "maximum_error_m": 0,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_minimum",
+            "rays": 27,
+            "maximum_error_m": 2.86102294921875e-06,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_miss",
+            "rays": 27,
+            "maximum_error_m": 0,
+            "source_ray_tolerance_differences": []
+          },
+          {
+            "case": "world_grid",
+            "rays": 133,
+            "maximum_error_m": 3.3634901046575294e-05,
+            "source_ray_tolerance_differences": [
+              {
+                "ray": 64,
+                "analytic_m": 4.042897651799368,
+                "native_m": 4.042897596955299,
+                "source_m": 4.042863962054253
+              },
+              {
+                "ray": 68,
+                "analytic_m": 4.042897651799368,
+                "native_m": 4.042897596955299,
+                "source_m": 4.042863962054253
+              }
+            ]
+          },
+          {
+            "case": "world_far_wall",
+            "rays": 27,
+            "maximum_error_m": 0.0044699013233184814,
+            "source_ray_tolerance_differences": [
+              {
+                "ray": 1,
+                "analytic_m": 9.315213051793505,
+                "native_m": 9.315212887525558,
+                "source_m": 9.315142077207565
+              },
+              {
+                "ray": 2,
+                "analytic_m": 8.580914438745305,
+                "native_m": 8.58091402053833,
+                "source_m": 8.5808727145195
+              },
+              {
+                "ray": 3,
+                "analytic_m": 8.185700858635645,
+                "native_m": 8.185700392723083,
+                "source_m": 8.185678559541703
+              },
+              {
+                "ray": 5,
+                "analytic_m": 8.185700858635645,
+                "native_m": 8.185700392723083,
+                "source_m": 8.185678559541703
+              },
+              {
+                "ray": 6,
+                "analytic_m": 8.580914438745307,
+                "native_m": 8.58091402053833,
+                "source_m": 8.5808727145195
+              },
+              {
+                "ray": 7,
+                "analytic_m": 9.315213051793505,
+                "native_m": 9.315212887525558,
+                "source_m": 9.315142077207565
+              },
+              {
+                "ray": 10,
+                "analytic_m": 9.129528977533328,
+                "native_m": 9.129528760910034,
+                "source_m": 9.125058859586716
+              },
+              {
+                "ray": 12,
+                "analytic_m": 8.022531827755152,
+                "native_m": 8.022531586885453,
+                "source_m": 8.022506803274155
+              },
+              {
+                "ray": 14,
+                "analytic_m": 8.022531827755152,
+                "native_m": 8.022531586885453,
+                "source_m": 8.022506803274155
+              },
+              {
+                "ray": 19,
+                "analytic_m": 9.315213051793505,
+                "native_m": 9.315212887525558,
+                "source_m": 9.315142077207565
+              },
+              {
+                "ray": 20,
+                "analytic_m": 8.580914438745305,
+                "native_m": 8.58091402053833,
+                "source_m": 8.5808727145195
+              },
+              {
+                "ray": 21,
+                "analytic_m": 8.185700858635645,
+                "native_m": 8.185700392723083,
+                "source_m": 8.185678559541703
+              },
+              {
+                "ray": 23,
+                "analytic_m": 8.185700858635645,
+                "native_m": 8.185700392723083,
+                "source_m": 8.185678559541703
+              },
+              {
+                "ray": 24,
+                "analytic_m": 8.580914438745307,
+                "native_m": 8.58091402053833,
+                "source_m": 8.5808727145195
+              },
+              {
+                "ray": 25,
+                "analytic_m": 9.315213051793505,
+                "native_m": 9.315212887525558,
+                "source_m": 9.315142077207565
+              }
+            ]
+          }
+        ]
+      },
+      "noise": {
+        "cases": [
+          {
+            "case": "gaussian",
+            "source_mean_m": 5.0803528451281865,
+            "native_mean_m": 5.080803295736748,
+            "source_variance_m2": 0.010124195971080528,
+            "native_variance_m2": 0.009867596260572932
+          },
+          {
+            "case": "bias",
+            "source_mean_m": 5.450352845128179,
+            "native_mean_m": 5.450803295736739,
+            "source_variance_m2": 0.010124195971080541,
+            "native_variance_m2": 0.009867596260572944
+          },
+          {
+            "case": "bias_stddev_only",
+            "source_mean_m": 5.050000000000714,
+            "native_mean_m": 4.913170770661775,
+            "source_variance_m2": 5.099323109092288e-25,
+            "native_variance_m2": 1.5241581549777284e-26
+          },
+          {
+            "case": "dynamic_zero_dt",
+            "source_mean_m": 5.050000000000714,
+            "native_mean_m": 5.050000000000714,
+            "source_variance_m2": 5.099323109092288e-25,
+            "native_variance_m2": 5.099323109092288e-25
+          },
+          {
+            "case": "clamped_noise",
+            "source_mean_m": 5.0585628802333025,
+            "native_mean_m": 5.086115228764652,
+            "source_variance_m2": 12.926739941125584,
+            "native_variance_m2": 12.726787146948464
+          }
+        ]
+      },
+      "benchmark": {
+        "vehicles": 4,
+        "sensors": 12,
+        "frames": 1520,
+        "rays": 235600,
+        "wall_seconds": 0.12780801999906544,
+        "scope": "One simulation second, 1000Hz shared state, 250/100/30Hz sensors, actual Chaos rays and typed scans/clouds; excludes dynamics and PX4."
+      }
+    },
+    "px4_routing": ".build/sensor-validation/px4-routing-rollout-validation.json"
+  },
+  "python_tests": 30,
+  "syntax_checks": 235,
+  "preserved_camera_terrain_hashes": 337,
+  "unreal_build": "Succeeded: .build/sensor-validation/px4-routing-build-6.log",
+  "installer_build": "Succeeded: .build/sensor-validation/px4-routing-installer-build.log",
+  "installed_rollout": "Selected managed PX4 routing installed and validated; authoritative artifact, ownership, automation, live receiver and repeat-installation evidence: .build/sensor-validation/px4-routing-rollout-validation.json. Full ecosystem implementation remains incomplete.",
+  "required_next": [
+    "Broader optical-flow noise/multi-vehicle/performance and armed-motion/receiver-failure validation",
+    "Remaining camera format extensions; GPU LiDAR particle/deformation fidelity",
+    "Classified legacy/community sonar, RFID, wireless and multicamera extensions",
+    "Wider source-matched scene and performance comparisons, CPU/GPU/multiple-vehicle benchmarks and armed-motion tests",
+    "Final ecosystem-wide Blueprint, installer and release validation; retain explicit source deviations and unsupported-field diagnostics"
+  ],
+  "source_release": {
+    "path": ".build/px4-routing-sensor-source.zip",
+    "scope": "Native sensor source with six-channel selected PX4 routing, 23 runtime kinds, 51 assets, source fixtures and notices; installed validation tracked separately",
+    "validation_report": ".build/sensor-validation/px4-routing-rollout-validation.json"
+  },
+  "prior_installed_rollout": "Triggered mode installed through --refresh-unreal: 100 installed headless tests and five installed trigger GPU tests passed; four Cessna/rover offscreen PX4 scenarios passed at 250/1000 Hz. Final diagnostic-only refresh and artifact hashes recorded in trigger-rollout-validation.json. Full ecosystem remains in development.",
+  "newer_source_increment": "Camera visibility filtering and strict reflected JSON integer bounds; full ecosystem implementation remains in development.",
+  "prior_source_increment": {
+    "status": "In development; native GPU LiDAR runtime",
+    "documentation": "Documentation/GpuLidarSourceFindings.rst",
+    "actual_source": "41 working Ogre2 scenes, actual scan/cloud/raw/lookup texture outputs, and two isolated source resolution crashes",
+    "native_scope": "20 runtime kinds; native GPU capture/readback, typed scans/clouds, surfaces, noise, Blueprint/F4/profiles and lifecycle; particle scattering and arbitrary material deformation remain open",
+    "comparison": "20,666 exact source lookup entries, 61,533 analytic raster conversions, 96 native frames / 57,813 rays; maximum native finite range difference 0.00027179718017578125 m; six native/source noise distributions",
+    "installed_state": "Rollout and managed-file preservation evidence is tracked separately in .build/sensor-validation/gpu-lidar-runtime-rollout-validation.json; this source status does not assert completion of the full ecosystem.",
+    "validation": {
+      "isolated_gpu_suite": "gpu-lidar-runtime-full-render-2-tests/index.json",
+      "passed": 123,
+      "failed": 0,
+      "benchmark": {
+        "vehicles": 4,
+        "sensors": 8,
+        "rate_hz": 20,
+        "rays_per_scan": 305,
+        "face_size": 128,
+        "frames": 152,
+        "bytes": 834480,
+        "max_latency_us": 52000,
+        "skipped": 0,
+        "wall_seconds": 0.7691709819919197,
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "scope": "One simulation second; eight panoramic sensors, four managers sharing model IDs, rigid rendered wall, native captures/readback and typed organized clouds. Includes test-only GPU waits at each physics boundary; excludes vehicle physics/PX4 advancement. Production capture never waits for GPU idle."
+      }
+    }
+  },
+  "environmental_field_increment": {
+    "status": "Historical field-only checkpoint; superseded by environmental_runtime_increment",
+    "documentation": "Documentation/EnvironmentalSensors.rst",
+    "native_scope": "Immutable sparse scalar fields, independent revision-bound time cursors, atomic shared dataset registry and six coordinate references. Runtime sensor kind count remains 21.",
+    "actual_source": "gz-math 9.3.0 grids and gz-sim 10.5.0 coordinate utility; actual EnvironmentalSensorSystem timelines captured for subsequent component validation",
+    "validation": {
+      "full_headless_tests": 134,
+      "focused_tests": 5,
+      "failed": 0,
+      "warnings": 0,
+      "grid_queries": 12600,
+      "cursor_steps": 126,
+      "maximum_field_error": 0,
+      "coordinate_cases_compared": 240
+    },
+    "installed_state": "Historical isolated checkpoint; see environmental_runtime_increment and its managed rollout report for current progress.",
+    "source_archive": ".build/environmental-fields-source.zip",
+    "validation_report": ".build/sensor-validation/environmental-fields-validation.json"
+  },
+  "environmental_runtime_increment": {
+    "status": "Native runtime implemented and source-compared; ecosystem import/recording remains in development",
+    "documentation": "Documentation/EnvironmentalSensors.rst",
+    "runtime_sensor_kinds": 22,
+    "sample_and_render_assets": 49,
+    "scope": "Scalar/vector mounted field probes, four vector transforms, shared immutable registry and JSON/assets, independent time cursors, six coordinate references, typed publication, optional seeded native noise, Blueprint/F4/profiles/headless lifecycle",
+    "validation": {
+      "environmental-runtime-focused-3": {
+        "passed": 12,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/environmental-runtime-focused-3-tests/index.json",
+        "sha256": "6cae56917634f2b900ac660eae0d47a270461d9a4840ce6df3d868c8ccb50d98"
+      },
+      "environmental-runtime-full-headless-1": {
+        "passed": 141,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/environmental-runtime-full-headless-1-tests/index.json",
+        "sha256": "0cf4056e3a2593a4a639e62feafa2479f5b62e10ced02f5edfcb467c630e5804"
+      },
+      "environmental-runtime-full-render-1": {
+        "passed": 141,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/environmental-runtime-full-render-1-tests/index.json",
+        "sha256": "c57326a26ad00bd740347526a5c2db61c250d4c6ae27f1d7e5635b09b9a96772"
+      }
+    },
+    "comparison": {
+      "grid-comparison": {
+        "grid_queries": 12600,
+        "cursor_steps": 126,
+        "unavailable_queries": 4077,
+        "upstream_nonfinite_rejected": 0,
+        "maximum_field_error": 0,
+        "field_tolerance": 1e-10
+      },
+      "coordinates-comparison": {
+        "compared_coordinates": 240,
+        "source_absent_origin_cases_audited": 240,
+        "maximum_metric_error_m": 1.9371509552001953e-07,
+        "maximum_angle_error_deg": 4.579998741307465e-13,
+        "maximum_altitude_error_m": 3.594905138015747e-07,
+        "projection": "Shared preserved Real GPS WGS84 conversion; source uses its rounded polar radius and Bowring altitude. No raw-XYZ ECEF fallback when georeference is invalid."
+      },
+      "grid-benchmark": {
+        "consumers": 100,
+        "stored_points": 6000,
+        "lookups": 100000,
+        "compile_seconds": 0.0010380969906691462,
+        "lookup_seconds": 0.00892755801032763,
+        "scope": "Shared field compilation and CPU lookups only; excludes sensor scheduling, physics, rendering and PX4."
+      },
+      "system-comparison": {
+        "source_system_frames": 99,
+        "typed_messages_compared": 50,
+        "maximum_value_error": 7.105427357601002e-15,
+        "native_rate_suppressed_source_messages": 1,
+        "timing_difference": "Gazebo bypasses the configured 1Hz rate; native replay uses 250Hz to compare fresh source frames, suppressing the 1us static-field repeat. Separate scheduling tests verify configured native rates."
+      },
+      "vector-comparison": {
+        "source_transforms": 24,
+        "maximum_vector_error": 3.552713678800501e-15
+      },
+      "noise": {
+        "native_noise_samples": 1000,
+        "mean": 293.25334120328347,
+        "variance": 0.040356675497605465,
+        "scope": "Optional native seeded noise extension; upstream environmental system has no noise model."
+      },
+      "runtime-benchmark": {
+        "vehicles": 4,
+        "sensors": 64,
+        "sensor_rate_hz": 100,
+        "physics_rate_hz": 1000,
+        "frames": 6400,
+        "shared_dataset_revisions": 1,
+        "wall_seconds": 0.03848819699487649,
+        "scope": "One simulation second after registration; moving mounts, 32 scalar/32 vector probes, shared field interpolation and typed publication. Excludes actual physics advancement, rendering and PX4."
+      }
+    },
+    "installed_state": "Managed rollout is recorded separately in .build/sensor-validation/environmental-runtime-rollout-validation.json; this source status does not claim completion of the full ecosystem.",
+    "remaining": "Historical runtime-only checkpoint; CSV input is now covered by environmental_csv_increment. SDF import and recording remain open."
+  },
+  "environmental_csv_increment": {
+    "status": "Native CSV workflow implemented and source-compared; full ecosystem remains in development",
+    "documentation": "Documentation/EnvironmentalSensors.rst",
+    "source": "gz-common 7.4.0 CSVStreams/DataFrame and actual gz-sim 10.5.0 EnvironmentPreload",
+    "scope": "CSV column/reference/time options, strict transactional parsing, shared content cache, world file API, Blueprint authoring, F4/profile/model import; exact whitespace/case preservation",
+    "validation": {
+      "environmental-csv-full-headless-1": {
+        "passed": 145,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/environmental-csv-full-headless-1-tests/index.json",
+        "sha256": "5271bfa555d40818667cc1d6ed2a77d4103ce3f8dd5a8e11ac50a1876340a74d"
+      },
+      "environmental-csv-full-render-1": {
+        "passed": 145,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/environmental-csv-full-render-1-tests/index.json",
+        "sha256": "4cc79071fcff74dcc8ff2469cf4a9bb90f99eaa11049c5bcbfb6ddb21cc43302"
+      }
+    },
+    "comparison": {
+      "environmental-csv-comparison": {
+        "accepted_source_datasets": 18,
+        "rejected_malformed_datasets": 15,
+        "field_queries": 1728,
+        "maximum_value_error": 0
+      },
+      "environmental-csv-preload-comparison": {
+        "loaded_system_cases": 8,
+        "field_queries": 864,
+        "maximum_value_error": 0,
+        "scope": "Identical CSV text and explicit column/reference/time options through native world file-loading API; actual source Preload loads/reloads. SDF plugin XML parsing remains with the full importer."
+      }
+    },
+    "installed_state": "Managed rollout evidence is recorded separately in .build/sensor-validation/environmental-csv-rollout-validation.json.",
+    "remaining": "SDF plugin XML importer and recording; touch, remaining legacy/community sensors, selected PX4 routing and final integrated verification remain required."
+  },
+  "touch_increment": {
+    "status": "Native Touch implemented and source-compared; full ecosystem remains in development",
+    "documentation": "Documentation/TouchSensors.rst",
+    "runtime_sensor_kinds": 23,
+    "source": "Actual gz-sim 10.5.0 TouchPlugin system and Boolean transport",
+    "scope": "Shared Chaos contacts, exact duration/zero-sentinel semantics, case-sensitive paths, queued arming/reset, per-boundary events and periodic diagnostics, typed bus, Blueprint/F4/profiles/model import",
+    "validation": {
+      "touch-full-headless-2": {
+        "passed": 150,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/touch-full-headless-2-tests/index.json",
+        "sha256": "a3100621d58b66e0d72a462570c5d1d4f7275188071bc998c59659c82d1bdb82"
+      },
+      "touch-full-render-2": {
+        "passed": 150,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/touch-full-render-2-tests/index.json",
+        "sha256": "4e6d174e6f9988ccf6c06971524522e6ea99af1ee657b380e8a7a7bf167f994b"
+      }
+    },
+    "comparisons": {
+      "touch-comparison": {
+        "cases": 18,
+        "steps": 69,
+        "events": 18,
+        "rejected_negative_duration": 1,
+        "event_timing_tolerance_us": 0
+      },
+      "touch-benchmark": {
+        "vehicles": 4,
+        "sensors_per_vehicle": 16,
+        "physics_hz": 250,
+        "steps": 1000,
+        "events": 64,
+        "wall_seconds": 0.4219720000110101,
+        "scope": "64 Touch components and four physical bodies, including shared Chaos capture and 250 Hz typed status; headless integration benchmark, not rendered flight performance."
+      }
+    },
+    "new_assets": [
+      "BP_TouchSensor",
+      "DA_GenericTouch"
+    ],
+    "installed_state": "Rollout evidence recorded separately in .build/sensor-validation/touch-rollout-validation.json",
+    "remaining": "SDF plugin XML import and typed recording; full ecosystem work remains required."
+  },
+  "dvl_environment_increment": {
+    "status": "Native tables validated against actual Gazebo outputs and coupled Chaos motion; isolated headless/rendered suites and six PX4 integration runs passed",
+    "target": "UE 5.6.1 CL44394996; gz-sensors10.1.1 / Gazebo Jetty",
+    "source_reference": "TestData/gazebo-dvl-environment-reference.json",
+    "source_scenarios": 27,
+    "source_ordered_boundaries": 95,
+    "source_transport_messages": 95,
+    "comparisons": {
+      "dvl-environment-comparison": {
+        "compared_water_messages": 85,
+        "maximum_velocity_error_mps": 2.6822744025878364e-10,
+        "rejected_configurations": 1,
+        "safe_source_failure_cases": 4,
+        "explicit_cursor_contract_deviations": 6
+      },
+      "dvl-environment-motion": {
+        "completed_physics_boundaries": 200,
+        "maximum_water_error_mps": 1.9290125052862095e-15,
+        "maximum_target_point_error_mps": 4.440892098500626e-16,
+        "maximum_bottom_beam_error_mps": 3.3306690738754696e-16,
+        "scope": "Actual native Chaos motion and independent physical point-velocity checks with a time-varying shared water table. Upstream moving-target entity-lookup deviation remains documented; no claim that the erroneous Gazebo bottom output is reproduced."
+      },
+      "dvl-environment-benchmark": {
+        "vehicles": 4,
+        "sensors": 32,
+        "physics_hz": 250,
+        "steps": 1000,
+        "samples": 12800,
+        "wall_seconds": 0.24479346499720123,
+        "scope": "Headless shared-table DVL sampling/SVD/scheduling; no rendered-flight performance claim."
+      }
+    },
+    "remaining": "SDF XML importer, typed recording and final integrated validation remain full-goal requirements; this increment does not route DVL into PX4.",
+    "validation": {
+      "dvl-environment-full-headless-1": {
+        "passed": 156,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/dvl-environment-full-headless-1-tests/index.json",
+        "sha256": "3bab234132c1c8ebd56dd472f10c6e9ceeaf504babf3a3e1f034e20cd63780cd"
+      },
+      "dvl-environment-full-render-1": {
+        "passed": 156,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/dvl-environment-full-render-1-tests/index.json",
+        "sha256": "da82f819ef46fa121cc7ec63cd86379961f41f348ce71cbbe26f0f98d7464e78"
+      }
+    },
+    "smokes": {
+      "isolated-px4": {
+        "passed": 4,
+        "report": ".build/sensor-validation/dvl-environment-isolated-px4-results.json",
+        "sha256": "d146d7a0b8ca98be23863ffb302998c06de18212852dd55e533891907b201776",
+        "maximum_dvl_error_mps": 1.8170187576771468e-12,
+        "scope": "Disarmed five-second integration; elevated virtual DVL mount leaves the authored water layer unobstructed. Each-step water readings compared with independent physical point velocity at identical timestamps. Existing 30 Hz bottom DVL, PX4 4 ms flight stream and other enabled sensors verified; not armed-flight validation."
+      },
+      "isolated-headless-px4": {
+        "passed": 2,
+        "report": ".build/sensor-validation/dvl-environment-isolated-headless-px4-results.json",
+        "sha256": "e3d9dc1909e3330a8614795db63a85743ab9cbea9d1c089f0420eae0de888307",
+        "maximum_dvl_error_mps": 3.2152058793144533e-13,
+        "scope": "Disarmed five-second integration; elevated virtual DVL mount leaves the authored water layer unobstructed. Each-step water readings compared with independent physical point velocity at identical timestamps. Existing 30 Hz bottom DVL, PX4 4 ms flight stream and other enabled sensors verified; not armed-flight validation."
+      }
+    },
+    "source_reference_sha256": "297d01786c981a66c65b2e292bdd1ab2204d5a44b663b13de719a201f547b392",
+    "installed_state": "Local rollout evidence is recorded separately in .build/sensor-validation/dvl-environment-rollout-validation.json; this source report describes the validated isolated build."
+  },
+  "sdf_import_increment": {
+    "status": "Typed standalone sensor import implemented and isolated source/runtime validated; managed rollout is tracked separately",
+    "full_goal_complete": false,
+    "source_reference": {
+      "fixture": "TestData/gazebo-sdf-sensor-reference.json",
+      "fixture_sha256": "5a2731c30388e16a2634a4fc1a7e2f167b9fdd9a352d802612d5ba37c96928c6",
+      "scenarios": 105,
+      "independently_reproduced": 105,
+      "xml_accepted": 102,
+      "sdf_parsed": 91,
+      "sensor_dom_records": 93,
+      "loaded_libraries": {
+        "/usr/lib/x86_64-linux-gnu/libsdformat.so.16.1.0": "820cdc2d2d52376acd78dc853de27eea256b74d84419ec304c882850cd1b9b37",
+        "/usr/lib/x86_64-linux-gnu/libtinyxml2.so.10.0.0": "f9e01d87fb78af744a426af8c992e94abf8cd3810a256e117bcc94cd84d2be6d"
+      },
+      "scope": "Actual XML syntax, SDFormat schema parse and typed Sensor DOM outputs are distinct gates. DOM records may contain errors or invalid runtime parameters; none prove successful native sensor import."
+    },
+    "validation": {
+      "reader_checkpoint": {
+        "build": "sdf-reader-build-2.log",
+        "headless_tests": {
+          "passed": 160,
+          "failed": 0,
+          "warnings": 0,
+          "report": ".build/sensor-validation/sdf-reader-full-headless-1-tests/index.json",
+          "sha256": "1dbdbce6ca6d1cdf6c69ba7de913974055ba81d9607f2b248d6e8e5308bcdbac"
+        },
+        "syntax": {
+          "root": "/home/ai-user/Pictures/xovium-git/xovium-installer",
+          "checked": 255
+        },
+        "reader_tests": [
+          "SdfReaderSyntax",
+          "SdfReaderConsumption",
+          "SdfReaderNumbers",
+          "SdfReaderSourceXml"
+        ],
+        "comparison_scope": "105 XML acceptance cases and parsed names/type tokens/frame text; eight finite rate values and four explicit strict-rate rejections. Sensor-specific configuration translation has NOT been implemented."
+      },
+      "build": "sdf-import-build-8.log",
+      "focused_tests": {
+        "passed": 9,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-focused-2-tests/index.json",
+        "scope": "Four reader tests plus five importer tests: 40 actual SDFormat configuration cases, source noise fields, invalid input and frames, atomic manager/profile/multi-vehicle behavior, shipped examples/ranges, and actual Gazebo NavSat publications. F4 test added for full suite."
+      },
+      "python_tests": {
+        "passed": 21,
+        "report": ".build/sensor-validation/sdf-import-python-2.log"
+      },
+      "syntax": {
+        "checked": 258,
+        "report": ".build/sensor-validation/sdf-import-syntax-2.log"
+      },
+      "installer_build": "passed; sdf-import-installer-build-final.log",
+      "full_headless": {
+        "passed": 166,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-full-headless-1-tests/index.json",
+        "sha256": "6580e29cab2d3c10ddd989a79560b3e588431f26f6ae364364374fe7aca6b0f2",
+        "scope": "Full runtime suite including F4 import; one direct imported-capture test added afterward is validated separately."
+      },
+      "full_rendered": {
+        "passed": 166,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-full-rendered-1-tests/index.json",
+        "sha256": "abfdd487cac15be8c096b25866320b95c1b20d1857923378e7f8dcfa73d23925",
+        "scope": "Full runtime suite including F4 import; one direct imported-capture test added afterward is validated separately."
+      },
+      "final_focused_headless": {
+        "passed": 11,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-final-focused-headless-tests/index.json",
+        "sha256": "cc0c5a200e4dc536d679c69b77773f974c9e3abcab4003de7e10ad13ec98f167"
+      },
+      "final_focused_rendered": {
+        "passed": 11,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-final-focused-rendered-2-tests/index.json",
+        "sha256": "eb47ec1eb3d103bf51535fe5fc0ec506ccb7529117f05e27fa9f8228c5407aec"
+      },
+      "notes": [
+        "The final source adds one direct imported-capture test to the 166-test full suites. All 11 SDF tests, including that test and the actual F4 controls, passed independently headlessly and with GPU rendering.",
+        "The single-trigger test uses a compiled emissive red marker to avoid new-world light/shader warmup; RGB, mounted 4.0 m depth, synchronized timestamps and removal are verified.",
+        "Four actual-source NavSat output scenarios are checked after XML import and manager publication.",
+        "Final review corrected quaternion-to-Euler yaw/roll coupling at exactly and near +/-90-degree pitch. Direct/composed mount regression tests pass at 1e-12 quaternion tolerance; all 11 SDF tests rerun headlessly and rendered after the fix."
+      ],
+      "mount_fix_headless": {
+        "passed": 11,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-mount-fix-headless-tests/index.json",
+        "sha256": "23b1980844737a0bddd76f3c0ec5b11e912c44b2c863fc88db97367ea77b2f8c"
+      },
+      "mount_fix_rendered": {
+        "passed": 11,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/sdf-import-mount-fix-rendered-tests/index.json",
+        "sha256": "852800803893afe290d247d08646cddfefe78a83e4c3154b723e5df1ae252a41"
+      }
+    },
+    "native_parser": {
+      "library": "Engine TinyXML2 9.0.0",
+      "header_sha256": "8cbd86a7af46b4760b82e1776f34fc09bf9af98aea7e353d08118d3e253add23",
+      "static_library_sha256": "0feb1c37a467ba773305d8063b62935ac15cb5c7dad5e026ceccfcd645c9797a",
+      "license": "ThirdParty/TinyXML2-9.0.0-license.txt",
+      "source_parser_difference": "Pinned SDFormat16.1.0 uses system TinyXML2 10.0.0. XML syntax/common text behavior compared explicitly; no claim that all behavior is identical."
+    },
+    "implemented": [
+      "Bounded input/tree depth/node count and capped diagnostics",
+      "Reused engine TinyXML2 with retained license; no custom XML parser",
+      "Unknown attributes/elements and singleton duplicates reported by complete consumption tracking",
+      "Strict finite decimal, boolean and fixed-length vector reading with unchanged outputs on rejected values",
+      "Actual-source XML compatibility comparison and independently reproduced parser observations",
+      "Typed Blueprint Parse Sensor / Parse Sensor File APIs with unchanged output on rejection",
+      "Common metadata, aliases, rate limits, rigid frame composition and joint-relative force-torque mounts",
+      "Nineteen existing native kinds: navigation, atmosphere, mechanical, camera, logical camera, CPU/GPU lidar and custom DVL",
+      "Per-channel source noise and FLU-to-FRD mean conversion; NavSat preserves geographic/ENU semantics",
+      "Atomic append/replace manager transactions with preparation before queue mutation",
+      "F4 file import with validated mount context, detailed diagnostics and profile-persisted metadata",
+      "Three shipped SDF examples, importer documentation and required installer artifact checks"
+    ],
+    "remaining_current_step": [
+      "Isolated and installed PX4 smoke checks, release archive verification, managed installer repair and installed full automation",
+      "Broader imported mechanical/rendered actual-source publication comparisons and import performance coverage"
+    ],
+    "installed_release": ".build/sensor-validation/dvl-environment-rollout-validation.json",
+    "installed_change": "Source metadata records isolated evidence. Deployment and preservation evidence are recorded separately in .build/sensor-validation/sdf-import-rollout-validation.json when rollout completes; the previous installed checkpoint is dvl-environment-rollout-validation.json.",
+    "remaining_full_import_scope": [
+      "Environmental/logical-audio/touch/optical-tactile system-plugin XML mapping",
+      "Native extensions required for currently rejected nonunit lidar scan resolution and other explicitly documented unsupported fields; ordinary Brown image distortion is implemented with the explicit Ogre renderer reference",
+      "Legacy/community sensor definitions after their runtime implementations"
+    ],
+    "documentation": "Documentation/SdfImport.rst"
+  },
+  "sdf_system_import_increment": {
+    "status": "Implemented; isolated validation and managed rollout tracked in the external sdf-systems reports",
+    "runtime_kinds": 23,
+    "sensor_element_kinds": 20,
+    "system_plugin_kinds": [
+      "logical_audio",
+      "touch",
+      "optical_tactile"
+    ],
+    "source": "gz-sim 10.5.0, existing pinned actual-source fixtures",
+    "source_sha256": {
+      "environmental_sensor_system/EnvironmentalSensorSystem.cc": "bee420c6aa159899c79c4d9f339689433d6db501336feb240c0b87f2ecd717f9",
+      "environmental_sensor_system/TransformTypes.hh": "a619cd2d6e9ab8811e6fb957237be2fc14d87e338bc25039c49638a49989f014",
+      "logical_audio_sensor_plugin/LogicalAudioSensorPlugin.cc": "f1e9c634abee317094ababb9f5b01213cecbc54a6be4b4078a64438c5c3e95cf",
+      "logical_audio_sensor_plugin/LogicalAudio.cc": "a6fc2105709bb79ea59cf45a199a353d3a8c428b813abea9d5fc9a0fc1c78507",
+      "touch_plugin/TouchPlugin.cc": "e48d782e3c7fd2a6ea06f74f25e75a1ae9aecf27fdbeca396c050cf5843b8d66",
+      "optical_tactile_plugin/OpticalTactilePlugin.cc": "0b950a2dbf19e3b54418f174e12e3d726bbce76cc51938a26ba7a5fb199599ed"
+    },
+    "license": "Apache-2.0, OSRF; existing ThirdParty/NOTICE and Gazebo-Apache-2.0.txt preserved",
+    "apis": [
+      "ParseDefinitions",
+      "ImportSdfSensors",
+      "ImportSdfDefinitionsFile"
+    ],
+    "atomicity": "Validate all configurations, IDs, classes and prepared resources before queuing; apply at fresh physics boundary",
+    "source_comparisons": [
+      "EnvironmentalSystemGazeboReference: 9 source timelines / 99 boundaries; declared-rate deviation explicit",
+      "LogicalAudioGazeboPlayback: 12 source frames including documented paused repeat",
+      "TouchGazeboReference: 18 valid source cases and 1 negative-duration rejection",
+      "OpticalTactileGazeboComparison: 12 source organized-cloud / Ogre depth scenes"
+    ],
+    "new_tests": [
+      "SdfSystemTranslation",
+      "SdfSystemRuntime",
+      "SdfModelMounts"
+    ],
+    "panel": "F4 imports every source/microphone in one plugin file and displays count; context supplies external model bindings",
+    "remaining": "Full goal remains active; current required_next supersedes historical open-work lists",
+    "rollout_report": ".build/sensor-validation/sdf-systems-rollout-validation.json"
+  },
+  "recording_increment": {
+    "status": "Implemented and validated in isolated UE 5.6.1; installation evidence tracked separately",
+    "measurement_families": 21,
+    "runtime_kinds": 23,
+    "format": "Version 1 framed standard CBOR with CRC32 and explicit little-endian packed arrays",
+    "apis": [
+      "SensorWorldSubsystem.StartRecording",
+      "StopRecording",
+      "GetRecordingStatus"
+    ],
+    "ui": "F4 Start/Stop, strict options and 10 Hz status; no widgets required headlessly",
+    "preserved": [
+      "Exact int64 timestamps",
+      "Vehicle + stable model sensor identity",
+      "Immutable pixels, organized clouds, labels, normals, covariance, calibration and IEEE invalid values",
+      "Lifecycle/configuration/class metadata and optional fresh shared physics snapshots"
+    ],
+    "failure_behavior": "Bounded snapshots and encoding buffer; explicit rejected/lost counters, Failed state, verified-prefix recovery; never silently drops data",
+    "validation": {
+      "unreal_build": "recording-build-7.log",
+      "headless_tests": 176,
+      "gpu_tests": 176,
+      "python_tests": 30,
+      "independent_round_trips": "tests/unreal_recording_verify.py; all typed fields of 21 families plus configuration/physics",
+      "rendered": {
+        "path": "/home/ai-user/Pictures/xovium-git/xovium-installer/.build/sensor-validation/Unreal/Saved/SensorBenchmarks/Recording/rendered-streams-A03DC031E66844A185DF167B7AD86C59.xovrec",
+        "verified_frames": 36,
+        "types": {
+          "/Script/XoviumSensorCore.RgbdMeasurement": 18,
+          "/Script/XoviumSensorCore.OrganizedPointCloudMeasurement": 18,
+          "/Script/XoviumSensorCore.LidarMeasurement": 18
+        },
+        "wall_seconds": 0.08172480699431617,
+        "peak_queue_bytes": 125248
+      },
+      "throughput": {
+        "path": "/home/ai-user/Pictures/xovium-git/xovium-installer/.build/sensor-validation/Unreal/Saved/SensorBenchmarks/Recording/four-vehicle-1000hz-85DD8036D45A4A488D3EC3C69ACF4E80.xovrec",
+        "producer_seconds": 0.04981843499990646,
+        "total_seconds": 0.11227347399108112,
+        "file_bytes": 10973059,
+        "peak_queue_bytes": 20142670,
+        "samples": 24000
+      }
+    },
+    "documentation": "Documentation/Recording.rst",
+    "reader": "Tools/xovrec.py",
+    "rollout_report": ".build/sensor-validation/recording-rollout-validation.json",
+    "limitations": [
+      "Measurement archive, not complete world replay or Gazebo transport log",
+      "UObject references, scene/external dataset contents and internal RNG state omitted",
+      "Game-thread immutable copies and synchronous Stop have costs; listed workload benchmarks do not guarantee arbitrary camera throughput",
+      "Forced exits/power loss may leave an incomplete suffix; reader recovery is explicit"
+    ],
+    "full_goal_complete": false
+  },
+  "px4_routing_increment": {
+    "status": "Installed and validated: six flight-input groups; optical flow and remaining full-goal scope are still pending",
+    "channels": [
+      "IMU",
+      "GNSS / Xovium-Tech Real GPS",
+      "Magnetometer",
+      "Barometer",
+      "Airspeed",
+      "CPU / GPU LiDAR selected distance cell"
+    ],
+    "architecture": "PX4Unreal router consumes existing typed bus; no Core/UI PX4 dependency; existing 250 Hz clock and transport",
+    "apis": [
+      "PX4Plane.GetSensorRouter",
+      "InitializeRouting",
+      "ConfigureRouting / ConfigureRoutingJson",
+      "GetRoutingStatus / DescribeRouting",
+      "SaveRoutingProfile / LoadRoutingProfile"
+    ],
+    "configuration": "Per-vehicle opt-in, stable source IDs, strict atomic edits, model-instance Saved/PX4SensorRoutes profiles and startup override",
+    "timing": "Latest fresh 250/500/1000 Hz source at 4 ms flight boundary; lower rates clear freshness; missing-IMU boundaries do not block waiting for absent actuators; held drive expires after 200 ms",
+    "validation": {
+      "unreal_build": "Succeeded: .build/sensor-validation/px4-routing-build-6.log",
+      "isolated_headless": 183,
+      "isolated_gpu": 183,
+      "automation_failures": 0,
+      "automation_warnings": 0,
+      "python_tests": 30,
+      "installer_build": "Succeeded",
+      "native_transport": "Baseline, unit conversions, no-fix, all 32 freshness masks, range sentinels, atomic rejection and independent truth passed",
+      "live": "Native input traces compared against CRC-verified real MAVLink; PX4 uORB sensor topics inspected, including no-fix receiver",
+      "installed_headless": 183,
+      "installed_gpu": 183,
+      "live_isolated_scenarios": 13,
+      "live_installed_scenarios": 9,
+      "live_scope": "Disarmed: Cessna/rover, 250/500/1000 Hz, CPU/GPU range, preserved RGB/RGBD/wide-angle output, Real GPS denial, 30 Hz IMU, routing-disabled baseline; actual packets and PX4 uORB verified for selected sources"
+    },
+    "documentation": "Documentation/Px4Routing.rst",
+    "rollout_report": ".build/sensor-validation/px4-routing-rollout-validation.json",
+    "limitations": [
+      "Optical flow remains pending",
+      "One laser range cell is forwarded, not a full obstacle map",
+      "High-rate IMU is latest-sample downsampling, not preintegration",
+      "Pinned receiver quantizes primary IMU to FIFO int16 and interprets unknown accuracy/covariance as finite values",
+      "HIL_GPS and distance receiver samples use current PX4 hrt rather than asynchronous capture time",
+      "Generic GNSS accuracy derives white-noise sigma, not full bias/drift uncertainty",
+      "Smoke checks are disarmed; full armed-motion coverage remains"
+    ],
+    "preserved": [
+      "337 camera/terrain integration files",
+      "Xovium-Tech/gz-real-gps-plugin upstream core and provenance",
+      "Model editor schema and authored .xovmodel files"
+    ],
+    "full_goal_complete": false
+  },
+  "optical_flow_component": {
+    "stage": "Native optical-flow component validated in isolated UE 5.6.1",
+    "full_goal_complete": false,
+    "installed_this_stage": false,
+    "engine": "5.6.1-44394996",
+    "runtime_kinds": 24,
+    "typed_measurement_families": 22,
+    "sample_assets": 53,
+    "previous_assets_byte_preserved": 51,
+    "tests": {
+      "optical-flow-final-headless": {
+        "path": ".build/sensor-validation/optical-flow-final-headless-tests/index.json",
+        "sha256": "a85615ec0bfacff5ac06f68ecab9d2fe406692b714911d85cb5785b4ffddbdac",
+        "succeeded": 188,
+        "warnings": 0,
+        "failed": 0,
+        "rhi": ""
+      },
+      "optical-flow-final-gpu": {
+        "path": ".build/sensor-validation/optical-flow-final-gpu-tests/index.json",
+        "sha256": "05346fdffbc813354067dae4652a4638060ca31a41caa34bb8e402cef64595ef",
+        "succeeded": 188,
+        "warnings": 0,
+        "failed": 0,
+        "rhi": "Vulkan (SM5)"
+      },
+      "optical-flow-panel-headless": {
+        "path": ".build/sensor-validation/optical-flow-panel-headless-tests/index.json",
+        "sha256": "f942e7b95c508824b5ff77a47d9510665cd9bbbe1eac3797c0188e2618861a57",
+        "succeeded": 1,
+        "warnings": 0,
+        "failed": 0,
+        "rhi": ""
+      },
+      "optical-flow-panel-gpu": {
+        "path": ".build/sensor-validation/optical-flow-panel-gpu-tests/index.json",
+        "sha256": "80639cd27d8312d721178f59c9a4117b579088139f206e0765c0d9d81b376fc4",
+        "succeeded": 1,
+        "warnings": 0,
+        "failed": 0,
+        "rhi": "Vulkan (SM5)"
+      }
+    },
+    "python_tests": 31,
+    "installer_build": "pass",
+    "recording_round_trip": {
+      "path": ".build/sensor-validation/optical-flow-recording-verification.json",
+      "structures": 24,
+      "families": 22,
+      "sha256": "b50285136914a33c0aba90fedecb957c6303af8380b659d238d45bb5458afad7"
+    },
+    "reference": {
+      "path": "TestData/px4-optical-flow-reference.json",
+      "sha256": "501291e110fcd5504593967619f59247c73c8110e8fec80c2d0d6208f3780371",
+      "cases": 8,
+      "input_frames": 256,
+      "cross_version_opencv": [
+        "4.6.0 upstream reference",
+        "4.5.5 Unreal native"
+      ],
+      "translation_rotation_affine": "exact flow and quality equality",
+      "declared_deviations": [
+        "stationary zero-variance fix",
+        "occlusion reacquisition <=0.000080882rad difference",
+        "per-instance history",
+        "64-bit simulation clock",
+        "inclusive phase-preserving output schedule"
+      ]
+    },
+    "rendered_motion": {
+      "expected_rad_s": -0.05,
+      "measured_rad_s": -0.0496803,
+      "valid_outputs": 15,
+      "simulation_seconds": 0.752,
+      "required_relative_tolerance": 0.1
+    },
+    "outstanding": [
+      "Gazebo Classic optical-flow SDF plugin import",
+      "PX4 HIL_OPTICAL_FLOW selection, frame conversion, wire/receiver/live tests",
+      "additional flow noise/multi-vehicle/performance coverage",
+      "managed installer repair and installed Cessna/rover smoke checks",
+      "remaining full-goal camera/range fidelity and classified legacy/community sensors, armed-motion and final ecosystem audit"
+    ]
+  },
+  "optical_flow_routing_increment": {
+    "status": "Native optical flow, Classic SDF import and selected PX4 route installed and validated; full ecosystem goal remains incomplete",
+    "full_goal_complete": false,
+    "engine": "UE 5.6.1 CL44394996",
+    "changes": [
+      "Strict camera/plugin SDF import using existing manager and profiles",
+      "Body-axis downward flow and mounted gyro through HIL_OPTICAL_FLOW; capture timestamps and integration retained",
+      "Seventh F4/Blueprint/profile route with explicit unavailable/stale/removal diagnostics"
+    ],
+    "validation": {
+      "sdf_per_mode": 17,
+      "routing_per_mode": 9,
+      "rendered_routing": {
+        "routed": 15,
+        "quality_positive": 15,
+        "measured_rad_s": [
+          -0.025294114,
+          0.0494199897
+        ],
+        "expected_rad_s": [
+          -0.025,
+          0.05
+        ],
+        "relative_tolerance": 0.15
+      },
+      "live_receiver": {
+        "scenarios": 8,
+        "vehicles": [
+          "rc_cessna",
+          "r1_rover"
+        ],
+        "physics_hz": [
+          250,
+          1000
+        ],
+        "flow_output_hz": [
+          20,
+          30
+        ],
+        "gyro_available": [
+          true,
+          false
+        ],
+        "quality": "Zero on plain ground, correctly forwarded; textured-motion usefulness verified independently",
+        "topics": 8,
+        "crc_and_native_trace_comparison": true,
+        "workspaces": [
+          "isolated",
+          "installed"
+        ]
+      },
+      "python_tests": 31,
+      "installer_build": "passed",
+      "full_headless": 195,
+      "full_gpu": 195,
+      "installed_headless": 195,
+      "installed_gpu": 195,
+      "routing_in_full_suites_per_mode": 10,
+      "installed_artifacts": 94,
+      "assets": 53
+    },
+    "limits": [
+      "Downward boresight required for PX4; arbitrary native mounts remain simulation-only",
+      "PX4 SENS_FLOW_ROT must be zero; receiver timestamp_sample is arrival simulator time",
+      "Ideal shared gyro, no noisy Gazebo IMU-topic subscription",
+      "No inferred range; separate distance source remains available",
+      "Live tests remain disarmed; broader performance/armed-motion and full ecosystem gates remain"
+    ],
+    "rollout_report": ".build/sensor-validation/optical-flow-routing-rollout-validation.json"
+  },
+  "brown_camera_distortion": {
+    "status": "Validated against Gazebo; 198 isolated automation tests pass in both headless and GPU modes",
+    "reference": "gz-sensors 10.1.1 CameraSensor / gz-rendering 10.0.2 Ogre; Ogre2 in the same release has no Brown pass",
+    "cases": 6,
+    "fixture": "TestData/gazebo-brown-camera-reference.json",
+    "guide": "Documentation/CameraDistortion.rst",
+    "limits": "Ordinary color cameras only; <=2048 per dimension; explicit metadata-only coefficients for other camera families; bounded configuration and per-capture state without player viewport changes",
+    "source_comparison": {
+      "cases": 6,
+      "map_uv_tolerance": 1e-06,
+      "forward_uv_tolerance": 1e-12,
+      "gazebo_image_mean_byte_error_limit": 0.2,
+      "unreal_gpu_mean_byte_error_limit": 1.0,
+      "unreal_gpu_channels_over_8_byte_levels_limit": 0.01
+    },
+    "automation": {
+      "headless": 198,
+      "gpu": 198,
+      "failures": 0,
+      "warnings": 0
+    },
+    "assets": 54,
+    "required_artifacts": 96
+  },
+  "camera_visibility": {
+    "status": "Implemented and validated against actual source behavior, with explicit native extensions",
+    "scope": "Shared surface registry, capture-local filtering, all seven camera families, Blueprint/F4/SDF/profile/measurement metadata; existing camera, Real GPS and terrain preserved",
+    "reference": "TestData/gazebo-camera-visibility-reference.json",
+    "source_families": 7,
+    "actual_reference_frames": 77,
+    "guide": "Documentation/CameraVisibility.rst",
+    "deviations": [
+      "Ogre2 depth/RGBD, thermal, segmentation and bounding-box passes ignore camera masks; native outputs consistently honor masks",
+      "Native masks use all 32 bits, unlike Ogre2 reserved bits and custom pass exclusions"
+    ],
+    "tests": {
+      "visibility-final-headless": {
+        "passed": 200,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/visibility-final-headless-tests/index.json"
+      },
+      "visibility-final-gpu": {
+        "passed": 200,
+        "failed": 0,
+        "warnings": 0,
+        "report": ".build/sensor-validation/visibility-final-gpu-tests/index.json"
+      }
+    },
+    "rollout_evidence": ".build/sensor-validation/visibility-rollout-validation.json",
+    "remaining": "Full ecosystem remains in development; required_next is authoritative."
+  }
+}

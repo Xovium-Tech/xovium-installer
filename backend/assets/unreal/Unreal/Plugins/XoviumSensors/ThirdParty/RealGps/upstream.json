@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/Xovium-Tech/gz-real-gps-plugin",
+  "commit": "68f8cfb9cfc9e0b3b4e710f392e98b2ab3637bd7",
+  "license": "BSD-3-Clause",
+  "original_sha256": {
+    "include/real_gps/core/Almanac.hh": "9c61a0e91f95425a9c83f33c46e4575d69bad6bd87be8ad6f7149cb02f156d62",
+    "include/real_gps/core/Receiver.hh": "b240a75f50a15edd94442f9d58f63261a44223e68fd694843780c48d101af62f",
+    "include/real_gps/core/Geometry.hh": "b363317004cdfbdad3e76c1ef4bc9ca114186ec177ecaaa7846d9520c9e4cbe4",
+    "src/core/Geometry.cc": "30b46b27d1595eeafcfff728cbc211e3051e400d07992ca717b84a4a1326daea",
+    "src/core/Almanac.cc": "3759fbb48d305f2c8b8ab1db58878f36a11f59a5b95c00b92907bc9473aa4669",
+    "src/core/Receiver.cc": "0e95e7651a8d3e0ffd7c95488da739ee130bc0d6db93931b1fc791c801c3f59f"
+  },
+  "changes": [
+    "Receiver.hh: AdoptConfiguration extension moves validated configuration/orbits while preserving RNG, bias and fix history. Original measurement algorithms unchanged."
+  ]
+}

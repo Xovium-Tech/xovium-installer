@@ -1,0 +1,908 @@
+{
+  "actual_plugin": "gz-sim-touchplugin-system 10.5.0",
+  "cases": [
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "strict_boundary_and_zero_sentinel",
+      "duration_seconds": 1,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 0,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 1004000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 1004001,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 2000000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "unrelated_contact_not_exclusive",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 14000,
+          "target_contacts": 1,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 18000,
+          "target_contacts": 1,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 22000,
+          "target_contacts": 1,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "gap_restarts_timer",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 8000,
+          "target_contacts": 0,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 12000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 24000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "pause_does_not_reset",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 8000,
+          "target_contacts": 0,
+          "other_contact": false,
+          "paused": true,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 12000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 16000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "enable_reset_and_single_shot",
+      "duration_seconds": 0.01,
+      "initial_enabled": false,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 16000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 1,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 32000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 36000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 40000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 1,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 52000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 56000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 3,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 68000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "reset_initially_enabled",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 16000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 3,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 32000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "zero_duration",
+      "duration_seconds": 0,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 2,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 8000,
+          "target_contacts": 2,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 12000,
+          "target_contacts": 2,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "negative_duration",
+      "duration_seconds": -0.001,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 8000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "GREEN",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "target_case_sensitive",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "sensor_surface",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "own_collision_matches_target",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": true,
+      "name": "target_first_collision",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "second_surface",
+      "reverse": false,
+      "name": "selected_second_collision",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 24000,
+          "target_contacts": 3,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 40000,
+          "target_contacts": 3,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "disabled_then_rearmed",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 8000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 2,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 24000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 1,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 32000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 36000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "no_contact",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 0,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 0,
+          "other_contact": true,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 40000,
+          "target_contacts": 0,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "world/touch_reference/model/vehicle/link/body/collision/sensor_surface",
+      "reverse": false,
+      "name": "scoped_collision_selection",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "rearm_restarts_active_timer",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 12000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 1,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 24000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "late_green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "late_target_creation",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 20000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/collision/late_green_target",
+          "time_us": 24000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 4,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/collision/late_green_target",
+          "time_us": 40000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "alternate_targets_without_gap",
+      "duration_seconds": 0.01,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 4000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/collision/late_green_target",
+          "time_us": 8000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 4,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/collision/late_green_target",
+          "time_us": 16000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "target_filter": "green",
+      "selected_collision": "",
+      "reverse": false,
+      "name": "nonzero_epoch_floating_boundary",
+      "duration_seconds": 0.02,
+      "initial_enabled": true,
+      "target_scoped": "world/touch_reference/model/green_target/link/body/collision/surface",
+      "steps": [
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 1296000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 1316000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": [
+            true
+          ]
+        },
+        {
+          "target_path": "world/touch_reference/model/green_target/link/body/collision/surface",
+          "time_us": 1320000,
+          "target_contacts": 1,
+          "other_contact": false,
+          "paused": false,
+          "command": 0,
+          "events": []
+        }
+      ]
+    }
+  ],
+  "gz_sim_version": "10.5.0",
+  "provenance": {
+    "producer": "tests/gazebo/touch_reference.cpp",
+    "producer_sha256": "03f247b0a1a651f565bab06e61a95c96bf1c969d642e4bf0116ba7a9cd7dee85",
+    "executable_sha256": "f4c2ef6545d05e77e8c3b238385a0740a4c595e31ea7fa025f864e2d91d860de",
+    "source_sha256": {
+      "gz-sim/src/systems/touch_plugin/TouchPlugin.cc": "e48d782e3c7fd2a6ea06f74f25e75a1ae9aecf27fdbeca396c050cf5843b8d66",
+      "gz-sim/src/systems/touch_plugin/TouchPlugin.hh": "c8ee33b412d352b61e211606200da068d386b8336ed96835a80d80b44756724b",
+      "gz-sim/test/integration/touch_plugin.cc": "deccabd9e28ed7572edc96c9d52e874d4f8e52853868923eb1e312b7da310e79"
+    },
+    "library": "/usr/lib/x86_64-linux-gnu/gz-sim-10/plugins/libgz-sim-touchplugin-system.so.10.5.0",
+    "library_sha256": "a501a3fd5214b2031254b0feb7088c60a1446ab0bae228347f4b201c310c0b2f",
+    "library_resolution": "Actual ld.so LD_DEBUG=files dynamically loaded path, canonicalized; not inferred from a duplicate installed library name.",
+    "source_lock_sha256": "2caab4db4e051c78bd92375d3f64e210074b49e2daa8a8e7458b820522a0a848",
+    "license": "Apache-2.0; TouchPlugin Copyright 2019 Open Source Robotics Foundation",
+    "scope": "Actual dynamically loaded system, ECM contacts and Boolean transport events. Native rejects negative durations; no Gazebo expected-value algorithm is duplicated."
+  }
+}

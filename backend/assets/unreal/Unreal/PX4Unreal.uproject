@@ -12,7 +12,15 @@
   ],
   "Plugins": [
     {
+      "Name": "XoviumSensors",
+      "Enabled": true
+    },
+    {
       "Name": "PythonScriptPlugin",
+      "Enabled": true
+    },
+    {
+      "Name": "EditorScriptingUtilities",
       "Enabled": true
     },
     {

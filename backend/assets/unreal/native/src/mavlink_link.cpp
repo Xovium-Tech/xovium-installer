@@ -91,9 +91,11 @@ bool MavlinkLink::accept_client(double timeout,std::string& error) {
     }
     return true;
 }
-bool MavlinkLink::send_state(const State& s,std::uint64_t time,std::string& error) {
+bool MavlinkLink::send_state(const State& s,std::uint64_t time,std::string& error,const ManagedSensorFrame* managed) {
     auto& p=*impl_; error.clear();
     if (p.client<0||time<=p.last_sensor||!valid(s)) { error="Invalid state, non-increasing time, or disconnected PX4"; return false; }
+    if (managed&&!valid(*managed,time)) {error="Invalid managed sensor input; no packet sent";return false;}
+    const ManagedSensorFrame defaults;const auto& f=managed?*managed:defaults;
     const auto r=sample_sensors(s,p.origin);
     mavlink_message_t msg{};
     std::vector<std::uint8_t> bytes;
@@ -108,7 +110,7 @@ bool MavlinkLink::send_state(const State& s,std::uint64_t time,std::string& erro
     }
     const auto lat=integer<std::int32_t>(r.latitude_deg*1e7),lon=integer<std::int32_t>(r.longitude_deg*1e7),alt=integer<std::int32_t>(r.altitude_m*1000);
     const auto vn=integer<std::int16_t>(s.velocity_ned_mps.x*100),ve=integer<std::int16_t>(s.velocity_ned_mps.y*100),vd=integer<std::int16_t>(s.velocity_ned_mps.z*100);
-    if (!p.last_gps||time-p.last_gps>=100000) {
+    if (f.gps==SensorInput::Bridge&&(!p.last_gps||time-p.last_gps>=100000)) {
         const double speed=std::hypot(s.velocity_ned_mps.x,s.velocity_ned_mps.y);
         const auto course=speed>.1 ? static_cast<std::uint16_t>((static_cast<int>(std::round(std::atan2(s.velocity_ned_mps.y,s.velocity_ned_mps.x)*18000/pi))+36000)%36000) : std::uint16_t(65535);
         mavlink_msg_hil_gps_pack_status(1,200,&p.tx,&msg,time,3,lat,lon,alt,30,50,integer<std::uint16_t>(speed*100),vn,ve,vd,course,16,0,0);
@@ -124,10 +126,48 @@ bool MavlinkLink::send_state(const State& s,std::uint64_t time,std::string& erro
             integer<std::int16_t>(acceleration.x/gravity*1000),integer<std::int16_t>(acceleration.y/gravity*1000),integer<std::int16_t>(acceleration.z/gravity*1000));
         append(); p.last_truth=time;
     }
-    const auto a=r.specific_force_frd,m=r.magnetic_field_frd,g=s.angular_velocity_frd_radps;
+    const auto a=f.imu==SensorInput::Measurement?f.specific_force_body_mps2:r.specific_force_frd;
+    const auto g=f.imu==SensorInput::Measurement?f.angular_velocity_body_radps:s.angular_velocity_frd_radps;
+    const auto m=f.magnetometer==SensorInput::Measurement?f.magnetic_field_body_tesla*10000.:r.magnetic_field_frd;
+    const bool baro=f.barometer==SensorInput::Measurement;
+    std::uint32_t fields=0x1FFF;
+    if(f.imu==SensorInput::NoUpdate)fields&=~std::uint32_t(0x003F);
+    if(f.magnetometer==SensorInput::NoUpdate)fields&=~std::uint32_t(0x01C0);
+    if(f.barometer==SensorInput::NoUpdate)fields&=~std::uint32_t(0x1A00);
+    if(f.airspeed==SensorInput::NoUpdate)fields&=~std::uint32_t(0x0400);
     mavlink_msg_hil_sensor_pack_status(1,200,&p.tx,&msg,time,a.x,a.y,a.z,g.x,g.y,g.z,m.x,m.y,m.z,
-        r.pressure_hpa,p.rover ? 0 : r.differential_pressure_hpa,r.altitude_m,r.temperature_c,0x1FFF,0);
+        baro?f.pressure_pa/100.:r.pressure_hpa,
+        f.airspeed==SensorInput::Measurement?f.differential_pressure_pa/100.:(p.rover?0:r.differential_pressure_hpa),
+        baro?f.pressure_altitude_m:r.altitude_m,baro?f.temperature_k-273.15:r.temperature_c,fields,0);
     append();
+    // Extra managed streams follow the clock message so the PX4 receiver stamps
+    // them at this flight boundary. Physical ground-truth messages stay derived.
+    if(f.gps==SensorInput::Measurement) {
+        const auto& gps=f.gps_sample;const auto v=gps.velocity_ned_mps;const double speed=std::hypot(v.x,v.y);
+        const auto course=speed>.1?std::uint16_t((int(std::round(std::atan2(v.y,v.x)*18000/pi))+36000)%36000):std::uint16_t(65535);
+        mavlink_msg_hil_gps_pack_status(1,200,&p.tx,&msg,gps.time_us,gps.fix_type,integer<std::int32_t>(gps.latitude_deg*1e7),integer<std::int32_t>(gps.longitude_deg*1e7),integer<std::int32_t>(gps.altitude_m*1000),
+            integer<std::uint16_t>(gps.horizontal_accuracy_m*100),integer<std::uint16_t>(gps.vertical_accuracy_m*100),integer<std::uint16_t>(speed*100),integer<std::int16_t>(v.x*100),integer<std::int16_t>(v.y*100),integer<std::int16_t>(v.z*100),course,gps.satellites,0,0);
+        append();p.last_gps=time;
+    }
+    if(f.has_distance) {
+        const auto& d=f.distance;const auto low=integer<std::uint16_t>(d.min_m*100),high=integer<std::uint16_t>(d.max_m*100);
+        const auto value=std::isinf(d.distance_m)?(d.distance_m>0?std::uint16_t(high+1):std::uint16_t(low-1)):integer<std::uint16_t>(d.distance_m*100);
+        const float q[4]={float(d.sensor_to_body.w),float(d.sensor_to_body.x),float(d.sensor_to_body.y),float(d.sensor_to_body.z)};
+        const auto covariance=d.variance_m2*1e4>254?std::uint8_t(255):integer<std::uint8_t>(d.variance_m2*1e4);
+        mavlink_msg_distance_sensor_pack_status(1,200,&p.tx,&msg,std::uint32_t(d.time_us/1000),low,high,value,MAV_DISTANCE_SENSOR_LASER,d.id,d.orientation,covariance,d.horizontal_fov,d.vertical_fov,q,d.quality);
+        append();
+    }
+    if(f.has_optical_flow) {
+        const auto& flow=f.optical_flow;const auto gyro=flow.integrated_gyro_body_rad;
+        const float missing=std::numeric_limits<float>::quiet_NaN();
+        // The selected source is already in body axes (SENS_FLOW_ROT=0).
+        // No time-aligned range or thermometer is supplied by the flow sensor.
+        // PX4 v1.16 ignores temperature, sensor_id and distance age here.
+        mavlink_msg_hil_optical_flow_pack_status(1,200,&p.tx,&msg,flow.time_us,0,flow.integration_time_us,
+            flow.integrated_x_rad,flow.integrated_y_rad,flow.has_gyro?float(gyro.x):missing,
+            flow.has_gyro?float(gyro.y):missing,flow.has_gyro?float(gyro.z):missing,0,flow.quality,0,-1.f);
+        append();
+    }
     if (!p.send_bytes(bytes,error)) return false;
     p.last_sensor=time; return true;
 }

@@ -1,0 +1,972 @@
+{
+  "reason": "Current-state completion check found generated model assets changed after the initial audit. Writer not established; no model files overwritten by this audit.",
+  "captured_utc": "2026-10-30T04:14:54.920208+00:00",
+  "changed": 45,
+  "files": [
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/report.json",
+      "prior_sha256": "f627b99f947108041562d28f89c5e86623b092a000a0cc64698b9dc044b8cc2d",
+      "current_sha256": "f627b99f947108041562d28f89c5e86623b092a000a0cc64698b9dc044b8cc2d",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.985612+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/model.mtl",
+      "prior_sha256": "744c9652679b9af31e63145af52c19507e467f98e05453ad5ea6ceeea14770f0",
+      "current_sha256": "744c9652679b9af31e63145af52c19507e467f98e05453ad5ea6ceeea14770f0",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.976612+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/scene.json",
+      "prior_sha256": "07c0bf1c30254bb455c532e5c9dad60032912598698fe949703fc889c1484e68",
+      "current_sha256": "07c0bf1c30254bb455c532e5c9dad60032912598698fe949703fc889c1484e68",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.731609+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/r1_rover.mtl",
+      "prior_sha256": "744c9652679b9af31e63145af52c19507e467f98e05453ad5ea6ceeea14770f0",
+      "current_sha256": "744c9652679b9af31e63145af52c19507e467f98e05453ad5ea6ceeea14770f0",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.976612+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/model.obj",
+      "prior_sha256": "ddfeb5d4cefdf94d8943dcc81fbfd1d63a0de6b67f69829d176555b02d78f938",
+      "current_sha256": "ddfeb5d4cefdf94d8943dcc81fbfd1d63a0de6b67f69829d176555b02d78f938",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.974612+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/adapter.json",
+      "prior_sha256": "91ac0f72e8b584ae66c7329fc443bdef43e8428309d40d10644056c3d5b9aedf",
+      "current_sha256": "ae585c3a7f975a8a287eb997b6ad0211cb53b95ff1bdf56fb74d1d39a7c0d9dc",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:53.913962+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/r1_rover.uasset",
+      "prior_sha256": "e61d2273fcdcb6a31bf2dee0b5947a578be73d2377279a3a76aad22e78e6ce3a",
+      "current_sha256": "88e8065421db03f1d51232dc62f14428c4b84648f49c44b509d9f823cec7034e",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.631834+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/import_unreal.py",
+      "prior_sha256": "26e9807bb7d0da0b1788cbc2104738a9bcac740d5af9e1ec1b13b6f3d8258089",
+      "current_sha256": "26e9807bb7d0da0b1788cbc2104738a9bcac740d5af9e1ec1b13b6f3d8258089",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.732457+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/project.json",
+      "prior_sha256": "78d947bbd28e56cc32ec8a6f55a4cd94cb046e293fec342e82a5c9a388c7c8fe",
+      "current_sha256": "78d947bbd28e56cc32ec8a6f55a4cd94cb046e293fec342e82a5c9a388c7c8fe",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531959+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/r1_rover.fbx",
+      "prior_sha256": "576e910e33485eefd0fa9e24b6cfc80c5aa0643c75f31ac8c209221866b3a463",
+      "current_sha256": "0c364797760199b9d7721631e61ea7eb0ff3cfa4ff33f3d4ceb31f3eed7d115b",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:44.696621+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/sensors.json",
+      "prior_sha256": "c6b19de6c327e74501a16a5106076f77015441f4f498a35fd8bb09094183e89b",
+      "current_sha256": "c6b19de6c327e74501a16a5106076f77015441f4f498a35fd8bb09094183e89b",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.532204+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/report.json",
+      "prior_sha256": "aac1ba27c45585b4c12c4654fdc6354e49d010d61f115715b63c361253b7c0c0",
+      "current_sha256": "aac1ba27c45585b4c12c4654fdc6354e49d010d61f115715b63c361253b7c0c0",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.850471+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/model.mtl",
+      "prior_sha256": "73181c77ed414cfd2bf07fb42d866c292de4df5a1f89a6acf84cde0396e12476",
+      "current_sha256": "73181c77ed414cfd2bf07fb42d866c292de4df5a1f89a6acf84cde0396e12476",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.848401+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/scene.json",
+      "prior_sha256": "f2780debcf7eb522ae52e0bd534744682bc4295c3e015fe1878895ab315121f2",
+      "current_sha256": "f2780debcf7eb522ae52e0bd534744682bc4295c3e015fe1878895ab315121f2",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.807424+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/model.obj",
+      "prior_sha256": "1015300c8944e8c0e3bdac6b31ad1000bc9956d18720805a00fe7f709f98b8b6",
+      "current_sha256": "1015300c8944e8c0e3bdac6b31ad1000bc9956d18720805a00fe7f709f98b8b6",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.847471+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/adapter.json",
+      "prior_sha256": "26c19f2eae8530646d6b78853ba377af34dfb9d4ab51e6c8e992b9ce14fefa4f",
+      "current_sha256": "61911601e371e9b7dc55eac9bde3dfc48709f9af0270e9a3f63cce482df1f04b",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:43.167809+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/import_unreal.py",
+      "prior_sha256": "26e9807bb7d0da0b1788cbc2104738a9bcac740d5af9e1ec1b13b6f3d8258089",
+      "current_sha256": "26e9807bb7d0da0b1788cbc2104738a9bcac740d5af9e1ec1b13b6f3d8258089",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.807504+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/rc_cessna.mtl",
+      "prior_sha256": "73181c77ed414cfd2bf07fb42d866c292de4df5a1f89a6acf84cde0396e12476",
+      "current_sha256": "73181c77ed414cfd2bf07fb42d866c292de4df5a1f89a6acf84cde0396e12476",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.848401+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/project.json",
+      "prior_sha256": "ae882e2153670f5bf9fcc8c1609e2b91046637b0cfbb3a93fcce6dce61522231",
+      "current_sha256": "ae882e2153670f5bf9fcc8c1609e2b91046637b0cfbb3a93fcce6dce61522231",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768454+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/rc_cessna.uasset",
+      "prior_sha256": "a55b82fd3368a9927d5738359de5892deaac79970b8375d91e05bd9493e83d2c",
+      "current_sha256": "6e5a8e3113103a420d316fc7f2a9ef12dff4247339265b7c33eb7557d9a358e6",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.934924+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/rc_cessna.fbx",
+      "prior_sha256": "ff7ab6c698c1cc0d12e734acc871b79bb2807ef052153c9d2603037e655e3974",
+      "current_sha256": "26102a11db159e34ce5e774d788e3ca23ec7f904295fddcd5b1913222f32a798",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:33.716481+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/sensors.json",
+      "prior_sha256": "c007a8fdc6f949e786120cc1831cc30f677a8fa4be9ce429c32b6e96b603fb1b",
+      "current_sha256": "c007a8fdc6f949e786120cc1831cc30f677a8fa4be9ce429c32b6e96b603fb1b",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768631+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_0.mtl",
+      "prior_sha256": "6969eeb4b0c8fd9436d72cb20d0a081279971357b0ed72b7619959a7736d042c",
+      "current_sha256": "6969eeb4b0c8fd9436d72cb20d0a081279971357b0ed72b7619959a7736d042c",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.532469+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_1.obj",
+      "prior_sha256": "ea71a7b91b8b1672113d6a2b4faedce8d3acc070350030578e08287695d82d69",
+      "current_sha256": "ea71a7b91b8b1672113d6a2b4faedce8d3acc070350030578e08287695d82d69",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.537606+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_2.obj",
+      "prior_sha256": "a9d68c68e96d3e0d9ef21764be257c3fb50b1860dbdd8ee8efbc74dec3fa33e1",
+      "current_sha256": "a9d68c68e96d3e0d9ef21764be257c3fb50b1860dbdd8ee8efbc74dec3fa33e1",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.540606+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_6.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.595607+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_5.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.554342+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_9.obj",
+      "prior_sha256": "64690a77925c97ab7065933d7919904917e994bbd933f3857461e95a18454b51",
+      "current_sha256": "64690a77925c97ab7065933d7919904917e994bbd933f3857461e95a18454b51",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.728609+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_8.obj",
+      "prior_sha256": "625e5ab8b7c35bd2bef16a0279ec41a4e279abad9b2b40e19a4a0f97c544cec5",
+      "current_sha256": "625e5ab8b7c35bd2bef16a0279ec41a4e279abad9b2b40e19a4a0f97c544cec5",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.683608+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_0.obj",
+      "prior_sha256": "9dd3a0966a406aa4e57701f9a10be32938a098097408df9063aca54cbc2235d8",
+      "current_sha256": "9dd3a0966a406aa4e57701f9a10be32938a098097408df9063aca54cbc2235d8",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.532452+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_7.obj",
+      "prior_sha256": "afccfcf0d5784ca3f57badf749647e2574164b43136e6671f4de30b203a019a7",
+      "current_sha256": "afccfcf0d5784ca3f57badf749647e2574164b43136e6671f4de30b203a019a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.638608+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_3.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.550741+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_5.obj",
+      "prior_sha256": "df190240a27a02c2b66543445349e93902180a9f14283e2180d8365c43bd299a",
+      "current_sha256": "df190240a27a02c2b66543445349e93902180a9f14283e2180d8365c43bd299a",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.553607+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_4.obj",
+      "prior_sha256": "9dc622c6d2599614a57de0813afc95f026ed7870ba57ae3f39dabc8a72b20b81",
+      "current_sha256": "9dc622c6d2599614a57de0813afc95f026ed7870ba57ae3f39dabc8a72b20b81",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.551607+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_1.mtl",
+      "prior_sha256": "6969eeb4b0c8fd9436d72cb20d0a081279971357b0ed72b7619959a7736d042c",
+      "current_sha256": "6969eeb4b0c8fd9436d72cb20d0a081279971357b0ed72b7619959a7736d042c",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.538101+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_6.obj",
+      "prior_sha256": "aa8147d31858c647f30681f5e84595fcf5d18f6d2c585ae8c4f17ecc3c2ddb63",
+      "current_sha256": "aa8147d31858c647f30681f5e84595fcf5d18f6d2c585ae8c4f17ecc3c2ddb63",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.594607+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_9.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.729609+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_3.obj",
+      "prior_sha256": "fcbad4399b0c10a6f02ebe84b67ad43fc7f65a32e97a3c6a12a0aaebc9f2aacf",
+      "current_sha256": "fcbad4399b0c10a6f02ebe84b67ad43fc7f65a32e97a3c6a12a0aaebc9f2aacf",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.549607+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_7.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.639599+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_2.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.541477+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_4.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.552738+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/meshes/visual_8.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.684811+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_0.uasset",
+      "prior_sha256": "d10d799697c3386d719d266d01a1ce0d0efe5e22301a97520df6745abfe9d03a",
+      "current_sha256": "75d2c7f208f9f43bd86d27d82b962207576c2d022f54c662f27e6b9364bd1c1b",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.270972+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_7.uasset",
+      "prior_sha256": "c96a45362e0c179180c68220cc7af736927b2f3a11d0b9e0a7a86f60cd5ee833",
+      "current_sha256": "0cbec3a78e74f7b4778999df8c7f0e5ac890bdb208814e9367f5880678182156",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.471956+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_9.uasset",
+      "prior_sha256": "1610420ef0de08e4dbbdb2c3e4a474ae427df3edc8310f07e9100c697e24d764",
+      "current_sha256": "98e8bbf8929a1a3282d1c5236548f15791f62d2bb739b92f87591350c5693884",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.534968+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_1.uasset",
+      "prior_sha256": "5ea4c146fc48d892b63a9debed6644e488adcdee57cb8095893a62cfa0bbd4fc",
+      "current_sha256": "749197b2a39d0ff119c9fd62d9e92e97bfd872907371242895f1c28063c164dc",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.300539+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_6.uasset",
+      "prior_sha256": "be4892425403f96d4eb67a5c2418ad680975916ee30c1101c7e36fe0de4bf0e4",
+      "current_sha256": "30feac14026abb8d1038328785a4ce9d913a18786b0a605750bcb2780734f53e",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.444156+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_8.uasset",
+      "prior_sha256": "2f2cf0aa46340f9ffaa1f17403157551737a9268791ac445c9471770338b19e7",
+      "current_sha256": "a82519ab012dd73481c77c80e78b249c1bfd632c69a037c9dd6075245f9a47f5",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.502125+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_3.uasset",
+      "prior_sha256": "6de9846bcea115655229b52038a742fd3ac2cda761a7144e66dd66146b2308eb",
+      "current_sha256": "0d46a212e31d5131307ade4dc3f2825c07ec6d9b1a677e909bda4e23230e541a",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.360237+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_4.uasset",
+      "prior_sha256": "70c1a89806a8948ca5ca7d6da4eebcab91f2b0a03752ce275b266fb463d82062",
+      "current_sha256": "3cec841ab72bae27e61189ea7d0926fd981c99c08a85a7dca2473274c1a3b9c0",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.386127+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_5.uasset",
+      "prior_sha256": "17c3abc051bba81dd7aecf50e6675da0cb8fa16c2dd11f5c934e6d3880008a8b",
+      "current_sha256": "89936571fc46af548ac9854b7e4e13f2e9eaa5baff8207051d47bcca3a7ad28d",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.415906+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/Materials/part_2.uasset",
+      "prior_sha256": "64103295b4a2abe1f2355d82645f21d8171abb41614b34e297438b6d5ec54a14",
+      "current_sha256": "24f7bee5a55f42b0d8c78f52fdd58f0b5f8641e79338c45d4daa06aa0bfac266",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:51.330292+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source.sdf",
+      "prior_sha256": "32d040dec855243be92a952d6a18e39d39691f4766287b82d11bd7d02e0746b0",
+      "current_sha256": "32d040dec855243be92a952d6a18e39d39691f4766287b82d11bd7d02e0746b0",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530949+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/meshes/c40f4d9e-6e5b-4c5a-9671-0a51edc57143.json",
+      "prior_sha256": "03a967ee2613eeceb7f5a15173e96863cbe66d41cd11717cc4f66085c165d5e1",
+      "current_sha256": "03a967ee2613eeceb7f5a15173e96863cbe66d41cd11717cc4f66085c165d5e1",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530366+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/meshes/018ac73d-dfce-4733-ab25-a86f85753f25.json",
+      "prior_sha256": "c247fbfbf0b164411cdf8965bd38d423863a8269f98e0859b4ad2ce7bb92b93d",
+      "current_sha256": "c247fbfbf0b164411cdf8965bd38d423863a8269f98e0859b4ad2ce7bb92b93d",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530675+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/meshes/5da4a7d4-bc8f-4816-b7a3-f7f6af60c966.json",
+      "prior_sha256": "930124cec1f3ab29d8ac50fe97a06ae8fbc6038596e4abf692fc6f74b83a128e",
+      "current_sha256": "930124cec1f3ab29d8ac50fe97a06ae8fbc6038596e4abf692fc6f74b83a128e",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530754+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/meshes/30313f1a-566f-4b78-9f14-ea041ba5ef02.json",
+      "prior_sha256": "f2e4a966c6a5872e35d92d4a3ad5e78de7e6b5d07c71762c4c127b057e3d8ceb",
+      "current_sha256": "f2e4a966c6a5872e35d92d4a3ad5e78de7e6b5d07c71762c4c127b057e3d8ceb",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530877+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/meshes/31988f9c-0819-468a-9033-0dc462c5e9a8.json",
+      "prior_sha256": "a57d87c2c188b56be05ea66eec0269e3571de6d31d85c94fd4572e8e1ac25d69",
+      "current_sha256": "a57d87c2c188b56be05ea66eec0269e3571de6d31d85c94fd4572e8e1ac25d69",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530904+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/meshes/01491594-a175-4f71-837b-0662e605a117.json",
+      "prior_sha256": "f92c44e789a233b19943e47971ebd03b2f3a4d1792fbb9c365c0c39212d70eeb",
+      "current_sha256": "f92c44e789a233b19943e47971ebd03b2f3a4d1792fbb9c365c0c39212d70eeb",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.530949+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/LICENSE",
+      "prior_sha256": "5fcb2a52fc0390cc8c7eccaa0cde9316c810f38811efb357e1ede7858e26e289",
+      "current_sha256": "5fcb2a52fc0390cc8c7eccaa0cde9316c810f38811efb357e1ede7858e26e289",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531730+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/meshes/chassis_link.STL",
+      "prior_sha256": "5dfb772a87495d9054158ca65c39267697138b52bc7a1e028c191d0d4768d83d",
+      "current_sha256": "5dfb772a87495d9054158ca65c39267697138b52bc7a1e028c191d0d4768d83d",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531770+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/meshes/antenna_link.STL",
+      "prior_sha256": "cd08cf6a8d5c902e00c79ba641596504ffc3f81f0c1ccb276e304366e25419fd",
+      "current_sha256": "cd08cf6a8d5c902e00c79ba641596504ffc3f81f0c1ccb276e304366e25419fd",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531800+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/meshes/top_link.STL",
+      "prior_sha256": "b4c10a328e47b7b8fc9455019a440f6883389f361eeb69717cc4bee494c79433",
+      "current_sha256": "b4c10a328e47b7b8fc9455019a440f6883389f361eeb69717cc4bee494c79433",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531829+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/meshes/battery_link.STL",
+      "prior_sha256": "76e325028672140317b9b1e13d85354a93528dc01897ad246a30483be030ba18",
+      "current_sha256": "76e325028672140317b9b1e13d85354a93528dc01897ad246a30483be030ba18",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531880+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/meshes/housing_link.STL",
+      "prior_sha256": "b83a1267504e76555ec51e37c6dd4173d7e202c481e4c04723924196c86c39e1",
+      "current_sha256": "b83a1267504e76555ec51e37c6dd4173d7e202c481e4c04723924196c86c39e1",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531912+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/r1_rover/assets/source/meshes/wheel_link.STL",
+      "prior_sha256": "72d8e364b651b20502e51352a5b74ce45966a4413a92a9c4a21219ad34556afe",
+      "current_sha256": "72d8e364b651b20502e51352a5b74ce45966a4413a92a9c4a21219ad34556afe",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:43.531959+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_0.mtl",
+      "prior_sha256": "f705abf38abc40fe9eb488db9860b695f925760431580fc3080bd817a36e47e6",
+      "current_sha256": "f705abf38abc40fe9eb488db9860b695f925760431580fc3080bd817a36e47e6",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.786266+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_1.obj",
+      "prior_sha256": "dc9d387e8d8bef598b527c7bcc3995e06612b1c0893955fb9fe73fd3aacfd42c",
+      "current_sha256": "dc9d387e8d8bef598b527c7bcc3995e06612b1c0893955fb9fe73fd3aacfd42c",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.786470+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_11.obj",
+      "prior_sha256": "711706a543d55161c38515996bfdfdfc46fd677ef1b92eb6232bbf8a87f66cd3",
+      "current_sha256": "711706a543d55161c38515996bfdfdfc46fd677ef1b92eb6232bbf8a87f66cd3",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.807411+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_2.obj",
+      "prior_sha256": "20d12c818087f1f86d17768fca36bb4ce5a424230517b71266da0bc07e2d98e1",
+      "current_sha256": "20d12c818087f1f86d17768fca36bb4ce5a424230517b71266da0bc07e2d98e1",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.803470+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_6.mtl",
+      "prior_sha256": "d08402a04282d1b9873cbafb75baf693510db5398eaf5a62dd2ad75118716f03",
+      "current_sha256": "d08402a04282d1b9873cbafb75baf693510db5398eaf5a62dd2ad75118716f03",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806489+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_5.mtl",
+      "prior_sha256": "d08402a04282d1b9873cbafb75baf693510db5398eaf5a62dd2ad75118716f03",
+      "current_sha256": "d08402a04282d1b9873cbafb75baf693510db5398eaf5a62dd2ad75118716f03",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806346+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_9.obj",
+      "prior_sha256": "348160d6fca15fa734e56fb5c4363f610486af3b0d80802388247285f69e6aae",
+      "current_sha256": "348160d6fca15fa734e56fb5c4363f610486af3b0d80802388247285f69e6aae",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806819+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_11.mtl",
+      "prior_sha256": "eb2cca3515231c9aa4522312ed483c1942a17b953bf0862c5e65ea782e23f9a2",
+      "current_sha256": "eb2cca3515231c9aa4522312ed483c1942a17b953bf0862c5e65ea782e23f9a2",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.807424+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_8.obj",
+      "prior_sha256": "6c8f33554fc62b9937d373bad6c4ee47a22d65844f6c7c3cc30e3d8e8a9c3c0d",
+      "current_sha256": "6c8f33554fc62b9937d373bad6c4ee47a22d65844f6c7c3cc30e3d8e8a9c3c0d",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806712+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_0.obj",
+      "prior_sha256": "db42558bbf70483190e0452e16666411750331d326c50858f9bd7660adccca25",
+      "current_sha256": "db42558bbf70483190e0452e16666411750331d326c50858f9bd7660adccca25",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.785470+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_7.obj",
+      "prior_sha256": "2aeabf0d91836958720cd8d12f8e029d64fcd5b1750840c1bae107c8b3f440be",
+      "current_sha256": "2aeabf0d91836958720cd8d12f8e029d64fcd5b1750840c1bae107c8b3f440be",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806609+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_3.mtl",
+      "prior_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "current_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806056+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_5.obj",
+      "prior_sha256": "67735c61c4b5c87bcd0974d73db5a16b61a7ef4f2d501851abe1c78ff5d79543",
+      "current_sha256": "67735c61c4b5c87bcd0974d73db5a16b61a7ef4f2d501851abe1c78ff5d79543",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806333+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_4.obj",
+      "prior_sha256": "470e0399e38e63e0be08d8235bf2a82d8cc3d0c938e100750045bf3cf4d3ef99",
+      "current_sha256": "470e0399e38e63e0be08d8235bf2a82d8cc3d0c938e100750045bf3cf4d3ef99",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806191+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_1.mtl",
+      "prior_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "current_sha256": "a6782aaed839687d18db753400da0258a7cd2135a19bc832f26f80e25fecf3a7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.787371+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_6.obj",
+      "prior_sha256": "8054fe4b764f9aaafe1e8047d68e6388cc1d1f90333b5fa02ef64682d81adc88",
+      "current_sha256": "8054fe4b764f9aaafe1e8047d68e6388cc1d1f90333b5fa02ef64682d81adc88",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806481+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_9.mtl",
+      "prior_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "current_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806827+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_10.mtl",
+      "prior_sha256": "84251dd9c6d0fee00f6de21368a1db9b54aa608b8175e354e4f369318922e145",
+      "current_sha256": "84251dd9c6d0fee00f6de21368a1db9b54aa608b8175e354e4f369318922e145",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.807017+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_3.obj",
+      "prior_sha256": "c96e3a20f53e9b64c1ab01e0eab3dfb8f1d7c25fe3ae0398daec23155f234569",
+      "current_sha256": "c96e3a20f53e9b64c1ab01e0eab3dfb8f1d7c25fe3ae0398daec23155f234569",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.805470+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_7.mtl",
+      "prior_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "current_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806617+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_2.mtl",
+      "prior_sha256": "fd99f235f52d5595aef14570f7c5adf5fc9981fc4ee7f107bae660a26ded4d48",
+      "current_sha256": "fd99f235f52d5595aef14570f7c5adf5fc9981fc4ee7f107bae660a26ded4d48",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.804470+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_4.mtl",
+      "prior_sha256": "d08402a04282d1b9873cbafb75baf693510db5398eaf5a62dd2ad75118716f03",
+      "current_sha256": "d08402a04282d1b9873cbafb75baf693510db5398eaf5a62dd2ad75118716f03",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806199+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_10.obj",
+      "prior_sha256": "ebcce3624dfa4c1fefcfcd0bff95eadd54cc3e7be34a329910b3f386321a347f",
+      "current_sha256": "ebcce3624dfa4c1fefcfcd0bff95eadd54cc3e7be34a329910b3f386321a347f",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.807008+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/meshes/visual_8.mtl",
+      "prior_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "current_sha256": "a10b59929629c3b84ff8676559dd4a8bb3b6a4c7ded5441401195cad28517ed7",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.806719+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_0.uasset",
+      "prior_sha256": "51530eba979bd4ead3b6cd81ade2ce3f64523948331b70ed90aed350761e1ca2",
+      "current_sha256": "be3cec242869c1ae63a4297c762abb99fc018539f8f94d7e5159ba64a5c4dd7c",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.140605+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_7.uasset",
+      "prior_sha256": "b32b66c465a7a8c764f8819ce67dbdb2baf7b562e33b6f6bd881dc713e643b50",
+      "current_sha256": "cb9c783d42b8ceeb14d01e8bb09b2bb87b995642afa81a806288a8d0f99db5d3",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.849276+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_23.uasset",
+      "prior_sha256": "3e48d61a65472e0c14509ff72838b5255a0f129c0043e774529fed91226a6144",
+      "current_sha256": "a65883572d15a6db969a751b2dba2674bc970b0d22dabb59e02fd5d7ae9ccc3e",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.581923+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_14.uasset",
+      "prior_sha256": "e802ea9056263bcb39d307c461eeb725004037345c86d2a5917f3674dcf2256e",
+      "current_sha256": "f673ff407351f547e65421c59f6a6045bffe5bb74881a718064df910ae9a0ce8",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.314886+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_19.uasset",
+      "prior_sha256": "78eef34bc906bfc810aa8e4b3ff75076bc9ba6a570266f0eaee27af68fca8177",
+      "current_sha256": "98be2ee44047987383c425c523513bdbc7cc41d2d0b8d6779c7ad5bfa1cf0c43",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.450426+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_27.uasset",
+      "prior_sha256": "68d0148caada25b5c9efa91c58c006a5151a4d488fbb29c988680ada0ca89b3e",
+      "current_sha256": "4945528cc90c60e09cec8b3ff7cfcc2331a47090878b9c75e3265cb28ae68805",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.681603+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_28.uasset",
+      "prior_sha256": "b9cffc905943731c158445fd2fa0d36ea4fcf6f6fa44a76b015289222b71a186",
+      "current_sha256": "de1c21762f33025851e63463bd439b33352bafe1a3473301d97b436851b4e83c",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.709912+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_9.uasset",
+      "prior_sha256": "13791836f75e8950e74b3b519114f53a6439bf4e5d18ce66bed2db53e7a7f503",
+      "current_sha256": "03bd63082fe50d7658eaebfd9b886cbf488e66ed02f61db452d5b597e208706e",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.901417+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_26.uasset",
+      "prior_sha256": "fdfbb13a0eb92e99a6ede5cc160cfe44dcad130ff88eb3e0c373b8c219e70d96",
+      "current_sha256": "00435cabfdb48cdb24ec7597be6eb4ff1d7534d898a3ea6c7fc14d6e4114819b",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.656844+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_15.uasset",
+      "prior_sha256": "e8551f1b3f1cb957496632b652e33a30f2937366b698223e7acfd273f35cefb2",
+      "current_sha256": "8d9dc5c12509181fa6784efb37d47ee2da8e4cbb1d929bdd5b2772d190614eaf",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.344448+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_12.uasset",
+      "prior_sha256": "a2b4837acf4918b0c60315ed81547dd59d10e7032923fd4b7f0932bce5c8f7e9",
+      "current_sha256": "db3d31671f908c4b398e53a93ea9d511ed504402d7d554228ae736031d8a4d47",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.253114+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_25.uasset",
+      "prior_sha256": "4d594de4fd6a60482ecd17b68822abaf32d090a324765d8739920627d65f5fc6",
+      "current_sha256": "ce1118701934a8d061d7909f6cb939a6edc1809a108e34fb392bce011c6a2f9e",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.631977+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_1.uasset",
+      "prior_sha256": "4fbd3c360c2ef9c2b110865e7f46dbc8763f63b30b1d56d67ce3d2f12d29a26b",
+      "current_sha256": "57e26edc9defbb956b159504cac342fd046345ecef17715b8dcba112b5335e2a",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.170906+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_20.uasset",
+      "prior_sha256": "c90c4f620d6b716515af02d98b9e7a0b330539225c48458fc45d85dac18435d5",
+      "current_sha256": "0df85ec2bdbf856f43813a22d4cbcece9b647b26428be2599187140fc12f6477",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.500940+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_11.uasset",
+      "prior_sha256": "f4991e83029a8dc78cbfffb31e319be9bb3d5ea2956b6ce9d243cbed9883a1d5",
+      "current_sha256": "601a67cb364d8a3615222dfe542f2c29f5806e6106e134d0d6a51f4c1ebfd87b",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.225167+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_6.uasset",
+      "prior_sha256": "3ac83bd2e6d027b3db78f99f4c4eda0559a1cc956aee8968e6c2e03ce1d40d42",
+      "current_sha256": "3d076905d10217e4162f28859adadaa36e47f885248bda7b504ae865f59350c7",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.825328+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_24.uasset",
+      "prior_sha256": "5aa403a8690dae97a6a13beedba43be640615555b3be0519e40f9d6defa76d25",
+      "current_sha256": "77f76344754d894d70b72250b22d508bfda3253535ad53a0c5096e6a8d48e2f3",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.606502+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_8.uasset",
+      "prior_sha256": "42dbba3e0b1e937c23e44fe97de825a002483b6006cf8d93ef099c02b8c6cc6b",
+      "current_sha256": "04538863b92a7a481247984bf18e58746ecf379ff0dd79a621c447e655eaf866",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.873563+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_16.uasset",
+      "prior_sha256": "74480764504009b001d38df0808c3c021d1172ac24982a688f3cda6f3598055f",
+      "current_sha256": "2cc26ba53ba263071c279716d6a402793c13503624700b192ade8971348054e7",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.368959+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_17.uasset",
+      "prior_sha256": "b66f4c3c74ca55f8bebc584843907bd931d2bc3366b8596cd29a6c145a0c2c8c",
+      "current_sha256": "d997728c6fa39ef54266f1adfa7b48134134be7a9983257e8265215a90ab8223",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.399234+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_21.uasset",
+      "prior_sha256": "d0ce9ccdf747075f4658690bb82d9765b53b1fb5472244be09bbcbfcad73179e",
+      "current_sha256": "719ebac1e83e25838427609372597ca19f6ec0d283fd8b2a56e4ecadf73fcba1",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.525637+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_18.uasset",
+      "prior_sha256": "155bb712ba79e110fe1b053696ac1127112de97f7dda259f10386085a45b8715",
+      "current_sha256": "04035e4612344c6117a8585beb526f6e89850f2b6eb47df5999fda5cda104633",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.423895+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_3.uasset",
+      "prior_sha256": "868e9ef14fb5a42d1ce3d002d035ecd99b88453e3fa0afca94461ab791c1ff7c",
+      "current_sha256": "8a947403e812efa42374f2af3000dc85a865f3f98632d26227da1adcf0ac0c27",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.739388+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_22.uasset",
+      "prior_sha256": "4f52af13a9f9e46c71c39c7d7e6faaf3378bbb57a3a3d876a0ec83a623468550",
+      "current_sha256": "2e7c548b808101f08768d69da2d74e06c8ee821fd776c2af56b4160f47e21b71",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.553966+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_4.uasset",
+      "prior_sha256": "5f5eeed94fca3645d309b3252a54113b1364e7c7083d1fb550fd54381607fc19",
+      "current_sha256": "b46f47ee87accfb3b650d657935043ce894b9b675646ff03d85be24190572370",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.768090+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_10.uasset",
+      "prior_sha256": "ecb43f13f70d4340af18199f25977795aac728460c744aa81545f3c64a11985f",
+      "current_sha256": "3f8d0f25cd08581cea80173c91e7b32825e4285d7e8013075ece3eb51f9f368b",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.195251+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_5.uasset",
+      "prior_sha256": "00e55fdd0668cd694b13275268e20ed38d093a533b737871d8774eb9db78147d",
+      "current_sha256": "99e30d2e9715f77d87364392dbb9e91ac465979e6d14f0fb0e8b4aa9f3149e27",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.797274+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_2.uasset",
+      "prior_sha256": "a0b7e47167cb33abe42e23f76b7fa36007e9eaeb7f6908a2fae66a08c3606fab",
+      "current_sha256": "caf3891e36e4ef5ad9233084bb5112720deb753d178b73ea5316fad1e0ff5d0c",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.476318+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/Materials/part_13.uasset",
+      "prior_sha256": "d9bef0bb39fb902c75ecb94b41ef138d6ad5a6aef3bd089bb2c7ca2d857565a6",
+      "current_sha256": "5fe991d19296e33a3e1134aaf104611fc43b356ce0e7ee6a8f26d9b70756ab01",
+      "changed": true,
+      "modified_utc": "2026-10-30T04:08:40.284931+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source.sdf",
+      "prior_sha256": "23af16dc31263da07fef0a94e3162485baa95740fcd1d43b46bd4739e57d5224",
+      "current_sha256": "23af16dc31263da07fef0a94e3162485baa95740fcd1d43b46bd4739e57d5224",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767942+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/4cdd8ac8-0d46-4b7f-b391-80e7faf46ac4.json",
+      "prior_sha256": "7aa3060af9baeb43b51393cdf8388207fe15c418857b9f7ec776ed3a117df77f",
+      "current_sha256": "7aa3060af9baeb43b51393cdf8388207fe15c418857b9f7ec776ed3a117df77f",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767216+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/523011e6-f923-47f1-812d-b49a2f463094.json",
+      "prior_sha256": "65927119c1dd28c04ef6acc7feb7c15b5c879be3bbe7a17a9c97fb21f91dff29",
+      "current_sha256": "65927119c1dd28c04ef6acc7feb7c15b5c879be3bbe7a17a9c97fb21f91dff29",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767349+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/b68d1b1c-1333-4502-af24-5431a0163f27.json",
+      "prior_sha256": "f82ccde6372db41f79b535f3671516deda477815efcd31d2840392ef48cff092",
+      "current_sha256": "f82ccde6372db41f79b535f3671516deda477815efcd31d2840392ef48cff092",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767596+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/acaea1eb-22dd-4da4-aebf-f6ea7c5b0ba6.json",
+      "prior_sha256": "1061b5375b241dc278887747195fd0c5849f94f5259c5ce75b91585429f75bf3",
+      "current_sha256": "1061b5375b241dc278887747195fd0c5849f94f5259c5ce75b91585429f75bf3",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767620+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/a238fa10-d7bd-4692-90d0-d4a35ff44607.json",
+      "prior_sha256": "5d6c0275b72ca8d9c55ecfbb58809e1d874b1c19d23939afdaf93eea2b6db435",
+      "current_sha256": "5d6c0275b72ca8d9c55ecfbb58809e1d874b1c19d23939afdaf93eea2b6db435",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767642+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/ff5684f7-b194-4618-b9b1-5d3252a8fb35.json",
+      "prior_sha256": "79a228751e25a5c04921f74817ddc456c94155e2de8ce1cb40dc979a5a118aa4",
+      "current_sha256": "79a228751e25a5c04921f74817ddc456c94155e2de8ce1cb40dc979a5a118aa4",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767887+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/0f5428a2-2811-4d0f-b719-4d3ed3aaf4ce.json",
+      "prior_sha256": "7d366e37fa7df7de592aca75aeeeb4c33df3e9b5484fd4de7d01bc39b2f35e07",
+      "current_sha256": "7d366e37fa7df7de592aca75aeeeb4c33df3e9b5484fd4de7d01bc39b2f35e07",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767910+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/meshes/0efed847-9c1f-4cdf-af2e-acb5c4f206e2.json",
+      "prior_sha256": "4aeea14a5725d2a6ab91e4f9653f14af83a8bb6584e78326ff864cb7fe954b14",
+      "current_sha256": "4aeea14a5725d2a6ab91e4f9653f14af83a8bb6584e78326ff864cb7fe954b14",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.767942+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/LICENSE",
+      "prior_sha256": "5fcb2a52fc0390cc8c7eccaa0cde9316c810f38811efb357e1ede7858e26e289",
+      "current_sha256": "5fcb2a52fc0390cc8c7eccaa0cde9316c810f38811efb357e1ede7858e26e289",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768005+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/body.dae",
+      "prior_sha256": "85899d35c740099d307d1a8e6167e7a7c7b9cae7bd14cb258ebd4ca265ed1390",
+      "current_sha256": "85899d35c740099d307d1a8e6167e7a7c7b9cae7bd14cb258ebd4ca265ed1390",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768056+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/iris_prop_ccw.dae",
+      "prior_sha256": "3fb371bb8726e9a0049c0126051362e9b4ab67c0c6f9099a26728c617199f243",
+      "current_sha256": "3fb371bb8726e9a0049c0126051362e9b4ab67c0c6f9099a26728c617199f243",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768242+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/left_flap.dae",
+      "prior_sha256": "46b1112e0d54b49614c87183fab1b6de6c5c0f33fdff4785c085bb8b00b3c111",
+      "current_sha256": "46b1112e0d54b49614c87183fab1b6de6c5c0f33fdff4785c085bb8b00b3c111",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768326+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/elevators.dae",
+      "prior_sha256": "a1be0af1710d90342810aba102be459f7d45d44e6311e8d8ad4ee48d75de316a",
+      "current_sha256": "a1be0af1710d90342810aba102be459f7d45d44e6311e8d8ad4ee48d75de316a",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768352+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/rudder.dae",
+      "prior_sha256": "e7e8dccb0e8bafef5168a7361291865b19e72e524cebe6cc6a1eb299979ea0db",
+      "current_sha256": "e7e8dccb0e8bafef5168a7361291865b19e72e524cebe6cc6a1eb299979ea0db",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768377+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/right_aileron.dae",
+      "prior_sha256": "3b241719191cba1f6693a97ab03f56758adc877efd2b10c3768a53b631619be0",
+      "current_sha256": "3b241719191cba1f6693a97ab03f56758adc877efd2b10c3768a53b631619be0",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768403+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/left_aileron.dae",
+      "prior_sha256": "7cb819810049e1a6b1cdacaf59b4ff86ecdd784d658d83e6a151036a247645b8",
+      "current_sha256": "7cb819810049e1a6b1cdacaf59b4ff86ecdd784d658d83e6a151036a247645b8",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768431+00:00"
+    },
+    {
+      "path": "simulation/unreal-engine/models/rc_cessna/assets/source/meshes/right_flap.dae",
+      "prior_sha256": "f61de3b11eee2561ab2f3c27300fd49ea9e5aeb922200874b4588de088d674ba",
+      "current_sha256": "f61de3b11eee2561ab2f3c27300fd49ea9e5aeb922200874b4588de088d674ba",
+      "changed": false,
+      "modified_utc": "2026-10-30T04:08:32.768454+00:00"
+    }
+  ],
+  "unchanged_through_smoke": true,
+  "completed_at_utc": "2026-10-30T04:16:19.926110+00:00",
+  "smoke_results": {
+    "path": "/home/ai-user/Pictures/xovium-git/xovium/simulation/unreal-engine/bridge/runtime/high-rate-51280706ec/results.json",
+    "sha256": "147b7e7f6463e961dcc3f3a29319fe4e9a10e84b3838a6c595d84c656ec4a123"
+  }
+}

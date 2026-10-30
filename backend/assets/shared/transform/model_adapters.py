@@ -247,7 +247,7 @@ def prepare(shared: Path, simulator: str, key: str, adapter: str, export: Path, 
         'gazebo': 'native SDF definitions require world systems and bridge routing',
         'isaac': 'USD cameras and sensor metadata retained; measurements require native runtime support',
         'sih': 'mounted RGB camera views; RTP streams when the native camera extension is installed',
-        'unreal': 'camera scene entries and sensor metadata retained; sampling requires runtime components',
+        'unreal': 'mounted camera views plus managed IMU, GPS/Real GPS, altimeter, barometer, magnetometer, airspeed, DVL, force-torque, RGB/depth cameras, optical flow, LiDAR and contact sensors; F4 manages all types; images require GPU rendering; F4 optionally routes selected IMU, GNSS, magnetometer, barometer, airspeed, a LiDAR range cell and downward optical flow to PX4; flow requires SENS_FLOW_ROT=0; unselected channels keep existing flight inputs',
         'flightgear': 'mounted RGB camera views; other sensor measurements require property/runtime integration',
     }
     (target / 'adapter.json').write_text(json.dumps({

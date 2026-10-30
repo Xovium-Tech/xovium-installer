@@ -1,0 +1,14 @@
+<sensor name="sdf_dvl" type="custom" xmlns:gz="https://gazebosim.org" gz:type="dvl">
+  <update_rate>30</update_rate>
+  <gz:dvl>
+    <type>piston</type>
+    <arrangement degrees="true">
+      <beam id="1"><aperture>2</aperture><rotation>45</rotation><tilt>30</tilt></beam>
+      <beam id="2"><aperture>2</aperture><rotation>135</rotation><tilt>30</tilt></beam>
+      <beam id="3"><aperture>2</aperture><rotation>225</rotation><tilt>30</tilt></beam>
+      <beam id="4"><aperture>2</aperture><rotation>315</rotation><tilt>30</tilt></beam>
+    </arrangement>
+    <minimum_range>0.1</minimum_range><maximum_range>100</maximum_range><resolution>0.01</resolution>
+    <tracking><bottom_mode><when>always</when><noise type="gaussian"><stddev>0.01</stddev></noise></bottom_mode></tracking>
+  </gz:dvl>
+</sensor>

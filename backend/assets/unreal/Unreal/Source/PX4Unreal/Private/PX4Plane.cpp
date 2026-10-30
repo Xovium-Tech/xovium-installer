@@ -1,4 +1,5 @@
 #include "PX4Plane.h"
+#include "SensorWorldSubsystem.h"
 #include "ue_px4/rover_model.hpp"
 
 #include "Camera/CameraComponent.h"
@@ -26,6 +27,12 @@
 #include "InputCoreTypes.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "PX4PostPhysicsComponent.h"
+#include "SensorManagerComponent.h"
+#include "PX4SensorRouterComponent.h"
+#include "SensorManagerWidget.h"
+#include "SimSensorComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "UObject/ConstructorHelpers.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogPX4Plane, Log, All);
@@ -85,6 +92,8 @@ APX4Plane::APX4Plane()
     Camera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
     Camera->FieldOfView = 70.0f;
     SensorTick = CreateDefaultSubobject<UPX4PostPhysicsComponent>(TEXT("PX4Sensors"));
+    SensorManager = CreateDefaultSubobject<USensorManagerComponent>(TEXT("XoviumSensors"));
+    SensorRouter = CreateDefaultSubobject<UPX4SensorRouterComponent>(TEXT("PX4SensorRouting"));
 }
 
 UStaticMeshComponent* APX4Plane::AddVisual(const TCHAR* Name, UStaticMesh* Mesh,
@@ -127,11 +136,11 @@ void APX4Plane::BeginPlay()
     FParse::Value(FCommandLine::Get(), TEXT("SimSpeed="), Speed);
     FParse::Value(FCommandLine::Get(), TEXT("PX4Timeout="), ControlTimeout);
     FParse::Value(FCommandLine::Get(), TEXT("PX4StartupTimeout="), StartupTimeout);
-    if (Port < 1024 || Port > 65535 || !FMath::IsFinite(Hz) || Hz != 250 ||
+    if (Port < 1024 || Port > 65535 || !FMath::IsFinite(Hz) || (Hz != 250 && Hz != 500 && Hz != 1000) ||
         !FMath::IsFinite(Speed) || Speed < 0 || !FMath::IsFinite(ControlTimeout) ||
         ControlTimeout <= 0 || !FMath::IsFinite(StartupTimeout) || StartupTimeout <= 0)
     {
-        Fail(TEXT("Invalid PX4Port, SimHz (must be 250), SimSpeed (>=0), or timeout (>0)."));
+        Fail(TEXT("Invalid PX4Port, SimHz (250, 500 or 1000), SimSpeed (>=0), or timeout (>0)."));
         return;
     }
     // PX4's rover controller publishes at 100 Hz and stays silent disarmed.
@@ -139,6 +148,9 @@ void APX4Plane::BeginPlay()
     if (bRover) Speed = 1.0;
     StepUs = static_cast<uint64>(FMath::RoundToDouble(1000000.0 / Hz));
     StepSeconds = static_cast<double>(StepUs) / 1000000.0;
+    StepsPerFlightFrame = FlightStepUs / StepUs;
+    if (!SensorManager->SetPhysicsRateHz(Hz)) { Fail(SensorManager->LastError); return; }
+    SensorRouter->InitializeRouting(SensorManager);
     FApp::SetFixedDeltaTime(StepSeconds);
     FApp::SetUseFixedTimeStep(true);
     if (GEngine)
@@ -226,6 +238,7 @@ void APX4Plane::BeginPlay()
         !FMath::IsFinite(Origin.longitude) || FMath::Abs(Origin.longitude)>180 || !FMath::IsFinite(Origin.altitude))
     { Fail(TEXT("Invalid PX4_HOME_LAT/LON/ALT origin.")); return; }
     Link.set_origin(Origin);
+    SensorOrigin = Origin;
     UE_LOG(LogPX4Plane, Display, TEXT("PX4_SIM_LISTENING port=%d; waiting for PX4 SITL"), Port);
     if (!Link.accept_client(StartupTimeout, Error))
     {
@@ -239,9 +252,24 @@ void APX4Plane::BeginPlay()
     PreviousVelocity = FVector::ZeroVector;
     Body->SetSimulatePhysics(true);
     Body->WakeAllRigidBodies();
+    PreviousSensorPhysics = ReadSensorPhysics();
+    FString SensorModel;
+    if (FParse::Value(FCommandLine::Get(), TEXT("XoviumSensorModel="), SensorModel))
+    {
+        SensorManager->SetProfileIdentity(FPaths::GetCleanFilename(FPaths::GetPath(SensorModel)), Port - 4560);
+        if (!SensorManager->LoadModel(SensorModel))
+            UE_LOG(LogPX4Plane, Warning, TEXT("XOVIUM_SENSORS: %s"), *SensorManager->LastError);
+        for (const auto& Message : SensorManager->ImportDiagnostics)
+            UE_LOG(LogPX4Plane, Display, TEXT("XOVIUM_SENSORS: %s"), *Message);
+    }
+    FString RoutingFile;
+    const bool ExplicitRouting=FParse::Value(FCommandLine::Get(),TEXT("XoviumPx4SensorRoutes="),RoutingFile);
+    if(!ExplicitRouting)RoutingFile=SensorRouter->GetRoutingProfilePath();
+    if((ExplicitRouting||FPaths::FileExists(RoutingFile))&&!SensorRouter->QueueStartupProfile(RoutingFile))
+        UE_LOG(LogPX4Plane,Warning,TEXT("XOVIUM_PX4_ROUTING: %s"),*SensorRouter->LastError);
     WallStart = FPlatformTime::Seconds();
     bReady = true;
-    UE_LOG(LogPX4Plane, Display, TEXT("PX4_SIM_READY hz=%.3f speed=%.2f mass=%.2f kg"),
+    UE_LOG(LogPX4Plane, Display, TEXT("PX4_SIM_READY hz=%.3f speed=%.2f mass=%.2f kg flight_hz=250"),
         1.0 / StepSeconds, Speed, bRover ? ue_px4::rover_mass_kg : ue_px4::mass_kg);
 }
 
@@ -368,6 +396,7 @@ void APX4Plane::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
     PlayerInputComponent->BindKey(EKeys::One, IE_Pressed, this, &APX4Plane::ChaseView);
     PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &APX4Plane::FrontView);
     PlayerInputComponent->BindKey(EKeys::Three, IE_Pressed, this, &APX4Plane::BottomView);
+    PlayerInputComponent->BindKey(EKeys::F4, IE_Pressed, this, &APX4Plane::ToggleSensorPanel);
 }
 void APX4Plane::ChaseView() { SelectCamera(TEXT("chase")); }
 void APX4Plane::FrontView() { SelectCamera(TEXT("camera_front")); }
@@ -440,10 +469,11 @@ bool APX4Plane::Bootstrap()
             Fail(FString::Printf(TEXT("Initial sensor send failed: %s"), UTF8_TO_TCHAR(Error.c_str())));
             return false;
         }
-        const auto Result = Link.receive_controls(Controls, StepSeconds, Error);
+        const auto Result = Link.receive_controls(Controls, FlightStepSeconds, Error);
         if (Result == ue_px4::MavlinkLink::ReceiveResult::Controls)
         {
             bHaveControls = true;
+            LastFlightControlsUs = TimeUs;
             return true;
         }
         if (Result != ue_px4::MavlinkLink::ReceiveResult::Timeout)
@@ -451,7 +481,7 @@ bool APX4Plane::Bootstrap()
             Fail(FString::Printf(TEXT("PX4 bootstrap failed: %s"), UTF8_TO_TCHAR(Error.c_str())));
             return false;
         }
-        TimeUs += StepUs;
+        TimeUs += FlightStepUs;
     }
     Fail(TEXT("Timed out waiting for PX4 HIL_ACTUATOR_CONTROLS during startup."));
     return false;
@@ -483,7 +513,8 @@ void APX4Plane::Tick(float DeltaSeconds)
             DeltaSeconds, StepSeconds));
         return;
     }
-    if (bRover)
+    const bool ControlBoundary = CompletedSteps % StepsPerFlightFrame == 0;
+    if (bRover && ControlBoundary)
     {
         std::string Error;
         const auto Result=Link.receive_controls(Controls,0,Error);
@@ -493,17 +524,25 @@ void APX4Plane::Tick(float DeltaSeconds)
         // Disarm stops rover publication; expire the cached drive within 200ms.
         if (!LastRoverControlsUs || TimeUs-LastRoverControlsUs>200000) Controls={};
     }
-    else if (!bHaveControls)
+    else if (!bRover && ControlBoundary && !bHaveControls)
     {
         std::string Error;
-        if (Link.receive_controls(Controls, ControlTimeout, Error) !=
-            ue_px4::MavlinkLink::ReceiveResult::Controls)
+        const auto Result=Link.receive_controls(Controls,bWaitForFlightControls?ControlTimeout:0,Error);
+        if(Result==ue_px4::MavlinkLink::ReceiveResult::Controls)LastFlightControlsUs=TimeUs;
+        else if(Result==ue_px4::MavlinkLink::ReceiveResult::Timeout&&!bWaitForFlightControls)
+        {
+            // With no fresh primary IMU, PX4 may publish no actuator update.
+            // Keep advancing the simulation clock to the next real sample;
+            // prolonged loss expires held drive instead of retaining it forever.
+            if(!LastFlightControlsUs||TimeUs-LastFlightControlsUs>200000)Controls={};
+        }
+        else
         {
             Fail(FString::Printf(TEXT("PX4 controls stopped: %s"), UTF8_TO_TCHAR(Error.c_str())));
             return;
         }
     }
-    bHaveControls = false;
+    if (ControlBoundary) bHaveControls = false;
 
     if (Speed > 0)
     {
@@ -544,9 +583,7 @@ void APX4Plane::PostPhysicsTick(float                 )
     }
     bStepPending = false;
     const FVector Velocity = Body->GetPhysicsLinearVelocity();
-    const FVector Acceleration = (Velocity - PreviousVelocity) / StepSeconds;
-    PreviousVelocity = Velocity;
-    if (Velocity.ContainsNaN() || Acceleration.ContainsNaN() ||
+    if (Velocity.ContainsNaN() ||
         Body->GetComponentLocation().ContainsNaN() || Body->GetComponentQuat().ContainsNaN())
     {
         Fail(TEXT("Chaos returned a non-finite aircraft state."));
@@ -554,19 +591,143 @@ void APX4Plane::PostPhysicsTick(float                 )
     }
     TimeUs += StepUs;
     ++CompletedSteps;
-    std::string Error;
-    if (!Link.send_state(ReadState(Acceleration), TimeUs, Error))
+    FSensorPhysicsState SensorState = ReadSensorPhysics();
+    SensorState.AccelerationNedMps2 = (SensorState.VelocityNedMps - PreviousSensorPhysics.VelocityNedMps) / StepSeconds;
+    SensorState.AngularAccelerationNedRadps2 = (SensorState.AngularVelocityNedRadps - PreviousSensorPhysics.AngularVelocityNedRadps) / StepSeconds;
+    PreviousSensorPhysics = SensorState;
+    SensorManager->SubmitPhysicsState(SensorState);
+    // Modular sensors see each completed Chaos step; flight sensors preserve
+    // the existing 4 ms PX4 actuator exchange and its interval acceleration.
+    if (CompletedSteps % StepsPerFlightFrame == 0)
     {
-        Fail(FString::Printf(TEXT("Sensor send failed: %s"), UTF8_TO_TCHAR(Error.c_str())));
-        return;
+        const FVector Acceleration = (Velocity - PreviousVelocity) / FlightStepSeconds;
+        PreviousVelocity = Velocity;
+        std::string Error;ue_px4::ManagedSensorFrame Routed;
+        const bool HaveRouting=SensorRouter->BuildFrame(TimeUs,Routed);
+        if (!Link.send_state(ReadState(Acceleration), TimeUs, Error,HaveRouting?&Routed:nullptr))
+        {
+            Fail(FString::Printf(TEXT("Sensor send failed: %s"), UTF8_TO_TCHAR(Error.c_str())));
+            return;
+        }
+        if(HaveRouting)SensorRouter->MarkFrameSent(TimeUs);
+        bWaitForFlightControls=!HaveRouting||Routed.imu!=ue_px4::SensorInput::NoUpdate;
     }
     if (CompletedSteps % static_cast<uint64>(FMath::Max(1.0, 5.0 / StepSeconds)) == 0)
     {
         const double WallElapsed = FPlatformTime::Seconds() - WallStart;
+        if(SensorRouter->Configuration.bEnabled)
+        {
+            for(const auto& Route:SensorRouter->GetRoutingStatus())UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_PX4_ROUTE channel=%s id=%s state=%s sent=%lld source_time_us=%lld age=%.6f diagnostic=%s"),*Route.Channel,*Route.SensorId,*StaticEnum<EPX4SensorRouteState>()->GetNameStringByValue(int64(Route.State)),static_cast<long long>(Route.SentSamples),static_cast<long long>(Route.SampleTimeUs),Route.AgeSeconds,*Route.Diagnostic);
+        }
+        if(!SensorRouter->LastError.IsEmpty())UE_LOG(LogPX4Plane,Warning,TEXT("XOVIUM_PX4_ROUTING: %s"),*SensorRouter->LastError);
         UE_LOG(LogPX4Plane, Display, TEXT("PX4_SIM time=%.2f s real_time_factor=%.2f airspeed=%.2f m/s armed=%d"),
             static_cast<double>(CompletedSteps) * StepSeconds,
             static_cast<double>(CompletedSteps) * StepSeconds / FMath::Max(0.001, WallElapsed),
             Velocity.Size() * 0.01, Controls.armed ? 1 : 0);
+        for (auto* Sensor : SensorManager->GetAllSensors())
+        {
+            const auto& Status = Sensor->GetNativeSensorStatus();
+            const bool FlightSelected=SensorRouter->Configuration.bEnabled&&SensorRouter->GetRoutingStatus().ContainsByPredicate([&](const FPX4SensorRouteStatus& R){return R.SensorId==Sensor->Configuration.SensorId;});
+            UE_LOG(LogPX4Plane, Display, TEXT("XOVIUM_SENSOR type=%s id=%s samples=%lld time_us=%lld enabled=%d simulation_only=%d diagnostic=%s"),
+                *XoviumSensors::KindName(Sensor->Configuration.Kind), *Sensor->Configuration.SensorId,
+                static_cast<long long>(Status.SampleCount), static_cast<long long>(Status.LastTimeUs), Sensor->Configuration.bEnabled, !FlightSelected, *Status.Diagnostic);
+            if(Sensor->Configuration.Kind==ESimSensorKind::OpticalFlow)
+            {
+                const auto& M=Status.LastOpticalFlow;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_OPTICAL_FLOW id=%s samples=%lld capture_us=%lld delivery_us=%lld start_us=%lld quality=%d gyro=%d valid=%d skipped=%lld"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),static_cast<long long>(M.IntegrationStartTimeUs),M.Quality,M.bGyroAvailable,M.Validate(),static_cast<long long>(M.SkippedCaptures));
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::Lidar||Sensor->Configuration.Kind==ESimSensorKind::GpuLidar)
+            {
+                const auto& M=Status.LastLidar;int32 Hits=0;double Nearest=Sensor->Configuration.MaxRangeM;
+                for(int32 I=0;I<M.RangesM.Num();++I)if(M.Hits.IsValidIndex(I)&&M.Hits[I]){++Hits;Nearest=FMath::Min(Nearest,M.RangesM[I]);}
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_LIDAR id=%s samples=%lld time_us=%lld rays=%d hits=%d bytes=%d valid=%d nearest_m=%.9f"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),M.RangesM.Num(),Hits,M.PointCloudData.Num(),M.Validate(),Hits?Nearest:0.);
+                if(M.bGpuRendered)UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_GPU_LIDAR id=%s capture_us=%lld delivery_us=%lld faces=%d skipped=%lld"),*Sensor->Configuration.SensorId,static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),M.RenderFaceSize,static_cast<long long>(M.SkippedCaptures));
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::Dvl)
+            {
+                const auto& M=Status.LastDvl;
+                for(const auto& Estimate:M.Estimates)
+                {
+                    const auto& Data=Estimate.WaterDataset;
+                    const auto& V=Estimate.VelocityReferenceFrdMps;
+                    UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_DVL id=%s samples=%lld time_us=%lld mode=%d valid=%d available=%d velocity=%d locked=%d source=%d bound=%d revision=%s lookup_us=%lld fallbacks=%d retained=%d vx=%.12f vy=%.12f vz=%.12f"),
+                        *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),int32(Estimate.Mode),M.Validate(),Estimate.bDataAvailable,Estimate.bHasVelocity,Estimate.LockedBeams,int32(Estimate.WaterSource),Data.bBound,*Data.DatasetRevision.ToString(EGuidFormats::Digits),static_cast<long long>(Data.LastLookupUs),Estimate.WaterFallbackAxisSamples,Data.bUsingPreviousDataset,V.X,V.Y,V.Z);
+                }
+                // Current physical mount velocity is independent of the sensor's estimator.
+                // Consumers must compare timestamps before using this alongside a reading.
+                const auto Position=XoviumSensors::MountPosition(SensorState,Sensor->Configuration);
+                const auto PointVelocity=XoviumSensors::UnrealToNed(Body->GetPhysicsLinearVelocityAtPoint(XoviumSensors::NedToUnreal(Position)));
+                const auto Q=XoviumSensors::MountAttitude(SensorState,Sensor->Configuration)*XoviumSensors::FluRotationToFrd(XoviumSensors::RpyRotation(Sensor->Configuration.Dvl.ReferenceRpyFluRad));
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_DVL_MOUNT id=%s time_us=%lld vx=%.12f vy=%.12f vz=%.12f qx=%.12f qy=%.12f qz=%.12f qw=%.12f"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(SensorState.TimeUs),PointVelocity.X,PointVelocity.Y,PointVelocity.Z,Q.X,Q.Y,Q.Z,Q.W);
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::Touch)
+            {
+                const auto& M=Status.LastTouch;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_TOUCH id=%s samples=%lld time_us=%lld valid=%d available=%d contact=%d armed=%d events=%lld last_event_us=%lld elapsed_s=%.17g"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),M.Validate(),M.bDataAvailable,M.bInContact,M.bArmed,static_cast<long long>(M.EventCount),static_cast<long long>(M.LastEventTimeUs),M.ContactDurationSeconds);
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::Environmental)
+            {
+                const auto& M=Status.LastEnvironmental;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_ENVIRONMENT id=%s samples=%lld time_us=%lld output=%d valid=%d units=%s scalar=%.12f vx=%.12f vy=%.12f vz=%.12f x=%.9f y=%.9f z=%.9f"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),int32(M.Output),M.Validate(),M.Units.IsEmpty()?TEXT("-"):*M.Units,M.ScalarValue,M.VectorValue.X,M.VectorValue.Y,M.VectorValue.Z,M.FieldCoordinates.X,M.FieldCoordinates.Y,M.FieldCoordinates.Z);
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::LogicalAudio)
+            {
+                const auto& M=Status.LastLogicalAudio;const auto* D=M.Detections.IsEmpty()?nullptr:&M.Detections[0];
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_AUDIO id=%s samples=%lld time_us=%lld sources=%d valid=%d playing=%d source_id=%s own_vehicle=%d level=%.12f distance_m=%.9f"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),M.Detections.Num(),M.Validate(),M.bSourcePlaying,D?*D->SourceId:TEXT("-"),D&&D->SourceVehicleId==M.VehicleId,D?D->Level:0.,D?D->DistanceM:0.);
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::LogicalCamera)
+            {
+                const auto& M=Status.LastLogicalCamera;const auto OwnId=GetWorld()->GetSubsystem<USensorWorldSubsystem>()->LogicalModelId(this);
+                const auto* Own=M.Detections.FindByPredicate([&](const auto& D){return D.ModelId==OwnId;});const auto P=Own?Own->PositionFrdM:FVector::ZeroVector;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_LOGICAL id=%s samples=%lld time_us=%lld models=%d valid=%d owner=%d owner_x=%.9f owner_y=%.9f owner_z=%.9f"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),M.Detections.Num(),M.Validate(),Own!=nullptr,P.X,P.Y,P.Z);
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::WideAngleCamera)
+            {
+                const auto& M=Status.LastImage;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_WIDE id=%s samples=%lld capture_us=%lld delivery_us=%lld width=%d height=%d bytes=%d calibrated=%d hfov=%.9f faces=%d skipped=%lld"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),M.Width,M.Height,M.Pixels.Num(),M.Calibration.bWideAngle&&M.Calibration.Validate(),M.Calibration.Lens.HorizontalFovRad,M.Calibration.Lens.Lens.EnvironmentSize,static_cast<long long>(M.SkippedCaptures));
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::ThermalCamera)
+            {
+                const auto& M=Status.LastThermal;double Centre=0;M.ReadTemperature(M.Width/2,M.Height/2,Centre);
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_THERMAL id=%s samples=%lld capture_us=%lld delivery_us=%lld width=%d height=%d bytes=%d centre_k=%.6f resolution_k=%.9f skipped=%lld"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),M.Width,M.Height,M.Pixels.Num(),Centre,M.LinearResolutionK,static_cast<long long>(M.SkippedCaptures));
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::BoundingBoxCamera)
+            {
+                const auto& M=Status.LastBoundingBox;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_BOUNDING_BOX id=%s samples=%lld capture_us=%lld delivery_us=%lld width=%d height=%d rgb_bytes=%d boxes=%d skipped=%lld"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),M.Width,M.Height,M.Rgb8.Num(),M.Boxes.Num(),static_cast<long long>(M.SkippedCaptures));
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::SegmentationCamera)
+            {
+                const auto& M=Status.LastSegmentation;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_SEGMENTATION id=%s samples=%lld capture_us=%lld delivery_us=%lld width=%d height=%d label_bytes=%d color_bytes=%d objects=%d skipped=%lld"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),M.Width,M.Height,M.LabelsRgb8.Num(),M.ColoredRgb8.Num(),M.VisibleObjects.Num(),static_cast<long long>(M.SkippedCaptures));
+            }
+            if(Sensor->Configuration.Kind==ESimSensorKind::RgbdCamera)
+            {
+                const auto& R=Status.LastRgbd;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_RGBD id=%s samples=%lld capture_us=%lld delivery_us=%lld width=%d height=%d color_bytes=%d depth_bytes=%d cloud_bytes=%d color_us=%lld depth_us=%lld cloud_us=%lld skipped=%lld"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(R.TimeUs),static_cast<long long>(R.DeliveryTimeUs),R.Depth.Width,R.Depth.Height,R.Color.Pixels.Num(),R.Depth.Pixels.Num(),R.PointCloud.Data.Num(),static_cast<long long>(R.Color.TimeUs),static_cast<long long>(R.Depth.TimeUs),static_cast<long long>(R.PointCloud.TimeUs),static_cast<long long>(R.SkippedCaptures));
+            }
+            if (Sensor->Configuration.Kind == ESimSensorKind::OpticalTactile)
+            {
+                const auto& T=Status.LastOpticalTactile;
+                UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_TACTILE id=%s samples=%lld capture_us=%lld delivery_us=%lld width=%d height=%d valid_pixels=%d skipped=%lld"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(T.TimeUs),static_cast<long long>(T.DeliveryTimeUs),T.Width,T.Height,T.ValidPixelCount,static_cast<long long>(T.SkippedCaptures));
+            }
+            if (Sensor->Configuration.Kind == ESimSensorKind::Contact)
+            {
+                const auto& Contact=Status.LastContact;int32 ForcePoints=0;for(const auto& Point:Contact.Points)if(Point.bForceAvailable)++ForcePoints;
+                UE_LOG(LogPX4Plane, Display, TEXT("XOVIUM_CONTACT id=%s samples=%lld available=%d points=%d force_points=%d truncated=%d"),
+                    *Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),Contact.bDataAvailable,Contact.Points.Num(),ForcePoints,Contact.bTruncated);
+            }
+            if (Sensor->Configuration.Kind == ESimSensorKind::Imu)
+                UE_LOG(LogPX4Plane, Display, TEXT("XOVIUM_IMU id=%s samples=%lld time_us=%lld enabled=%d simulation_only=%d"),
+                    *Sensor->Configuration.SensorId, static_cast<long long>(Status.SampleCount), static_cast<long long>(Status.LastTimeUs), Sensor->Configuration.bEnabled, !FlightSelected);
+        }
     }
 }
 
@@ -583,6 +744,61 @@ void APX4Plane::Fail(const FString& Reason)
 void APX4Plane::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     bReady = false;
+    if (SensorPanel) SensorPanel->RemoveFromParent();
     Link.close();
     Super::EndPlay(EndPlayReason);
+}
+
+FSensorPhysicsState APX4Plane::ReadSensorPhysics() const
+{
+    FSensorPhysicsState State;
+    auto Polar = [](const FVector& V) { return FVector(V.X, V.Y, -V.Z) * .01; };
+    State.TimeUs = static_cast<int64>(TimeUs);
+    State.PhysicsStepSeconds = StepSeconds;
+    State.OriginLatitudeDeg = SensorOrigin.latitude;
+    State.OriginLongitudeDeg = SensorOrigin.longitude;
+    State.OriginAltitudeM = SensorOrigin.altitude;
+    State.PositionNedM = Polar(Body->GetComponentLocation());
+    State.CenterOfMassNedM = Polar(Body->GetCenterOfMass());
+    State.VelocityNedMps = Polar(Body->GetPhysicsLinearVelocityAtPoint(Body->GetCenterOfMass()));
+    const FQuat Q = Body->GetComponentQuat();
+    State.BodyFrdToNed = XoviumSensors::UnrealRotationToNed(Q);
+    const FVector W = Body->GetPhysicsAngularVelocityInRadians();
+    State.AngularVelocityNedRadps = XoviumSensors::UnrealAxialToNed(W);
+    State.GravityNedMps2 = FVector(0, 0, -GetWorld()->GetGravityZ() * .01);
+    return State;
+}
+
+void APX4Plane::ToggleSensorPanel()
+{
+    auto* Player = Cast<APlayerController>(GetController());
+    if (!Player || !FApp::CanEverRender()) return;
+    if (SensorPanel && SensorPanel->IsInViewport())
+    {
+        SensorPanel->RemoveFromParent(); Player->SetInputMode(FInputModeGameOnly()); Player->bShowMouseCursor = false;
+        return;
+    }
+    if (!SensorPanel)
+    {
+        SensorPanel = CreateWidget<USensorManagerWidget>(Player);
+        SensorPanel->SetManager(SensorManager);
+        SensorPanel->OnFlightRoutingAction.AddDynamic(this,&APX4Plane::HandleFlightRouting);
+        SensorPanel->OnCloseRequested.AddDynamic(this, &APX4Plane::ToggleSensorPanel);
+    }
+    SensorPanel->AddToViewport(10);
+    int32 Width = 0, Height = 0; Player->GetViewportSize(Width, Height);
+    const float Scale = FMath::Max(.1f, UWidgetLayoutLibrary::GetViewportScale(Player));
+    SensorPanel->SetDesiredSizeInViewport(FVector2D(FMath::Min(510, Width - 24), FMath::Min(860, Height - 24)) / Scale);
+    SensorPanel->SetPositionInViewport(FVector2D(12, 12));
+    FInputModeGameAndUI Mode; Mode.SetWidgetToFocus(SensorPanel->TakeWidget()); Mode.SetHideCursorDuringCapture(false);
+    Player->SetInputMode(Mode); Player->bShowMouseCursor = true;
+}
+
+void APX4Plane::HandleFlightRouting(FName Action,const FString& Json)
+{
+    bool Update=false;
+    if(Action==TEXT("Apply"))Update=SensorRouter->ConfigureRoutingJson(Json);
+    else if(Action==TEXT("Save"))SensorRouter->SaveRoutingProfile();
+    else if(Action==TEXT("Load"))Update=SensorRouter->LoadRoutingProfile();
+    if(SensorPanel)SensorPanel->SetFlightRoutingText(SensorRouter->GetRoutingJson(),SensorRouter->DescribeRouting(),Update);
 }

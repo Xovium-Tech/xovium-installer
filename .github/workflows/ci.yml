@@ -35,13 +35,14 @@ jobs:
             libassimp-dev libpng-dev libtinyxml2-dev libarchive-dev \
             libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev
 
-      - name: Test pinned terrain release installation
+      - name: Test installer and runtime resource validation
         run: python3 -B -m unittest discover -s tests -v
 
       - name: Create and extract the source ZIP
         run: |
           python3 -B - <<'PY'
           import os
+          import json
           from pathlib import Path, PurePosixPath
           import re
           import subprocess
@@ -55,17 +56,25 @@ jobs:
           subprocess.run(['git', 'archive', '--format=zip', '--prefix=' + name + '/', '-o', str(archive), 'HEAD'], check=True)
           destination = Path(os.environ['RUNNER_TEMP']) / 'source-archive'
           required = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app/bootstrap.py', 'backend/xovium_installer.py', '.gitmodules', 'backend/editor-source.json'}
-          resources = {'.sdf', '.usd', '.usda', '.usdc', '.xml', '.dae', '.ac', '.obj', '.fbx', '.mtl', '.png', '.jpg', '.jpeg', '.tga', '.dds', '.webp', '.exr', '.hdr', '.xovmodel'}
+          development_dirs = {'docs', 'documentation', 'tests', 'test', 'testdata', 'examples', 'screenshots', 'videos'}
+          resources = {'.sdf', '.usd', '.usda', '.usdc', '.xml', '.dae', '.ac', '.obj', '.fbx', '.mtl', '.png', '.jpg', '.jpeg', '.tga', '.dds', '.webp', '.exr', '.hdr', '.xovmodel', '.uplugin', '.uasset'}
           tracked = subprocess.check_output(['git', 'ls-files', '-z', 'backend/assets']).decode().split('\0')
-          required.update(path for path in tracked if path and Path(path).suffix.lower() in resources)
+          required.update(path for path in tracked if path and Path(path).suffix.lower() in resources
+                          and not development_dirs.intersection(part.lower() for part in PurePosixPath(path).parts))
+          sensor_root = 'backend/assets/unreal/Unreal/Plugins/XoviumSensors/'
+          for sensor in json.loads(Path('backend/assets/unreal/tools/sensor_templates.json').read_text()):
+              required.update(sensor_root + 'Content/' + sensor[field] + '.uasset' for field in ('blueprint', 'definition'))
+          required.update(sensor_root + path for path in ('README.rst', 'Tools/xovrec.py', 'ThirdParty/Gazebo-Apache-2.0.txt', 'ThirdParty/NOTICE', 'ThirdParty/Eigen-3.4.0-MPL-2.0.txt', 'ThirdParty/TinyXML2-9.0.0-license.txt', 'ThirdParty/RealGps/LICENSE', 'ThirdParty/RealGps/upstream.json', 'ThirdParty/RealGps/src/core/Receiver.cc', 'ThirdParty/RealGps/src/core/Geometry.cc', 'ThirdParty/RealGps/src/core/Almanac.cc', 'ThirdParty/RealGps/include/real_gps/core/Receiver.hh', 'ThirdParty/RealGps/include/real_gps/core/Geometry.hh', 'ThirdParty/RealGps/include/real_gps/core/Almanac.hh'))
+          required.update(sensor_root + path for path in ('ThirdParty/PX4-OpticalFlow-BSD-3-Clause.txt', 'ThirdParty/AIT-OpticalFlow-BSD-3-Clause.txt', 'ThirdParty/OpenCV-4.5.5-Apache-2.0.txt'))
+          required.update('backend/assets/unreal/tools/' + path for path in ('sensor_templates.json', 'sensor_render_resources.json'))
           with zipfile.ZipFile(archive) as zipped:
               names = {item.filename.removeprefix(name + '/') for item in zipped.infolist() if not item.is_dir()}
               assert required <= names, 'Source ZIP is missing required files: ' + str(sorted(required - names))
               allowed = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app', 'backend', '.gitmodules', 'tools'}
-              excluded = {'.github', '.build', 'build', 'dist', 'cache', '__pycache__', 'tests', 'test', 'docs', 'examples', 'screenshots', 'videos', 'Binaries', 'Intermediate', 'Saved'}
+              excluded = development_dirs | {'.github', '.build', 'build', 'dist', 'cache', '__pycache__', 'binaries', 'intermediate', 'saved'}
               for path in names:
                   parts = PurePosixPath(path).parts
-                  assert parts[0] in allowed and not excluded.intersection(parts), 'Unexpected archive member: ' + path
+                  assert parts[0] in allowed and not excluded.intersection(part.lower() for part in parts), 'Unexpected archive member: ' + path
               zipped.extractall(destination)
               for item in zipped.infolist():
                   mode = (item.external_attr >> 16) & 0o777
@@ -93,7 +102,7 @@ jobs:
                   continue
               if path.suffix == '.py':
                   ast.parse(path.read_text(), filename=str(path))
-              elif path.suffix in ('.json', '.uproject'):
+              elif path.suffix in ('.json', '.uproject', '.uplugin'):
                   json.loads(path.read_text())
               elif path.suffix == '.toml':
                   tomllib.loads(path.read_text())

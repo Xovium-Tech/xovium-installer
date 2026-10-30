@@ -1,0 +1,152 @@
+[
+  {
+    "blueprint": "BP_IMUSensor",
+    "definition": "DA_GenericIMU",
+    "parent": "ImuSensorComponent",
+    "kind": "IMU"
+  },
+  {
+    "blueprint": "BP_NavSatSensor",
+    "definition": "DA_GenericNavSat",
+    "parent": "GpsSensorComponent",
+    "kind": "GPS"
+  },
+  {
+    "blueprint": "BP_MagnetometerSensor",
+    "definition": "DA_GenericMagnetometer",
+    "parent": "MagnetometerSensorComponent",
+    "kind": "MAGNETOMETER"
+  },
+  {
+    "blueprint": "BP_AltimeterSensor",
+    "definition": "DA_GenericAltimeter",
+    "parent": "AltimeterSensorComponent",
+    "kind": "ALTIMETER"
+  },
+  {
+    "blueprint": "BP_AirPressureSensor",
+    "definition": "DA_GenericAirPressure",
+    "parent": "BarometerSensorComponent",
+    "kind": "BAROMETER"
+  },
+  {
+    "blueprint": "BP_AirSpeedSensor",
+    "definition": "DA_GenericAirSpeed",
+    "parent": "AirspeedSensorComponent",
+    "kind": "AIRSPEED"
+  },
+  {
+    "blueprint": "BP_RGBCamera",
+    "definition": "DA_GenericRGBCamera",
+    "parent": "CameraSensorComponent",
+    "kind": "CAMERA"
+  },
+  {
+    "blueprint": "BP_DepthCamera",
+    "definition": "DA_GenericDepthCamera",
+    "parent": "CameraSensorComponent",
+    "kind": "DEPTH_CAMERA"
+  },
+  {
+    "blueprint": "BP_RaySensor",
+    "definition": "DA_GenericRay",
+    "parent": "LidarSensorComponent",
+    "kind": "LIDAR"
+  },
+  {
+    "blueprint": "BP_ContactSensor",
+    "definition": "DA_GenericContact",
+    "parent": "ContactSensorComponent",
+    "kind": "CONTACT"
+  },
+  {
+    "blueprint": "BP_DVLSensor",
+    "definition": "DA_GenericDVL",
+    "parent": "DvlSensorComponent",
+    "kind": "DVL"
+  },
+  {
+    "blueprint": "BP_ForceTorqueSensor",
+    "definition": "DA_GenericForceTorque",
+    "parent": "ForceTorqueSensorComponent",
+    "kind": "FORCE_TORQUE"
+  },
+  {
+    "blueprint": "BP_OpticalTactileSensor",
+    "definition": "DA_GenericOpticalTactile",
+    "parent": "OpticalTactileSensorComponent",
+    "kind": "OPTICAL_TACTILE"
+  },
+  {
+    "blueprint": "BP_RGBDCamera",
+    "definition": "DA_GenericRGBDCamera",
+    "parent": "CameraSensorComponent",
+    "kind": "RGBD_CAMERA"
+  },
+  {
+    "blueprint": "BP_SegmentationCamera",
+    "definition": "DA_GenericSegmentationCamera",
+    "parent": "SegmentationSensorComponent",
+    "kind": "SEGMENTATION_CAMERA"
+  },
+  {
+    "blueprint": "BP_BoundingBoxCamera",
+    "definition": "DA_GenericBoundingBoxCamera",
+    "parent": "BoundingBoxSensorComponent",
+    "kind": "BOUNDING_BOX_CAMERA"
+  },
+  {
+    "blueprint": "BP_ThermalCamera",
+    "definition": "DA_GenericThermalCamera",
+    "parent": "ThermalSensorComponent",
+    "kind": "THERMAL_CAMERA"
+  },
+  {
+    "blueprint": "BP_WideAngleCamera",
+    "definition": "DA_GenericWideAngleCamera",
+    "parent": "WideAngleSensorComponent",
+    "kind": "WIDE_ANGLE_CAMERA"
+  },
+  {
+    "blueprint": "BP_LogicalCamera",
+    "definition": "DA_GenericLogicalCamera",
+    "parent": "LogicalCameraSensorComponent",
+    "kind": "LOGICAL_CAMERA"
+  },
+  {
+    "blueprint": "BP_GpuLidar",
+    "definition": "DA_GenericGpuLidar",
+    "parent": "GpuLidarSensorComponent",
+    "kind": "GPU_LIDAR"
+  },
+  {
+    "blueprint": "BP_LogicalAudioSensor",
+    "definition": "DA_GenericLogicalAudio",
+    "parent": "LogicalAudioSensorComponent",
+    "kind": "LOGICAL_AUDIO"
+  },
+  {
+    "blueprint": "BP_EnvironmentalSensor",
+    "definition": "DA_GenericEnvironmental",
+    "parent": "EnvironmentalSensorComponent",
+    "kind": "ENVIRONMENTAL",
+    "datasets": [
+      {
+        "asset": "DA_ExampleEnvironment",
+        "source": "TestData/environmental-example.json"
+      }
+    ]
+  },
+  {
+    "blueprint": "BP_TouchSensor",
+    "definition": "DA_GenericTouch",
+    "parent": "TouchSensorComponent",
+    "kind": "TOUCH"
+  },
+  {
+    "blueprint": "BP_OpticalFlowSensor",
+    "definition": "DA_GenericOpticalFlow",
+    "parent": "OpticalFlowSensorComponent",
+    "kind": "OPTICAL_FLOW"
+  }
+]

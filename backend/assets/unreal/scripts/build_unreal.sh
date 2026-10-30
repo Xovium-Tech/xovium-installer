@@ -32,4 +32,4 @@ terrain_plugin="$PROJECT_ROOT/Unreal/Plugins/DynamicTerrain"
 bash "$terrain_plugin/scripts/build_native.sh"
 exec bash "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" \
     PX4UnrealEditor Linux Development "$UE_PROJECT" \
-    -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$JOBS"
+    -WaitMutex -NoHotReloadFromIDE -NoUBA -NoUBALocal "-MaxParallelActions=$JOBS"

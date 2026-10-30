@@ -1,0 +1,239 @@
+{
+  "audit_date_utc": "2026-10-30T03:54:57.885385+00:00",
+  "scope": "Stabilization and audit only. No recommendations implemented. No flight readiness claim.",
+  "visibility_validation": {
+    "path": ".build/sensor-validation/visibility-rollout-validation.json",
+    "sha256": "813b612236c5821ac66bbb3807351fccf57e00aa905a7489dae4b5e44834ffa0"
+  },
+  "automation": {
+    "visibility-final-headless": {
+      "passed": 200,
+      "failed": 0,
+      "warnings": 0,
+      "report": ".build/sensor-validation/visibility-final-headless-tests/index.json",
+      "sha256": "c7f8dc62c0a6201b4497c633dc64894a5e4c21f5e7464bf0ba1a9e9ed47c854d"
+    },
+    "visibility-final-gpu": {
+      "passed": 200,
+      "failed": 0,
+      "warnings": 0,
+      "report": ".build/sensor-validation/visibility-final-gpu-tests/index.json",
+      "sha256": "2a97871fd2608051df64edbe5f84ee9c113811c82f0c7dbf6b0fa944eef6149c"
+    },
+    "visibility-installed-headless": {
+      "passed": 200,
+      "failed": 0,
+      "warnings": 0,
+      "report": ".build/sensor-validation/visibility-installed-headless-tests/index.json",
+      "sha256": "d708d5bc0810304977586f3579159137baf3bd9dcea25aa8685bd8539d1b8e8d"
+    },
+    "visibility-installed-gpu": {
+      "passed": 200,
+      "failed": 0,
+      "warnings": 0,
+      "report": ".build/sensor-validation/visibility-installed-gpu-tests/index.json",
+      "sha256": "15ca49ff5a27148285af5418daeefd598b3057ee7bd537173665e60e3cc9edc7"
+    }
+  },
+  "px4_disarmed_smokes": {
+    "isolated": {
+      "passed": 2,
+      "report": ".build/sensor-validation/visibility-isolated-px4-results.json",
+      "sha256": "9a5fa1a992dd9e30a80425788d7ef512955540e8166688290cd0be7232a638d6",
+      "scope": "Disarmed Cessna and rover; managed transport, no-fix Real GPS, image publication and 4 ms clock. Not armed flight or closed-loop readiness."
+    },
+    "installed": {
+      "passed": 2,
+      "report": ".build/sensor-validation/visibility-installed-px4-results.json",
+      "sha256": "eeda7f93c508c53bf97fcf10aa247f7f760b669c0f3cae8b6615fc3f2b404d00",
+      "scope": "Disarmed Cessna and rover; managed transport, no-fix Real GPS, image publication and 4 ms clock. Not armed flight or closed-loop readiness."
+    }
+  },
+  "additional_audit_probes": [
+    {
+      "test": "Xovium.Audit.QueuedEditComposition",
+      "state": "Fail",
+      "events": [
+        {
+          "type": "Error",
+          "message": "Expected 'Move followed by disable in the same boundary must preserve the move' to be true.",
+          "context": "",
+          "artifact": "00000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "test": "Xovium.Audit.RuntimeModularity",
+      "state": "Success",
+      "events": [
+        {
+          "type": "Info",
+          "message": "imu: add/attach/disable/enable/move/configure/50-Hz/remove/recreate passed; measured 50 samples in one simulation second; PX4 route clear/reselect exercised in native router (no live receiver).",
+          "context": "",
+          "artifact": "00000000000000000000000000000000"
+        },
+        {
+          "type": "Info",
+          "message": "gps: add/attach/disable/enable/move/configure/50-Hz/remove/recreate passed; measured 50 samples in one simulation second; PX4 route clear/reselect exercised in native router (no live receiver).",
+          "context": "",
+          "artifact": "00000000000000000000000000000000"
+        },
+        {
+          "type": "Info",
+          "message": "barometer: add/attach/disable/enable/move/configure/50-Hz/remove/recreate passed; measured 50 samples in one simulation second; PX4 route clear/reselect exercised in native router (no live receiver).",
+          "context": "",
+          "artifact": "00000000000000000000000000000000"
+        },
+        {
+          "type": "Info",
+          "message": "camera: add/attach/disable/enable/move/configure/50-Hz/remove/recreate passed; measured 50 samples in one simulation second; PX4 route unsupported by design.",
+          "context": "",
+          "artifact": "00000000000000000000000000000000"
+        },
+        {
+          "type": "Info",
+          "message": "lidar: add/attach/disable/enable/move/configure/50-Hz/remove/recreate passed; measured 50 samples in one simulation second; PX4 route clear/reselect exercised in native router (no live receiver).",
+          "context": "",
+          "artifact": "00000000000000000000000000000000"
+        }
+      ]
+    }
+  ],
+  "modularity_report": {
+    "path": ".build/sensor-validation/stabilization-modularity-audit-tests/index.json",
+    "sha256": "9c36774eea3f39dc31bda19878bcf75cd7f70a2dd5d7540bd10a995c2e3cdde0"
+  },
+  "modularity_exit_code": 255,
+  "modularity_scope": "Five native sensor kinds, advancing prescribed physics states, actual GPU camera, in-process PX4 router. No live receiver hot-switch or armed flight test.",
+  "disconnect_probe": {
+    "source": {
+      "path": "tests/px4_disconnect_audit.cpp",
+      "sha256": "a0efb781fb442b974d906836b8f8f85fef7af0da442e43ed9bb0d4a90f3050af"
+    },
+    "log": {
+      "path": ".build/sensor-validation/audit-disconnect.log",
+      "sha256": "5d43cdd0767a4d76561787e658e534f32d1f6e51fe59afcfe36349d98af1f8c0"
+    },
+    "exit_code": 0,
+    "scope": "Actual loopback sockets: disconnect detection, rejected in-place reaccept, explicit transport reset. Production UE exits; no automatic reconnect."
+  },
+  "clean_unreal_build": {
+    "log": {
+      "path": ".build/sensor-validation/audit-clean-build.log",
+      "sha256": "b8ddc01d592cd13dcc14950e7895090d4f13a8adb95097be18939c5e70a6921b"
+    },
+    "exit_code": 0,
+    "temporary_probe_removed": true
+  },
+  "gps_receiver_source": {
+    "path": "/home/ai-user/Pictures/xovium-git/xovium/px4/source/src/modules/simulation/simulator_mavlink/SimulatorMavlink.cpp",
+    "sha256": "82cc7fc774d6fe92328e444354da1f63b3fb197ea61a26aa27862ce76098d670"
+  },
+  "gps_identity_runtime_evidence": [
+    {
+      "scenario": "rc_cessna-250",
+      "path": "/home/ai-user/Pictures/xovium-git/xovium/simulation/unreal-engine/bridge/runtime/high-rate-cbd572355e/rc_cessna-250/uorb-sensor_gps.txt",
+      "sha256": "9e527a72eacbc2d56b22decc15ce17ce8c59268bec9abd84022811eb61e5acf6",
+      "observed_fields": {
+        "timestamp": "6356000 (0.028000 seconds ago)",
+        "timestamp_sample": "0",
+        "device_id": "0 (Type: 0x00, UNKNOWN:0 (0x00))",
+        "time_utc_usec": "6356000",
+        "fix_type": "1"
+      }
+    },
+    {
+      "scenario": "r1_rover-250",
+      "path": "/home/ai-user/Pictures/xovium-git/xovium/simulation/unreal-engine/bridge/runtime/high-rate-cbd572355e/r1_rover-250/uorb-sensor_gps.txt",
+      "sha256": "1d91283ba6ea636f9f6e3a1c5315afc7773a6ad740a3c8035a145bc1bd29c1f0",
+      "observed_fields": {
+        "timestamp": "6204000 (0.004000 seconds ago)",
+        "timestamp_sample": "0",
+        "device_id": "0 (Type: 0x00, UNKNOWN:0 (0x00))",
+        "time_utc_usec": "6204000",
+        "fix_type": "1"
+      }
+    }
+  ],
+  "final_read_only_integrity_checks": {
+    "managed_files": 435,
+    "tested_libraries": 9,
+    "tested_code_assets": 293,
+    "preserved_integrations": 337,
+    "model_files": 137,
+    "plugin_files": 328,
+    "plugin_source_files": 328,
+    "plugins_symlink": "../../plugins",
+    "release_archive_sha256": "23677f33c970ca4cb3b7acd8814968de3a3d3a152c1ff8f6391752bd2cbf3b1b",
+    "required_artifacts": 97
+  },
+  "inventory": {
+    "path": "reports/sensor-inventory.json",
+    "sha256": "4e9158778d48d5542bcc7a2481eb698a16f1ef2c1644d604dce11f795c638b96"
+  },
+  "inventory_status_counts": {
+    "A": 21,
+    "B": 2,
+    "C": 3,
+    "D": 4
+  },
+  "findings": {
+    "S1": "Reproduced: queued configuration helpers overwrite preceding same-boundary edits.",
+    "S2": "Confirmed disconnect handling requires restart; no automatic in-session PX4 recovery.",
+    "S3": "Observed GPS device_id 0 in both installed smoke captures; assignment only on first receiver publication.",
+    "S4": "Source-confirmed wind/atmosphere affects sensor readings but aircraft forces use ground velocity and fixed density.",
+    "S5": "Capture timestamps are replaced by flight-boundary/receipt timestamps in PX4; dynamic fusion delay alignment unverified."
+  },
+  "unperformed": [
+    "Armed flight and closed-loop acceptance",
+    "Live PX4 hot-switch/instance/calibration recovery acceptance",
+    "Positive-quality live optical-flow fusion",
+    "Sustained full-scene performance acceptance"
+  ],
+  "current_state_recheck": {
+    "date_utc": "2026-10-30T04:16:19.926110+00:00",
+    "model_changes_after_original_audit": 45,
+    "model_files_preserved_during_recheck": 137,
+    "model_snapshot": {
+      "path": "reports/sensor-audit-model-recheck.json",
+      "sha256": "1f5024b9715c776d814af4e6da67217594c0e59fb3864d630bb361b8d10700f2"
+    },
+    "smoke_results": {
+      "path": "/home/ai-user/Pictures/xovium-git/xovium/simulation/unreal-engine/bridge/runtime/high-rate-51280706ec/results.json",
+      "sha256": "147b7e7f6463e961dcc3f3a29319fe4e9a10e84b3838a6c595d84c656ec4a123"
+    },
+    "smoke_log": {
+      "path": ".build/sensor-validation/audit-current-model-px4.log",
+      "sha256": "6fe1ea3e9aa291c386199f58c02bde9364111ae4962d5ba02c714a9d4b13c022"
+    },
+    "exit_code": 0,
+    "passed": 2,
+    "gps_evidence": [
+      {
+        "vehicle": "rc_cessna",
+        "path": "../xovium/simulation/unreal-engine/bridge/runtime/high-rate-51280706ec/rc_cessna-250/uorb-sensor_gps.txt",
+        "sha256": "023ccb21ea5f86364458824048a1637a18b83f39b20a17c03153eca0bd0474ad",
+        "observed_fields": {
+          "timestamp": "6476000 (0.028000 seconds ago)",
+          "timestamp_sample": "0",
+          "device_id": "0 (Type: 0x00, UNKNOWN:0 (0x00))",
+          "time_utc_usec": "6476000",
+          "fix_type": "3"
+        }
+      },
+      {
+        "vehicle": "r1_rover",
+        "path": "../xovium/simulation/unreal-engine/bridge/runtime/high-rate-51280706ec/r1_rover-250/uorb-sensor_gps.txt",
+        "sha256": "33092e7867fce6d69290e297a951125c2d3277a75b1103a382832693ea298fdf",
+        "observed_fields": {
+          "timestamp": "6272000 (0.000000 seconds ago)",
+          "timestamp_sample": "0",
+          "device_id": "0 (Type: 0x00, UNKNOWN:0 (0x00))",
+          "time_utc_usec": "6272000",
+          "fix_type": "3"
+        }
+      }
+    ],
+    "scope": "Current installed generated model assets, disarmed NavSat valid-fix delivery and all seven routing groups; no armed flight or live route switching claim."
+  }
+}

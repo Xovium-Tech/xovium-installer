@@ -634,6 +634,7 @@ void sensorsPage(App& a) {
     if (!a.modelError.empty()) { ui::Dummy({0, 10}); ui::TextWrapped("%s", a.modelError.c_str()); }
     ui::Dummy({0, 10});
     hint("These lists show model attachments. Each simulator supports its own sensors and plugins; a saved attachment may need simulator-specific support to run.");
+    hint("Unreal: press F4 to manage IMU, GPS/Real GPS, altimeter, barometer, magnetometer, airspeed, DVL, force-torque, RGB/depth/RGBD, segmentation, bounding-box, thermal, wide-angle and logical cameras, image-based optical flow, CPU/GPU LiDAR, logical audio, environmental field probes with CSV/JSON datasets, contact, Touch duration events and optical tactile sensors. F4 can select managed IMU, GNSS, magnetometer, barometer, airspeed, a LiDAR range cell and downward optical flow for PX4; routing is opt-in and keeps the 4 ms flight exchange. Optical flow requires PX4 SENS_FLOW_ROT=0. Other readings stay in the simulation. Camera triggers support manual, scheduled and synchronized capture. F4 imports supported standalone SDF sensor and system-plugin definitions, including audio batches, and reports missing model bindings or unsupported fields. F4 can record typed measurements, image bytes and point clouds; close the panel to keep recording, or Stop recording to finish the file. Image capture and GPU LiDAR require GPU rendering.");
 }
 void reviewPage(App& a) {
     auto& s = a.s;

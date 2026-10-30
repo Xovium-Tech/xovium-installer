@@ -1,0 +1,98 @@
+{
+  "checked_at_utc": "2026-10-30T04:17:37.694847+00:00",
+  "previous_goal_turn": "progress: audit report, executed probes and preservation evidence produced",
+  "objective_path": "/home/ai-user/.codex/attachments/b956b0d6-47c6-4e54-a38c-41bbbbdfb72f/goal-objective.md",
+  "objective_sha256": "6ebab0ac6dbc24e0a12f46369c77f02426028c311e1b65e8f17707d47077ac3e",
+  "completion_scope": "Audit and stabilization deliverables. Does not certify flight readiness, live receiver hot-switch recovery, or fixes to findings.",
+  "requirements": [
+    {
+      "item": 1,
+      "requirement": "Finish the current visibility work safely and preserve integrations",
+      "evidence": [
+        "Isolated/installed UE builds and GPU visibility checks passed",
+        "Temporary audit source removed; final production-target build passed",
+        "Current managed files, installed libraries, external integrations and model snapshot checked",
+        "Two current-model smokes passed after 45 generated model files changed subsequent to original audit"
+      ],
+      "result": "Stabilization checkpoint validated; later external model changes retained, not overwritten"
+    },
+    {
+      "item": 2,
+      "requirement": "Stop new compatibility/features and preserve working behavior",
+      "evidence": [
+        "293 tested production source/assets unchanged",
+        "No recommendation implemented; additions are reports and diagnostic probes outside production modules"
+      ],
+      "result": "Satisfied"
+    },
+    {
+      "item": 3,
+      "requirement": "Complete per-sensor inventory with all fields and four evidence-based statuses",
+      "evidence": [
+        "24 enum kinds reconciled with registry, 24 Blueprint templates/definitions and inventory",
+        "26 implemented kind/mode rows plus four known missing categories",
+        "All 13 fields checked; source hashes and executed tests referenced"
+      ],
+      "result": "Satisfied"
+    },
+    {
+      "item": 4,
+      "requirement": "Assess seven real PX4 inputs, frames/units/times/rates/IDs/disconnect/reconnect and armed-test needs",
+      "evidence": [
+        "Current source and six disarmed wire/uORB scenarios reviewed",
+        "GPS valid-fix and denied-fix paths observed",
+        "Actual socket disconnect/reset probe and production exit source reviewed",
+        "Coordinate conversions, receipt-time stamping, fixed instance IDs and failures documented",
+        "Armed closed-loop test requirements explicitly specified"
+      ],
+      "result": "Assessment complete; defects and unvalidated flight behavior remain explicit findings"
+    },
+    {
+      "item": 5,
+      "requirement": "Test runtime modularity of IMU/GPS/barometer/camera/LiDAR and document PX4 restrictions",
+      "evidence": [
+        "Executed advancing-state five-kind component/API probe, including actual GPU camera",
+        "All five add/remove/enable/configure/move/rate paths passed; compatible PX4 route toggles exercised in native router",
+        "Unsupported raw camera route rejected",
+        "Same-boundary queued edit defect reproduced",
+        "PX4 instance, pause, mount, range and flow restrictions documented"
+      ],
+      "result": "Requested component tests executed and restrictions reported",
+      "limits": [
+        "The probe uses prescribed physics snapshots, not full vehicle dynamics",
+        "Native routing changes tested in-process; live receiver hot-switch/calibration recovery remains unvalidated and is not claimed"
+      ]
+    },
+    {
+      "item": 6,
+      "requirement": "Inspect material correctness/stability/usability problems; avoid unrelated refactoring",
+      "evidence": [
+        "Five findings with exact file references and source/empirical evidence classification",
+        "Physics, transforms, hardcoding, lifecycle, duplication, races, timestamp consistency and overhead examined",
+        "No unrelated production refactoring"
+      ],
+      "result": "Satisfied"
+    },
+    {
+      "item": 7,
+      "requirement": "Deliver report sections A-E and requested priority order; do not implement recommendations",
+      "evidence": [
+        "reports/sensor-stabilization.rst",
+        "reports/sensor-inventory.csv",
+        "reports/sensor-inventory.json",
+        "reports/sensor-audit-evidence.json",
+        "reports/sensor-audit-model-recheck.json"
+      ],
+      "result": "Delivered; feature and architectural work remains stopped"
+    }
+  ],
+  "integrity_checks": {
+    "tested_code_assets": 293,
+    "tested_installed_libraries": 9,
+    "managed_files": 435,
+    "preserved_integrations": 337,
+    "current_model_files": 137
+  },
+  "report_sha256": "035593ae70a317dbf17be02c6270136dc352fabf69614585363a31f97b9c8526",
+  "evidence_sha256": "5747adffe76727897610a9b6da4939b2ab7b90f174abf5a69af39b8369f74d4a"
+}

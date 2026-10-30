@@ -13,7 +13,7 @@ public:
         {
             double Hz = 250.0;
             FParse::Value(FCommandLine::Get(), TEXT("SimHz="), Hz);
-            if (FMath::IsFinite(Hz) && Hz == 250.0)
+            if (FMath::IsFinite(Hz) && (Hz == 250.0 || Hz == 500.0 || Hz == 1000.0))
             {
                 const double Step = FMath::RoundToDouble(1000000.0 / Hz) / 1000000.0;
                 FApp::SetFixedDeltaTime(Step);

@@ -112,6 +112,64 @@ Uninstall removes managed software and system packages added for it, including t
 
 For more commands, run `./install.sh --cli --help`. If setup was interrupted, rerun the installer to resume.
 
+### Unreal sensors
+
+Unreal 5.6.1 includes Xovium Sensors and reads supported definitions from the
+selected `.xovmodel` export. Press **F4**, choose a sensor type, and click **Add
+selected sensor type**. Select an instance to edit its mount, rate, noise, bias
+and type-specific settings, then press **Apply configuration**. The panel also
+provides enable, disable, reset and remove controls. **F4**, **Escape** or **Close**
+returns to simulation; camera keys **1–3** remain available with the panel closed.
+
+| Sensor group | Available measurements |
+| --- | --- |
+| Motion and navigation | IMU, GNSS with optional Real GPS receiver model, barometer, altimeter, magnetometer, airspeed, DVL |
+| Images and vision | RGB, depth, RGBD, segmentation, bounding boxes, thermal, wide-angle, logical camera, optical flow |
+| Range and interaction | CPU LiDAR, GPU LiDAR, contact, force-torque, touch, optical tactile |
+| Environment | Scalar/vector environmental probes and logical audio |
+
+Mounts use forward/left/up (FLU) metres and roll/pitch/yaw radians. IMU readings
+use sensor-local forward/right/down (FRD), m/s² and rad/s; a stationary level IMU
+reports about **−9.80665 m/s² on Z**. Rates range from **0.01 Hz to the physics
+rate**: 250 Hz by default, or 500/1000 Hz with the launcher's `--hz` option.
+Non-divisor rates have up to one physics step of timing quantization. Noise is
+seeded per sensor; seed edits take effect on **Reset**.
+
+**Save model profile** and **Load model profile** store and explicitly restore
+complete sensor configurations under the Unreal project's `Saved/SensorProfiles`.
+They preserve the original `.xovmodel`. **Start typed recording** records all
+sensor families under `Saved/SensorRecordings`; closing the panel keeps recording
+active. Use **Stop recording and finish file** before exporting the file with
+`XoviumSensors/Tools/xovrec.py` from the installed shared plugin directory.
+
+Measurements are simulation-only unless explicitly selected as PX4 inputs in F4.
+Managed IMU, GNSS/Real GPS, magnetometer, barometer, airspeed, one LiDAR range cell
+and downward optical flow have routing support. Unselected channels retain the
+existing flight inputs, and PX4 synchronization remains at 250 Hz. These routes
+have disarmed validation; armed flight and closed-loop control remain unverified.
+The [PX4 routing guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/Px4Routing.rst) describes conversions, fallback
+and receiver limits. The [sensor audit](https://github.com/Xovium-Tech/xovium-installer/blob/main/reports/sensor-stabilization.rst) records measured coverage
+and remaining correctness issues.
+
+RGB and other rendered sensors require a GPU, including for offscreen capture.
+Numeric sensors and the same manager APIs work headlessly. In Unreal Editor,
+enable **Show Plugin Content**, duplicate a supplied Blueprint and its generic
+definition, set the definition's **Sensor Class**, and instantiate it with
+**Add From Definition**. The [runtime and Blueprint guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/RuntimeSensors.md)
+contains node connections, lifecycle examples and the detailed sensor inventory.
+Use the [SDF import guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/SdfImport.rst) and
+[recording guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/Recording.rst) for those workflows.
+
+To repair an existing Unreal installation after updating this installer:
+
+```bash
+./install.sh --refresh-unreal --jobs 4
+```
+
+This rebuilds the bridge and sensor modules, preserves the project's shared
+`Plugins` link, and checks managed files before replacement. C++ changes require
+a rebuild and editor restart; runtime creation uses already-compiled classes.
+
 ## Configuration
 
 ### Shared models and worlds
@@ -200,7 +258,15 @@ To add shared assets to an older installation, rerun its selected installer sect
 
 ## Testing
 
-[CI](https://github.com/Xovium-Tech/xovium-installer/actions/workflows/ci.yml) builds the desktop installer on Ubuntu 24.04 and checks Python and shell sources. Simulator integration requires the corresponding installed runtimes and is not part of CI. A successful installer build does not establish compatibility with every GPU, driver or simulator combination.
+Run the Python installer and recording tests from a Git checkout:
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
+[CI](https://github.com/Xovium-Tech/xovium-installer/actions/workflows/ci.yml) validates source archive contents, builds the extracted installer and model editor, and checks Python and shell sources. Development tests, examples and detailed guides remain in Git and are excluded from source releases. Unreal automation commands and GPU requirements are in the [runtime guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/RuntimeSensors.md).
+
+Simulator integration requires the corresponding installed runtimes and is not part of CI. A successful installer build does not establish compatibility with every GPU, driver or simulator combination.
 
 ## Known limitations
 

@@ -10,6 +10,19 @@ files retain their own notices:
 - `backend/assets/model-library`: portable RC Cessna and R1 rover editing
   templates from PX4 1.16.0's Gazebo models, BSD 3-Clause. Their upstream license
   is retained beside the bundles and inside each bundle's source assets.
+- `backend/assets/unreal/Unreal/Plugins/XoviumSensors/ThirdParty/RealGps`:
+  Xovium-Tech Real GPS receiver core, copyright 2026 Xovium Tech, BSD 3-Clause.
+  The full license, pinned revision, source hashes and the documented runtime
+  configuration extension ship with the source and installed plugin.
+- `backend/assets/unreal/Unreal/Plugins/XoviumSensors`: Gazebo compatibility
+  adaptations retain Apache-2.0 notices, the full license and contributor
+  attribution in `ThirdParty`. Exact reference versions and source hashes are
+  recorded in [the source lock](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/gazebo-source-lock.json); this does not bundle or
+  link Gazebo's runtime into Unreal.
+- DVL's least-squares solver uses Unreal's Eigen 3.4.0 headers with
+  `EIGEN_MPL2_ONLY`. The MPL-2.0 text and source-availability notice ship in the
+  sensor plugin's `ThirdParty` directory; Eigen template code is compiled into
+  the sensor Core module.
 
 `tools/xovium-model-editor` links the Xovium Model Editor repository as a pinned
 submodule. Its own license and third-party notices travel with the installed
@@ -36,3 +49,11 @@ The GUI bootstrap downloads raylib, Dear ImGui and rlImGui at the revisions in
 PX4, QGroundControl, Gazebo, FlightGear, MAVLink Router, NVIDIA Isaac Sim and
 Unreal Engine are installed separately under their respective licenses. The
 installer's license does not replace those terms.
+
+The optical-flow image tracker adapts PX4 OpticalFlow (2017 PX4 Development
+Team) and AIT KLT tracking (2016 AIT, ETH Zurich), both BSD-3-Clause. Complete
+notices, license conditions and native changes ship in the sensor plugin's
+`ThirdParty` directory and adapted source. It links the installed Unreal
+OpenCV 4.5.5 runtime; the engine-supplied Apache-2.0 license is retained there.
+The independent Gazebo Classic/PX4 estimator test uses pinned unmodified sources
+and system OpenCV 4.6.0. See [the optical-flow guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/OpticalFlow.rst) for the exact commits.

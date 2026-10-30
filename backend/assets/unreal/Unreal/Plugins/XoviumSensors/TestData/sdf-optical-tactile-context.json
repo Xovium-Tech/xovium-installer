@@ -1,0 +1,8 @@
+{
+  "opticalTactileSizeM": {
+    "x": 0.005,
+    "y": 0.02,
+    "z": 0.02
+  },
+  "opticalTactileDepthSensor": "<sensor name='depth' type='depth_camera'><pose>-.05 0 0 0 0 0</pose><update_rate>30</update_rate><camera><image><width>32</width><height>32</height><format>R_FLOAT32</format></image><clip><near>.03</near><far>10</far></clip></camera></sensor>"
+}

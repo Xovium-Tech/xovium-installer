@@ -1,0 +1,115 @@
+{
+  "gz_sensors_version": "10.1.1",
+  "cases": [
+    {
+      "name": "no_trigger",
+      "time_us": 40000,
+      "updated": false,
+      "images": 0,
+      "stamp_us": -1,
+      "pending": false
+    },
+    {
+      "name": "false_event",
+      "time_us": 80000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 80000,
+      "pending": false
+    },
+    {
+      "name": "no_repeated_capture",
+      "time_us": 120000,
+      "updated": false,
+      "images": 0,
+      "stamp_us": 80000,
+      "pending": false
+    },
+    {
+      "name": "true_event_bypasses_1hz",
+      "time_us": 160000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 160000,
+      "pending": false
+    },
+    {
+      "name": "burst",
+      "time_us": 200000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 200000,
+      "pending": false
+    },
+    {
+      "name": "burst_drained",
+      "time_us": 240000,
+      "updated": false,
+      "images": 0,
+      "stamp_us": 200000,
+      "pending": false
+    },
+    {
+      "name": "inactive_forced_by_trigger",
+      "time_us": 280000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 280000,
+      "pending": false
+    },
+    {
+      "name": "inactive_no_trigger",
+      "time_us": 320000,
+      "updated": false,
+      "images": 0,
+      "stamp_us": 280000,
+      "pending": false
+    },
+    {
+      "name": "disable_clears_pending_continuous",
+      "time_us": 360000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 360000,
+      "pending": false
+    },
+    {
+      "name": "continuous_rate_gate",
+      "time_us": 400000,
+      "updated": false,
+      "images": 0,
+      "stamp_us": 360000,
+      "pending": false
+    },
+    {
+      "name": "reenabled_waits",
+      "time_us": 440000,
+      "updated": false,
+      "images": 0,
+      "stamp_us": 360000,
+      "pending": false
+    },
+    {
+      "name": "reenabled_trigger",
+      "time_us": 480000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 480000,
+      "pending": false
+    },
+    {
+      "name": "explicit_force",
+      "time_us": 520000,
+      "updated": true,
+      "images": 1,
+      "stamp_us": 520000,
+      "pending": false
+    }
+  ],
+  "provenance": {
+    "producer": "tests/gazebo/trigger_reference.cpp",
+    "sha256": "9ed843edbd224b53d745bb90ceb78781cd19688e551a7de53e34e85ec6090771",
+    "source_lock": "Documentation/gazebo-source-lock.json",
+    "scenario": "Actual CameraSensor with SDF triggered mode, gz-transport Boolean requests and complete rendered RGB image callbacks. Both Boolean payloads, burst coalescing, forced rate bypass, inactive behavior, disable/re-enable and explicit force."
+  }
+}

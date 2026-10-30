@@ -9,8 +9,9 @@ public class PX4Unreal : ModuleRules
         CppStandard = CppStandardVersion.Cpp20;
         bUseUnity = false;
         PublicDependencyModuleNames.AddRange(new[] {
-            "Core", "CoreUObject", "Engine", "InputCore", "DynamicTerrain", "PhysicsCore", "ProceduralMeshComponent", "Json", "RenderCore", "RHI", "ImageCore"
+            "Core", "CoreUObject", "Engine", "InputCore", "DynamicTerrain", "PhysicsCore", "ProceduralMeshComponent", "Json", "RenderCore", "RHI", "ImageCore", "XoviumSensorCore", "XoviumSensorUI"
         });
+        PrivateDependencyModuleNames.AddRange(new[] { "UMG", "SlateCore", "JsonUtilities" });
         string RepositoryRoot = Path.GetFullPath(Path.Combine(ModuleDirectory, "../../.."));
         PublicIncludePaths.Add(Path.Combine(RepositoryRoot, "native/include"));
         PublicSystemIncludePaths.Add(Path.Combine(RepositoryRoot, "ThirdParty/mavlink/include"));
