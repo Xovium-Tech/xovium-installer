@@ -51,7 +51,13 @@ def settings(ctx):
     return validate(data['router_ports']) if data.get('router') and 'router_ports' in data else read(ctx.prefix / 'tools/mavlink-router/main.conf')
 
 
-def render(text, ports):
+def ros_port(ports):
+    """Allocate a private destination without repurposing any application socket."""
+    used = set(validate(ports).values())
+    return next(port for port in range(14750, 14770) if port not in used)
+
+
+def render(text, ports, *, ros=False, local=False):
     ports = validate(ports)
     config = parse(text)
     for key, port in ports.items():
@@ -63,6 +69,13 @@ def render(text, ports):
                 config.set(group, 'Mode', 'Server' if server else 'Normal')
                 config.set(group, 'Address', '0.0.0.0' if server else '127.0.0.1')
         config.set(group, option, str(port))
+    if ros:
+        config['UdpEndpoint mavros'] = dict(Mode='Normal', Address='127.0.0.1', Port=str(ros_port(ports)))
+    if local:
+        config['General']['TcpServerPort'] = '0'
+        for section in config.sections():
+            if section.startswith('UdpEndpoint '):
+                config[section]['Address'] = '127.0.0.1'
     qgc = config['UdpEndpoint qgc']
     if qgc.get('Mode', '').lower() != 'normal' or qgc.get('Address') not in ('127.0.0.1', 'localhost'):
         raise Error('The wizard QGC endpoint must be Normal on 127.0.0.1 or localhost.')
@@ -74,8 +87,16 @@ def configure(ctx):
     if 'mavlink-router' not in ctx.config.get('requested', []): return
     ports = settings(ctx)
     ctx.say('MAVLink Router ports: ' + ', '.join(f'{key}={value}' for key, value in ports.items()))
+    ros = 'ros' in ctx.config.get('requested', [])
+    if ros:
+        ctx.say(f'MAVROS endpoint: 127.0.0.1 UDP {ros_port(ports)}. Session router listens locally only.')
     if ctx.dry: return
     from xovium.profiles import write_owned
     target = ctx.prefix / 'tools/mavlink-router/main.conf'
     source = target if target.exists() else ctx.assets / 'mavlink-router/main.conf'
-    write_owned(ctx, 'tools/mavlink-router/main.conf', render(source.read_text(), ports))
+    write_owned(ctx, 'tools/mavlink-router/main.conf', render(source.read_text(), ports, ros=ros))
+    if ros:
+        # Keep the regular manually launched router configuration intact. Automatic
+        # sessions use the same port assignments, without external listeners.
+        template = ctx.assets / 'mavlink-router/main.conf'
+        write_owned(ctx, 'tools/mavlink-router/ros.conf', render(template.read_text(), ports, ros=True, local=True))
