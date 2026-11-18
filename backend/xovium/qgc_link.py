@@ -33,10 +33,14 @@ def enabled(ctx):
 def setup(ctx):
     if enabled(ctx) and not ctx.dry:
         from xovium.profiles import write_owned
-        from xovium.router_config import settings
+        from xovium.router_config import settings, ros_port
         ports = settings(ctx)
+        bridge = ''
+        if 'ros' in ctx.config.get('requested', []):
+            bridge = ('export XOVIUM_ROS="${XOVIUM_ROS:-1}"\n'
+                      + f'export XOVIUM_ROS_PORT={ros_port(ports)}\n')
         write_owned(ctx, 'scripts/network.env', '# Generated router defaults; override in scripts/local.env or with --no-router.\nexport PX4_MAVLINK_ROUTER="${PX4_MAVLINK_ROUTER:-1}"\n'
-                    + f'export XOVIUM_ROUTER_PX4_PORT="${{XOVIUM_ROUTER_PX4_PORT:-{ports["px4_source"]}}}"\n')
+                    + f'export XOVIUM_ROUTER_PX4_PORT="${{XOVIUM_ROUTER_PX4_PORT:-{ports["px4_source"]}}}"\n' + bridge)
     if 'qgc' not in ctx.config.get('requested', []):
         return
     target = ctx.managed('config/QGroundControl/QGroundControl.ini')
