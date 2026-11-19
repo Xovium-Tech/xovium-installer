@@ -35,6 +35,15 @@ class RosIntegration(unittest.TestCase):
             requested=['mavlink-router', 'ros'], wizard=dict(router=True, router_ports=router_config.DEFAULTS))
         self.ctx.say = lambda message: None
 
+    def test_cli_dependency_and_dry_run(self):
+        options = cli.parser().parse_args(['--ros', '--prefix', str(self.prefix), '--dry-run'])
+        plan = cli.configure(Context(self.kit, options), cli.selection(options))
+        self.assertEqual(plan, ['mavlink-router', 'ros'])
+        self.assertIn('ros-jazzy-mavros', catalog.packages_for(plan, 'harmonic'))
+        self.assertNotIn('ros', catalog.resolve(['mavlink-router'], 'harmonic'))
+        self.assertNotIn('ros-jazzy-ros-base', catalog.packages_for(['mavlink-router'], 'harmonic'))
+        self.assertFalse(self.prefix.exists())
+
     def test_ports_preserve_other_clients_and_avoid_collisions(self):
         ports = dict(router_config.DEFAULTS, qgc=14750, primary_app=14751)
         self.ctx.config['wizard']['router_ports'] = ports
