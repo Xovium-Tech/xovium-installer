@@ -79,6 +79,36 @@ class RosIntegration(unittest.TestCase):
                 with self.assertRaisesRegex(Error, 'Locally modified'):
                     ros.geoid(self.ctx)
 
+    def runtime(self):
+        self.ctx.copy_asset('runtime/scripts', 'scripts')
+        router_config.configure(self.ctx)
+        qgc_link.setup(self.ctx)
+        scripts = self.prefix / 'scripts'
+        self.ctx.copy_tree(ROOT / 'backend/assets/model-library/cessna.xovmodel',
+                           'shared/models/cessna/model.xovmodel')
+        self.ctx.copy_asset('shared/transform', 'shared/transform')
+        for name in ('ros-router', 'ros', 'sih-px4'):
+            self.ctx.launcher(name, ['/bin/true'])
+        return scripts / 'run.sh'
+
+    def test_session_switches(self):
+        command = [self.runtime(), 'sih', '--headless', '--model', 'cessna', '--dry-run']
+        def preview(*args):
+            result = subprocess.run([*command, *args], capture_output=True, text=True, env={'PATH': os.environ['PATH']})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return [Path(line.split()[-1]).name for line in result.stdout.splitlines()
+                    if line.startswith('Start:') and '/ros' in line]
+        self.assertEqual(preview(), ['ros-router', 'ros'])
+        self.assertEqual(preview('--ros'), ['ros-router', 'ros'])
+        self.assertEqual(preview('--no-ros'), ['ros-router'])
+        self.assertEqual(preview('--no-router'), [])
+        self.assertEqual(preview('--ros', '--router'), ['ros'])
+        self.assertEqual(preview('--no-ros', '--router'), [])
+        failure = subprocess.run([*command, '--ros', '--no-router'], capture_output=True, text=True)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertIn('requires MAVLink Router', failure.stderr)
+        self.assertFalse((self.prefix / 'runtime').exists())
+
     def test_px4_and_ardupilot_mavros_profiles(self):
         root = self.base / 'jazzy'
         node = root / 'lib/mavros/mavros_node'
