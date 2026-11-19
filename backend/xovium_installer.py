@@ -9,7 +9,7 @@ import re
 import shutil
 import sys
 
-from installers import apps, gazebo, px4
+from installers import apps, gazebo, px4, ros
 from xovium.catalog import PUBLIC, PX4_VERSION, QGC_VERSION, dependencies, packages_for, resolve
 from xovium.core import Context, Error, uninstall, validate_zip
 from xovium.layout import check_layout, ensure_layout, refresh
@@ -33,7 +33,8 @@ def parser():
         flags = ["-" + name, "--" + name]
         if name == "sih":
             flags += ["-SIH", "--SIH"]
-        cli.add_argument(*flags, action="store_true")
+        help_text = ("Install ROS 2 Jazzy and MAVROS alongside MAVLink Router" if name == "ros" else None)
+        cli.add_argument(*flags, action="store_true", help=help_text)
     cli.add_argument("-unreal-engine", "--unreal-engine", nargs="?", const="", metavar="UE_ZIP",
                      help="Official Linux UE 5.6 ZIP; omit path only when already installed")
     cli.add_argument("--all", action="store_true", help="All sections, both Gazebo distributions; Unreal archive required initially")
@@ -61,6 +62,8 @@ def selection(options):
         selected.append("unreal-engine")
     selected += [name for name in PUBLIC if name not in {"px4", "qgc", "unreal-engine"}
                  and getattr(options, name.replace("-", "_"))]
+    if "ros" in selected:
+        selected.append("mavlink-router")
     return list(dict.fromkeys(selected))
 
 
@@ -188,6 +191,9 @@ def install_plan(ctx, plan):
         ctx.say(f"  {'reuse' if ready(ctx, name, signatures[name]) else 'install/repair'}: {name}")
     packages = packages_for(plan, ctx.config["backend"])
     ctx.say("APT checks once, installs only missing packages: " + " ".join(packages))
+    if "ros" in plan:
+        ctx.say("ROS 2 Jazzy: use the existing ROS apt repository or install ros2-apt-source 1.3.0. "
+                "Install MAVROS and a workspace-local EGM96 grid.")
     if ctx.dry:
         from xovium.build_paths import prepare as prepare_build_path
         prepare_build_path(ctx, plan)
@@ -209,10 +215,13 @@ def install_plan(ctx, plan):
     if any(n.startswith("gazebo-") for n in plan):
         ctx.ensure_packages(["ca-certificates", "curl"])
         ctx.gazebo_repository()
+    if "ros" in plan:
+        ctx.ensure_packages(["ca-certificates", "curl"])
+        ros.repository(ctx)
     ctx.ensure_packages(packages)
     handlers = {"px4": px4.install, "qgc": apps.qgc, "flightgear": px4.flightgear,
                 "isaac-runtime": apps.isaac_runtime, "isaac": apps.isaac, "sih": apps.sih, "sih-core": apps.sih_core,
-                "unreal-engine": apps.unreal, "mavlink-router": apps.router,
+                "unreal-engine": apps.unreal, "mavlink-router": apps.router, "ros": ros.install,
                 "gazebo-plugins": gazebo.plugins,
                 "gazebo-harmonic": lambda c: gazebo.install(c, "harmonic"),
                 "gazebo-jetty": lambda c: gazebo.install(c, "jetty")}
