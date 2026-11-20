@@ -26,11 +26,13 @@ def validate(data, root):
     if isinstance(data, dict) and data.get('schema') in (3, 4, 5): expected |= {'qgc_version', 'router_ports'}
     if isinstance(data, dict) and data.get('schema') in (4, 5): expected.add('px4_version')
     if isinstance(data, dict) and data.get('schema') == 5: expected.add('shared_selection')
+    if isinstance(data, dict) and data.get('schema') in (5, 6) and 'ros' in data:
+        expected.add('ros')
     if not isinstance(data, dict) or set(data) != expected:
         raise Error('Invalid wizard request fields; reopen the wizard and review the selection.')
     if data['schema'] not in (1, 2, 3, 4, 5) or data['autopilot'] != 'PX4' or data['mode'] != 'SITL':
         raise Error('This version supports PX4 SITL only.')
-    if any(type(data[k]) is not bool for k in BOOLS):
+    if any(type(data[k]) is not bool for k in BOOLS) or type(data.get('ros', False)) is not bool:
         raise Error('Checkbox values must be booleans.')
     if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
         raise Error('Build jobs must be 1..128.')
@@ -51,6 +53,7 @@ def validate(data, root):
         if not isinstance(data[key], str) or any(c in data[key] for c in '\r\n\0'):
             raise Error(f'Invalid {key}.')
     data = dict(data)
+    if data.get('ros'): data['router'] = True
     if data.get('qgc_version', QGC_VERSION) not in QGC_RELEASES:
         raise Error('Select a supported QGC version from the list.')
     if 'router_ports' in data: data['router_ports'] = router_config.validate(data['router_ports'])
@@ -75,6 +78,7 @@ def arguments(data):
         if data[checkbox]:
             args.append('--' + flag)
             if checkbox == 'qgc': args.append(data.get('qgc_version', QGC_VERSION))
+    if data.get('ros'): args.append('--ros')
     if data['jetty'] or data['harmonic']:
         args += ['--gazebo-backend', data['backend']]
         if any(simulation_profiles.selected(data, name) and simulation_profiles.get(data, name)['dynamic_terrain'] for name in ('gazebo-jetty', 'gazebo-harmonic')):

@@ -44,6 +44,18 @@ class RosIntegration(unittest.TestCase):
         self.assertNotIn('ros-jazzy-ros-base', catalog.packages_for(['mavlink-router'], 'harmonic'))
         self.assertFalse(self.prefix.exists())
 
+    def test_wizard_optional_boolean(self):
+        request = simulation_profiles.defaults(dict(requested=['sih-core']))
+        request.update(schema=5, autopilot='PX4', mode='SITL', prefix=str(self.prefix), unreal_archive='',
+                       qgc_version=catalog.QGC_VERSION, router_ports=router_config.DEFAULTS, jobs=2)
+        self.assertNotIn('--ros', wizard.arguments(wizard.validate(request, self.kit)))
+        validated = wizard.validate(dict(request, ros=True), self.kit)
+        self.assertTrue(validated['router'])
+        self.assertIn('--ros', wizard.arguments(validated))
+        self.assertIn('--mavlink-router', wizard.arguments(validated))
+        with self.assertRaises(Error):
+            wizard.validate(dict(request, ros='yes'), self.kit)
+
     def test_ports_preserve_other_clients_and_avoid_collisions(self):
         ports = dict(router_config.DEFAULTS, qgc=14750, primary_app=14751)
         self.ctx.config['wizard']['router_ports'] = ports
