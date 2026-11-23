@@ -15,12 +15,12 @@ def alias_root():
 
 
 def prepare(ctx, plan):
-    if 'px4' not in plan or plain(ctx.prefix):
+    if not {'px4', 'ardupilot'}.intersection(plan) or plain(ctx.prefix):
         return
     base = alias_root()
     if not plain(base):
         raise Error('Choose an installation path containing only letters, numbers, /, ., - and _. '
-                    'The home directory cannot provide a plain PX4 build alias.')
+                    'The home directory cannot provide a plain build alias.')
     token = hashlib.sha256(str(ctx.storage).encode()).hexdigest()[:24]
     alias = base / token
     if alias.is_relative_to(ctx.storage) or ctx.storage.is_relative_to(alias):
