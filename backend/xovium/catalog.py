@@ -1,3 +1,4 @@
+ARDUPILOT_VERSION = "4.6.3"
 PX4_VERSION = "1.16.0"
 PX4_COMMIT = "6ea3539157ca358c70a515878b77077af7d4611d"
 QGC_VERSION = "5.0.8"
@@ -15,6 +16,7 @@ MODEL_EDITOR_PACKAGES = BUILD + "libx11-dev libxrandr-dev libxi-dev libxcursor-d
 GST = "libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav".split()
 GAZEBO_BUILD = ["libopencv-dev", "libeigen3-dev"] + GST
 PACKAGES = {
+    "ardupilot": MODEL_EDITOR_PACKAGES + ["zlib1g-dev"],
     "px4": BUILD + ["bc"],
     "qgc": "libfuse2t64 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-render-util0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-shape0 libxcb-xkb1 libopengl0 libpulse0".split() + GST,
     "flightgear": ["flightgear", "xdotool", "libeigen3-dev", "libcurl4-openssl-dev", "libpng-dev"] + BUILD,
@@ -28,8 +30,13 @@ PACKAGES = {
     "mavlink-router": "git meson ninja-build pkg-config gcc g++ libsystemd-dev".split(),
 }
 
+for distro in ('harmonic', 'jetty'):
+    PACKAGES['ardupilot-gazebo-' + distro] = PACKAGES['gazebo-' + distro] + ['rapidjson-dev']
+
 
 def dependencies(name, backend):
+    if name.startswith('ardupilot-gazebo-'):
+        return ['ardupilot']
     return {
         "flightgear": ["px4"], "isaac": ["px4", "isaac-runtime"],
         "sih": ["sih-core", "isaac-runtime"], "sih-core": ["px4"], "unreal-engine": ["px4"],
