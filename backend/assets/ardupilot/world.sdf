@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="xovium_sitl">
+    <physics name="sitl" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+    <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure"/>
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer"/>
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>37.41217307165</latitude_deg>
+      <longitude_deg>-121.998878727967</longitude_deg>
+      <elevation>38</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+    <frame name="xovium_spawn"><pose>0 0 0 0 0 1.5707963267948966</pose></frame>
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 20 0 0 0</pose>
+      <diffuse>0.9 0.88 0.82 1</diffuse>
+      <direction>-0.4 0.2 -0.9</direction>
+    </light>
+    <model name="ground">
+      <static>true</static>
+      <link name="base">
+        <collision name="surface"><geometry><plane><normal>0 0 1</normal><size>4000 4000</size></plane></geometry></collision>
+        <visual name="grass">
+          <geometry><plane><normal>0 0 1</normal><size>4000 4000</size></plane></geometry>
+          <material><ambient>0.25 0.37 0.22 1</ambient><diffuse>0.33 0.45 0.27 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="runway">
+      <static>true</static>
+      <pose>0 100 0 0 0 0</pose>
+      <link name="markings">
+        <visual name="asphalt">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>16 250 0.002</size></box></geometry>
+          <material><ambient>0.18 0.19 0.2 1</ambient><diffuse>0.24 0.25 0.26 1</diffuse></material>
+        </visual>
+        <visual name="left"><pose>-7.6 0 0.005 0 0 0</pose><geometry><box><size>0.22 249 0.002</size></box></geometry></visual>
+        <visual name="right"><pose>7.6 0 0.005 0 0 0</pose><geometry><box><size>0.22 249 0.002</size></box></geometry></visual>
+        <visual name="threshold"><pose>0 -112 0.005 0 0 0</pose><geometry><box><size>14 0.5 0.002</size></box></geometry></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

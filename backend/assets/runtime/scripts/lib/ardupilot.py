@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Build a session-only SDF and launch ArduPilot without touching PX4 exports."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+
+PREFIX = Path(__file__).resolve().parents[2]
+VEHICLES = {
+    'rc_cessna': ('cessna', 'arduplane', 'plane', ['models/plane.parm']),
+    'r1_rover': ('rover', 'ardurover', 'rover-skid', ['default_params/rover.parm', 'default_params/rover-skid.parm']),
+    'iris': (None, 'arducopter', 'x', ['default_params/copter.parm', 'default_params/copter-X.parm']),
+}
+SIMULATORS = ('ardupilot', 'ardupilot-gazebo-harmonic', 'ardupilot-gazebo-jetty')
+
+
+def project(prefix, key):
+    folder = VEHICLES[key][0]
+    if not folder:
+        return None, {}
+    bundle = prefix / 'shared/models' / folder / 'model.xovmodel'
+    with zipfile.ZipFile(bundle) as archive:
+        infos = [item for item in archive.infolist() if item.filename == 'project.json']
+        if len(infos) != 1 or infos[0].file_size > 16 * 1024**2:
+            raise ValueError(f'Invalid project.json in {bundle}')
+        doc = json.loads(archive.read(infos[0]))
+    if (not isinstance(doc, dict) or doc.get('format') != 'xovium-model' or doc.get('version') != 1
+            or doc.get('vehicle') not in ('custom', 'fixed-wing' if folder == 'cessna' else 'rover')):
+        raise ValueError(f'Incompatible {folder} project')
+    return bundle, doc
+
+
+def system_id(document):
+    settings = document.get('ardupilot', {})
+    if not isinstance(settings, dict):
+        raise ValueError('Invalid ArduPilot model settings')
+    result = settings.get('system_id', 1)
+    if type(result) is not int or not 1 <= result <= 255:
+        raise ValueError('ArduPilot system ID must be an integer from 1 to 255')
+    return result
+
+
+def world_settings(path):
+    if path.is_symlink() or path.stat().st_size > 16 * 1024**2:
+        raise ValueError('Expected a regular SITL world up to 16 MiB')
+    root = ET.parse(path).getroot()
+    if root.tag != 'sdf' or len(root.findall('world')) != 1:
+        raise ValueError('Expected one SITL world')
+    world = root.find('world')
+    geo = world.find('spherical_coordinates')
+    if geo is None or geo.findtext('world_frame_orientation', 'ENU') != 'ENU' or float(geo.findtext('heading_deg', '0')) != 0:
+        raise ValueError('ArduPilot needs an ENU world with heading_deg 0')
+    lat, lon, alt = [float(geo.findtext(k, 'nan')) for k in ('latitude_deg', 'longitude_deg', 'elevation')]
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180 and -1000 <= alt <= 100000):
+        raise ValueError('Invalid SITL location or elevation')
+    frames = world.findall("frame[@name='xovium_spawn']")
+    if len(frames) != 1 or frames[0].get('attached_to') or frames[0].find('pose') is None or frames[0].find('pose').attrib:
+        raise ValueError('Use one world-relative xovium_spawn frame with a pose in radians')
+    pose = list(map(float, frames[0].findtext('pose').split()))
+    if len(pose) != 6 or any(pose[:5]) or not math.isfinite(pose[5]):
+        raise ValueError('Spawn at the origin with a finite yaw')
+    heading = (90 - math.degrees(pose[5])) % 360
+    return root, f'{lat:.8f},{lon:.8f},{alt:.3f},{heading:.4f}', pose[5]
+
+
+def fields(element, **values):
+    for name, value in values.items():
+        ET.SubElement(element, name).text = str(value)
+
+
+def bridge(model, document, key):
+    """Match the two supplied FLU models to ArduPilot's default servo functions."""
+    selected = document.get('ardupilot', {}).get('imu_id')
+    sensor = next((s for s in document['sensors'] if s['type'] == 'imu' and s['enabled']
+                   and (not selected or s['id'] == selected)), None)
+    if not sensor:
+        raise ValueError('Select an enabled IMU in Vehicle settings before using Gazebo')
+    for plugin in list(model.findall('plugin')):
+        name = plugin.get('name', '').split('::')[-1]
+        if name in ('JointController', 'JointPositionController', 'MulticopterMotorModel', 'ArduPilotPlugin'):
+            model.remove(plugin)
+    ap = ET.SubElement(model, 'plugin', name='ArduPilotPlugin', filename='ArduPilotPlugin')
+    fields(ap, fdm_addr='127.0.0.1', fdm_port_in=9002, lock_step=1, no_time_sync=1,
+           imuName=sensor['parent'] + '::' + sensor['name'])
+    for tag, yaw in [('modelXYZToAirplaneXForwardZDown', 0), ('gazeboXYZToNED', 90)]:
+        ET.SubElement(ap, tag, degrees='true').text = f'0 0 0 180 0 {yaw}'
+    joints = {joint.get('name') for joint in model.findall('joint')}
+
+    def control(joint, channel, kind, scale, offset=-.5, **kwargs):
+        if joint not in joints:
+            raise ValueError('Missing ArduPilot adapter joint ' + joint)
+        node = ET.SubElement(ap, 'control', channel=str(channel))
+        fields(node, jointName=joint, type=kind, multiplier=scale, offset=offset,
+               servo_min=1000, servo_max=2000, useForce=int(kind == 'POSITION'), **kwargs)
+
+    if key == 'r1_rover':
+        # Skid steering uses SERVO1 on the left and SERVO3 on the right.
+        # The right wheel axes in R1 point along -Y.
+        for index in range(4):
+            left = index < 2
+            control(f'motor_{index}', 0 if left else 2, 'VELOCITY', 120 if left else -120)
+    else:
+        for joint, channel, scale in [('servo_0', 0, -1.04), ('servo_1', 0, 1.04),
+                                       ('servo_2', 1, 1.04), ('rudder_joint', 3, 1.04)]:
+            control(joint, channel, 'POSITION', scale, p_gain=10, cmd_max=2.5, cmd_min=-2.5)
+        # ArduPilot publishes a scalar. Use the stock Gazebo axial thruster
+        # on the Cessna's propeller joint, matching its 12 N peak thrust.
+        joint = 'rotor_puller_joint'
+        control(joint, 2, 'COMMAND', 12, 0, cmd_topic=f'/model/{key}/joint/{joint}/cmd_thrust')
+        motor = ET.SubElement(model, 'plugin', name='gz::sim::systems::Thruster', filename='gz-sim-thruster-system')
+        fields(motor, joint_name=joint, fluid_density=1.2041, thrust_coefficient=.12,
+               propeller_diameter=.3, velocity_control='true', min_thrust_cmd=0, max_thrust_cmd=12)
+
+
+def prepare_world(prefix, session, root, key, bundle, doc, yaw):
+    world = root.find('world')
+    include = ET.SubElement(world, 'include')
+    height = {'rc_cessna': .246, 'r1_rover': .1, 'iris': .195}[key]
+    fields(include, pose=f'0 0 {height} 0 0 {yaw}')
+    if key == 'iris':
+        fields(include, uri='model://iris_with_ardupilot')
+    else:
+        target = session / 'vehicle'
+        tool = prefix / 'tools/xovium-model-editor/run.sh'
+        with tempfile.TemporaryDirectory(dir=session) as tmp:
+            for args in (['import', bundle], ['export', '--target', 'gazebo', '--output', target]):
+                result = subprocess.run([tool, '--cli', *args, '--workspace', Path(tmp) / 'project'],
+                                        text=True, stdout=subprocess.PIPE)
+                if result.returncode:
+                    raise ValueError('Model conversion failed: ' + result.stdout[:1000])
+        path = target / 'model.sdf'
+        sdf = ET.parse(path)
+        model = sdf.getroot().find('model')
+        model.set('name', key)
+        bridge(model, doc, key)
+        sdf.write(path, encoding='utf-8', xml_declaration=True)
+        fields(include, uri=path.as_uri())
+        # Preserve native sensor systems required by the exported bundle.
+        systems = ET.parse(target / 'world-systems.sdf').getroot().find('world')
+        present = {p.get('name') for p in world.findall('plugin')}
+        for plugin in systems.findall('plugin'):
+            if plugin.get('name') not in present:
+                world.append(plugin)
+    ET.ElementTree(root).write(session / 'world.sdf', encoding='utf-8', xml_declaration=True)
+
+
+def telemetry_port(env):
+    router = env.get('PX4_MAVLINK_ROUTER') == '1'
+    port = int(env.get('XOVIUM_ROUTER_PX4_PORT' if router else 'XOVIUM_AP_GCS_PORT', '14550'))
+    if not 1024 <= port <= 65535:
+        raise ValueError('MAVLink UDP destination must be 1024..65535')
+    return port
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('prepare', 'check', 'run'))
+    parser.add_argument('simulator', choices=SIMULATORS)
+    args = parser.parse_args()
+    key = os.environ['XOVIUM_SESSION_MODEL']
+    simulator = os.environ['XOVIUM_SESSION_SIMULATOR']
+    if key not in VEHICLES or simulator not in SIMULATORS:
+        raise ValueError('Unknown ArduPilot model or simulator')
+    ap = PREFIX / 'ardupilot'
+    source = ap / 'source'
+    _, binary, frame, defaults = VEHICLES[key]
+    gazebo = simulator != 'ardupilot'
+    if args.action != 'run':
+        bundle, doc = project(PREFIX, key)
+        sysid = system_id(doc)
+        root, home, yaw = world_settings(PREFIX / 'shared/worlds/sitl/world.sdf')
+        port = telemetry_port(os.environ)
+        print(f'{binary} | {"JSON" if gazebo else frame} | home {home} | system {sysid} | UDP 127.0.0.1:{port}',
+              file=sys.stderr)
+        if args.action == 'prepare':
+            session = Path(os.environ['XOVIUM_SESSION_LOG_DIR'])
+            if gazebo:
+                prepare_world(PREFIX, session, root, key, bundle, doc, yaw)
+            (session / 'sitl.json').write_text(json.dumps(dict(home=home, port=port, sysid=sysid)))
+        print(sysid)
+        return
+    session = Path(os.environ['XOVIUM_SESSION_LOG_DIR'])
+    if args.simulator != 'ardupilot':
+        distro = args.simulator.split('-')[-1]
+        major, physics, renderer = ('8', 7, 'gz-rendering8') if distro == 'harmonic' else ('10', 9, 'gz-rendering')
+        system = '/usr/lib/x86_64-linux-gnu'
+        engines = f'{system}/gz-rendering-{major}/engine-plugins'
+        # Both Gazebo releases provide an unversioned ogre2 library. Select the
+        # exact ABI for both the camera server and GUI when they coexist.
+        os.environ.update(GZ_SIM_SYSTEM_PLUGIN_PATH=f'{ap}/build-{distro}:{system}/gz-sim-{major}/plugins',
+                          GZ_SIM_PHYSICS_ENGINE_PATH=f'{system}/gz-physics-{physics}/engine-plugins',
+                          GZ_SIM_RESOURCE_PATH=f'{ap}/gazebo/models:{session}/vehicle',
+                          GZ_RENDERING_PLUGIN_PATH=engines, GZ_SIM_RENDER_ENGINE_PATH=engines)
+        flags = ['-s', '--headless-rendering'] if os.environ.get('HEADLESS') == '1' else []
+        os.execvp('gz', ['gz', 'sim', '--force-version', major, '--render-engine', f'{engines}/lib{renderer}-ogre2.so',
+                         '-r', '-v', '3', *flags, str(session / 'world.sdf')])
+    config = json.loads((session / 'sitl.json').read_text())
+    if gazebo and key == 'iris':
+        defaults = [defaults[0], 'default_params/gazebo-iris.parm']
+    # Persistent parameters are isolated per vehicle and physics engine.
+    directory = PREFIX / 'runtime/ardupilot' / simulator / key
+    directory.mkdir(parents=True, exist_ok=True)
+    os.chdir(directory)
+    executable = str(source / 'build/sitl/bin' / binary)
+    params = ','.join(str(source / 'Tools/autotest' / file) for file in defaults)
+    if key == 'r1_rover' and not gazebo:
+        params += ',' + str(PREFIX / 'scripts/lib/ardupilot-rover.parm')
+    os.execv(executable, [executable, '-S', '--model', 'JSON' if gazebo else frame,
+                         '--defaults', params, '--home', config['home'], '--sysid', str(config['sysid']),
+                         '--serial0', f"udpclient:127.0.0.1:{config['port']}", '--serial1', 'none', '--serial2', 'none'])
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (ValueError, KeyError, OSError, ET.ParseError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+        sys.exit(f'ArduPilot session failed: {exc}')
