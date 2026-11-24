@@ -89,7 +89,7 @@ class ViewMonitor:
                     print('QGC output tab closed; stopping QGC. Simulation continues.', flush=True)
                     self.qgc_deadline = time.monotonic() + 2
             else:
-                print('PX4/simulator output tab closed; stopping this session.', flush=True)
+                print('autopilot/simulator output tab closed; stopping this session.', flush=True)
                 signal_target(self.session, signal.SIGTERM)
                 self.stopping = True
                 return
@@ -110,7 +110,11 @@ def panels(simulator, main, qgc, headless, config=None):
         return name + ' ' + version if isinstance(version, str) and version else name
     px4 = versioned('PX4', 'px4_version')
     result = [(versioned('QGC', 'qgc_version'), ['qgc.log'])] if qgc else []
-    if simulator.startswith('gazebo-'):
+    if simulator.startswith('ardupilot'):
+        result.append((versioned('ArduPilot', 'ardupilot_version'), ['ardupilot.log']))
+        if simulator != 'ardupilot':
+            result.append(('Gazebo ' + simulator.split('-')[-1].capitalize(), [simulator + '.log']))
+    elif simulator.startswith('gazebo-'):
         gazebo = 'Gazebo ' + simulator.removeprefix('gazebo-').capitalize()
         gazebo_logs = ['gazebo-server.log']
         if not headless:
@@ -157,7 +161,7 @@ def follow(directory, panel_list, *, console=False, monitor=None):
     if console:
         print('Live output. Ctrl-C here stops the session.', flush=True)
     else:
-        target = 'QGC only' if qgc_only else 'this PX4/simulator session'
+        target = 'QGC only' if qgc_only else 'this autopilot/simulator session'
         print(f'Live output. Closing this tab or pressing Ctrl-C stops {target}.', flush=True)
     try:
         while True:

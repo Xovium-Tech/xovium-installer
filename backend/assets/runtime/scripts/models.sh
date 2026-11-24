@@ -7,6 +7,7 @@ for arg in "$@"; do
     case "$arg" in
         -h|--help) usage; exit 0 ;;
         --open) open=1 ;;
+        ardupilot|ardupilot-gazebo-*) selected=shared ;;
         shared|gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|px4) selected=$arg ;;
         *) xovium_fail "Unknown model selection: $arg" ;;
     esac
@@ -24,6 +25,9 @@ if [[ $selected == px4 ]]; then
     exit 0
 fi
 if [[ $selected == all || $selected == shared ]]; then
+    if [[ -f $XOVIUM_PREFIX/shared/worlds/sitl/world.sdf ]]; then
+        printf 'ArduPilot SITL world: %s/shared/worlds/sitl/world.sdf\n' "$XOVIUM_PREFIX"
+    fi
     printf 'Shared library\n  models: Cessna, rover, custom SDF\n  worlds: Baylands, dynamic terrain\n'
     printf '  model sources: %s/shared/models\n  world sources: %s/shared/worlds\n  transform: %s/shared/transform\n' "$XOVIUM_PREFIX" "$XOVIUM_PREFIX" "$XOVIUM_PREFIX"
     printf '  Regenerate exports from the installer: ./install.sh --refresh-assets\n'
