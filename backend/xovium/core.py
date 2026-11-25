@@ -214,7 +214,7 @@ class Context:
         part.replace(path)
         return path
 
-    def clone(self, url, ref, relative, commit=None):
+    def clone(self, url, ref, relative, commit=None, *, modules=None):
         path = self.managed(relative)
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -238,7 +238,8 @@ class Context:
             self.run("git", "-C", path, "checkout", "--detach", expected)
         elif head.stdout.strip() != expected:
             raise Error(f"Existing checkout differs from requested revision: {path}. No reset was performed.")
-        self.run("git", "-C", path, "submodule", "update", "--init", "--recursive", "--jobs", self.options.jobs)
+        subset = ["--depth", "1", "--", *modules] if modules else []
+        self.run("git", "-C", path, "submodule", "update", "--init", "--recursive", "--jobs", self.options.jobs, *subset)
         return path
 
     def installed_packages(self):
