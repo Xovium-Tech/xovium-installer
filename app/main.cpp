@@ -28,6 +28,8 @@ static const ImVec4 muted{0.57f, 0.63f, 0.72f, 1};
 static const ImVec4 green{0.44f, 0.83f, 0.64f, 1};
 static const ImVec4 amber{1.f, 0.72f, 0.40f, 1};
 static ImFont *bodyFont = nullptr, *titleFont = nullptr;
+static const char* apModels[] = {"Cessna airplane (ArduPlane)", "R1 skid-steer (Rover)", "Iris quad X (ArduCopter)"};
+static const char* apKeys[] = {"cessna", "rover", "iris"};
 static const char* sharedWorlds[] = {"Baylands", "Dynamic terrain"};
 static const char* sharedWorldIds[] = {"baylands", "dynamic"};
 static const char* sharedModels[] = {"Cessna airplane", "R1 rover", "Own model..."};
@@ -69,6 +71,8 @@ std::string routerError(const RouterPorts& ports) {
 
 struct Selection {
     bool autopilot = false, sitl = false;
+    bool ardupilot = false, apHarmonic = false, apJetty = false;
+    int apModel = 0;
     bool jetty = true, harmonic = false, sih = false, flightgear = false, unreal = false;
     bool isaacPhysx = false, qgc = true, router = false;
     bool license = false;
@@ -91,6 +95,9 @@ struct Selection {
     bool isaac() const { return isaacPhysx; }
     bool any() const { return gazebo() || sih || flightgear || unreal || isaac(); }
     int diskBudgetGiB() const {
+        if (ardupilot)
+            return 10 + (apJetty ? simulatorRequirements[0].diskGiB : 0)
+                   + (apHarmonic ? simulatorRequirements[1].diskGiB : 0) + (qgc ? 2 : 0) + (router ? 1 : 0);
         int result = 10;
         for (int i = 0; i < 6; ++i) if (selected(i)) {
             result += simulatorRequirements[i].diskGiB;
@@ -102,15 +109,26 @@ struct Selection {
     }
     std::string json() const {
         std::ostringstream out;
-        out << "{\n\"schema\":5,\"autopilot\":\"PX4\",\"mode\":\"SITL\",\n";
+        if (ardupilot) out << "{\n\"schema\":1,\"autopilot\":\"ArduPilot\",\"mode\":\"SITL\",\n";
+        else out << "{\n\"schema\":5,\"autopilot\":\"PX4\",\"mode\":\"SITL\",\n";
         auto flag = [&](const char* key, bool value) { out << jsonString(key) << ':' << (value ? "true" : "false") << ",\n"; };
         auto str = [&](const char* key, const std::string& value) { out << jsonString(key) << ':' << jsonString(value) << ",\n"; };
-        str("px4_version", px4().version);
+        if (ardupilot) {
+            str("ardupilot_version", "4.6.3");
+            str("ardupilot_model", apKeys[apModel]);
+        } else str("px4_version", px4().version);
         str("qgc_version", qgcVersions[qgcVersion]);
         out << "\"router_ports\":{";
         for (size_t i = 0; i < routerPorts.size(); ++i) { if (i) out << ','; out << jsonString(routerKeys[i]) << ':' << routerPorts[i]; }
         out << "},\n";
-        str("prefix", prefix.data()); str("unreal_archive", archive.data());
+        str("prefix", prefix.data());
+        if (ardupilot) {
+            flag("jetty", apJetty); flag("harmonic", apHarmonic);
+            flag("qgc", qgc); flag("router", router);
+            out << "\"jobs\":" << jobs << "\n}\n";
+            return out.str();
+        }
+        str("unreal_archive", archive.data());
         str("backend", backend == 0 ? "jetty" : "harmonic"); str("world", sharedWorldIds[shared.world]);
         str("gazebo_model", sharedModelIds[shared.adapter()]); str("flightgear_model", sharedModelIds[shared.adapter()]);
         out << "\"shared_selection\":{";
@@ -163,6 +181,13 @@ struct App {
         args.insert(args.end(), {"--prefix", modelInfoPrefix});
         modelsLoaded = false; modelsRefreshPending = false;
         if (!modelInfo.start(args, {}, true)) modelError = "Cannot read the model library: " + modelInfo.error;
+    }
+    void editWorld() {
+        auto args = command("--edit-world");
+        args.insert(args.end(), {"--prefix", std::string(s.prefix.data())});
+        modelNotice.clear(); modelError.clear(); editingModelName = "SITL world";
+        if (!modelEditor.start(args, {}, true)) modelError = "Cannot open World Editor. " + modelEditor.error;
+        previewOk = false; removalReady = false; removeConfirmed = false;
     }
     void editModel(size_t index) {
         if (index >= models.size() || worker.running() || picker.running() || modelsBusy() ||
@@ -257,6 +282,11 @@ struct App {
                         for (int i = 0; i < 2; ++i) if (modelBase == sharedModelIds[i]) s.shared.baseModel = i;
                         if (modelPath.size() < s.shared.modelPath.size())
                             std::snprintf(s.shared.modelPath.data(), s.shared.modelPath.size(), "%s", modelPath.c_str());
+                        std::string vehicle, harmonic, jetty;
+                        if (std::getline(stream, vehicle) && std::getline(stream, harmonic) && std::getline(stream, jetty)) {
+                            s.apModel = vehicle == "iris" ? 2 : vehicle == "r1_rover" ? 1 : 0;
+                            s.apHarmonic = harmonic == "1"; s.apJetty = jetty == "1";
+                        }
                     }
                 } else error = worker.output + worker.diagnostics;
                 worker.output.clear(); job = Job::None;
@@ -283,8 +313,9 @@ struct App {
             if (modelEditor.status != 0) {
                 auto details = modelEditor.diagnostics + modelEditor.output;
                 if (details.size() > 3000) details = details.substr(details.size() - 3000);
-                modelError = "Model editor exited with status " + std::to_string(modelEditor.status) + ". " + details;
-            } else modelNotice = "Editor closed. The cards show the saved model contents.";
+                modelError = "Editor exited with status " + std::to_string(modelEditor.status) + ". " + details;
+            } else modelNotice = editingModelName == "SITL world" ? "Editor closed. Saved world settings apply on the next launch."
+                                                                  : "Editor closed. The cards show the saved model contents.";
             modelsRefreshPending = true;
             previewOk = false;
         }
@@ -476,6 +507,19 @@ void sharedTools(App& a) {
 }
 void simulators(App& a) {
     auto& s = a.s;
+    if (s.ardupilot) {
+        heading("ArduPilot simulation", "Native SITL runs without a 3D simulator. Add Gazebo for a visual world and external physics.");
+        section("INCLUDED");
+        line("Native SITL", "ArduPlane, Rover and ArduCopter");
+        hint("Allow 10 GiB for the source, compiler cache, editor and vehicle binaries.");
+        section("OPTIONAL GAZEBO SESSIONS");
+        ui::Checkbox("Gazebo Harmonic", &s.apHarmonic);
+        ui::Checkbox("Gazebo Jetty", &s.apJetty);
+        hint("Each selected version gets its own ArduPilot JSON plugin. Choose the version when launching a session.");
+        section("SHARED TOOLS");
+        sharedTools(a);
+        return;
+    }
     heading("Choose your simulators", "Selections stay active across tabs. Configure QGroundControl and MAVLink Router in Shared tools.");
     hint("Space figures include builds and caches. Reserve 10 GiB once for shared PX4/tools; custom models need extra space.");
     if (ui::BeginTabBar("Simulator types")) {
@@ -533,6 +577,25 @@ void simulators(App& a) {
 }
 
 void worldsPage(App& a) {
+    if (a.s.ardupilot) {
+        heading("SITL airfield", "The world origin and starting heading apply to all ArduPilot sessions.");
+        section("WORLD SETTINGS");
+        hint("Edit geographic coordinates, elevation, heading, physics and model positions. Gazebo also loads the airfield geometry. Native SITL uses its built-in terrain.");
+        ui::Dummy({0, 12});
+        ui::BeginDisabled(a.worker.running() || a.modelsBusy() || a.picker.running());
+        if (primary("Edit world", {190, 42})) a.editWorld();
+        ui::EndDisabled();
+        if (a.modelEditor.running()) hint("Save the world and close the editor to continue.");
+        else if (!a.modelError.empty()) ui::TextWrapped("%s", a.modelError.c_str());
+        else if (!a.modelNotice.empty()) hint(a.modelNotice.c_str());
+        section("INSTALL LOCATION");
+        ui::SetNextItemWidth(-1);
+        if (ui::InputText("##world-prefix", a.s.prefix.data(), a.s.prefix.size())) {
+            a.prefixEdited = true; a.previewOk = false; a.modelNotice.clear();
+        }
+        hint("Choose the installation folder before editing. The editor uses a staged copy until the world is installed at shared/worlds/sitl/world.sdf.");
+        return;
+    }
     heading("Choose a world", "One shared world is used by every selected simulator.");
     section("SHARED WORLD");
     ui::SetNextItemWidth(-1);
@@ -549,6 +612,16 @@ void worldsPage(App& a) {
         hint("Lightweight simulation: the rover collides with the selected terrain. PX4 built-in airplane physics retains its flat ground; the selected world is shown in the optional viewer.");
 }
 void modelsPage(App& a) {
+    if (a.s.ardupilot) {
+        heading("Choose your default vehicle", "All three vehicles are installed. Switch between them in the launcher.");
+        section("ARDUPILOT SITL");
+        for (int i = 0; i < 3; ++i)
+            if (ui::Selectable(apModels[i], a.s.apModel == i, 0, {0, 44})) {
+                a.s.apModel = i; a.sharedEdited = true; a.previewOk = false;
+            }
+        hint("Native SITL uses ArduPilot's matching flight or ground model. Gazebo uses the editable Cessna or R1, or the upstream Iris model.");
+        return;
+    }
     heading("Choose a model", "One shared model is used by every selected simulator.");
     auto& shared = a.s.shared;
     section("SHARED MODEL");
@@ -580,7 +653,9 @@ void modelsPage(App& a) {
 }
 void sensorsPage(App& a) {
     heading("Model sensors & plugins", "Inspect the attachments saved in each shared model. Change a model in Xovium Model Editor to add, move or configure its sensors and plugins.");
-    if (a.s.shared.model == 2)
+    if (a.s.ardupilot)
+        hint("Vehicle settings controls the ArduPilot system ID and Gazebo IMU. Native SITL supplies its own sensors. Iris uses the upstream model and system ID 1.");
+    else if (a.s.shared.model == 2)
         hint("Your own model remains selected for simulation. These cards edit the Cessna and rover in the shared library.");
     if (a.modelEditor.running()) {
         ui::TextColored(accent, "Editing %s...", a.editingModelName.c_str());
@@ -634,7 +709,7 @@ void sensorsPage(App& a) {
     if (!a.modelError.empty()) { ui::Dummy({0, 10}); ui::TextWrapped("%s", a.modelError.c_str()); }
     ui::Dummy({0, 10});
     hint("These lists show model attachments. Each simulator supports its own sensors and plugins; a saved attachment may need simulator-specific support to run.");
-    hint("Unreal: press F4 to manage IMU, GPS/Real GPS, altimeter, barometer, magnetometer, airspeed, DVL, force-torque, RGB/depth/RGBD, segmentation, bounding-box, thermal, wide-angle and logical cameras, image-based optical flow, CPU/GPU LiDAR, logical audio, environmental field probes with CSV/JSON datasets, contact, Touch duration events and optical tactile sensors. F4 can select managed IMU, GNSS, magnetometer, barometer, airspeed, a LiDAR range cell and downward optical flow for PX4; routing is opt-in and keeps the 4 ms flight exchange. Optical flow requires PX4 SENS_FLOW_ROT=0. Other readings stay in the simulation. Camera triggers support manual, scheduled and synchronized capture. F4 imports supported standalone SDF sensor and system-plugin definitions, including audio batches, and reports missing model bindings or unsupported fields. F4 can record typed measurements, image bytes and point clouds; close the panel to keep recording, or Stop recording to finish the file. Image capture and GPU LiDAR require GPU rendering.");
+    if (!a.s.ardupilot) hint("Unreal: press F4 to manage IMU, GPS/Real GPS, altimeter, barometer, magnetometer, airspeed, DVL, force-torque, RGB/depth/RGBD, segmentation, bounding-box, thermal, wide-angle and logical cameras, image-based optical flow, CPU/GPU LiDAR, logical audio, environmental field probes with CSV/JSON datasets, contact, Touch duration events and optical tactile sensors. F4 can select managed IMU, GNSS, magnetometer, barometer, airspeed, a LiDAR range cell and downward optical flow for PX4; routing is opt-in and keeps the 4 ms flight exchange. Optical flow requires PX4 SENS_FLOW_ROT=0. Other readings stay in the simulation. Camera triggers support manual, scheduled and synchronized capture. F4 imports supported standalone SDF sensor and system-plugin definitions, including audio batches, and reports missing model bindings or unsupported fields. F4 can record typed measurements, image bytes and point clouds; close the panel to keep recording, or Stop recording to finish the file. Image capture and GPU LiDAR require GPU rendering.");
 }
 void reviewPage(App& a) {
     auto& s = a.s;
@@ -648,19 +723,29 @@ void reviewPage(App& a) {
     line("Space estimate", std::to_string(s.diskBudgetGiB()) + " GiB for a fresh installation; custom assets need extra space");
     section("SELECTION");
     line("Execution mode", "SITL");
-    line("Autopilot", std::string("PX4 ") + s.px4().version);
-    if (s.jetty && s.px4().jetty == 1) line("Jetty compatibility", "PX4 source will be modified to support this simulator.");
-    std::string chosen;
-    auto add = [&](bool yes, const char* text) { if (yes) { if (!chosen.empty()) chosen += ", "; chosen += text; } };
-    add(s.jetty,"Jetty"); add(s.harmonic,"Harmonic"); add(s.sih,"Lightweight simulation"); add(s.flightgear,"FlightGear");
-    add(s.unreal,"UE 5.6.1"); add(s.isaacPhysx,"Isaac Sim (PhysX)");
-    line("Simulators", chosen);
-    if (s.gazebo()) line("Gazebo backend", s.backend == 0 ? "Jetty" : "Harmonic");
-    line("Shared world", sharedWorlds[s.shared.world]);
-    line("Shared model", sharedModels[s.shared.model]);
-    if (s.shared.model == 2) {
-        line("Model source", s.shared.modelPath.data());
-        line("Physics adapter", modelAdapters[s.shared.baseModel]);
+    if (s.ardupilot) {
+        line("Autopilot", "ArduPilot 4.6.3");
+        std::string selected = "Native SITL";
+        if (s.apHarmonic) selected += ", Gazebo Harmonic";
+        if (s.apJetty) selected += ", Gazebo Jetty";
+        line("Simulators", selected);
+        line("World", "SITL airfield");
+        line("Default vehicle", apModels[s.apModel]);
+    } else {
+        line("Autopilot", std::string("PX4 ") + s.px4().version);
+        if (s.jetty && s.px4().jetty == 1) line("Jetty compatibility", "PX4 source will be modified to support this simulator.");
+        std::string chosen;
+        auto add = [&](bool yes, const char* text) { if (yes) { if (!chosen.empty()) chosen += ", "; chosen += text; } };
+        add(s.jetty,"Jetty"); add(s.harmonic,"Harmonic"); add(s.sih,"Lightweight simulation"); add(s.flightgear,"FlightGear");
+        add(s.unreal,"UE 5.6.1"); add(s.isaacPhysx,"Isaac Sim (PhysX)");
+        line("Simulators", chosen);
+        if (s.gazebo()) line("Gazebo backend", s.backend == 0 ? "Jetty" : "Harmonic");
+        line("Shared world", sharedWorlds[s.shared.world]);
+        line("Shared model", sharedModels[s.shared.model]);
+        if (s.shared.model == 2) {
+            line("Model source", s.shared.modelPath.data());
+            line("Physics adapter", modelAdapters[s.shared.baseModel]);
+        }
     }
     line("Tools", (s.qgc ? std::string("QGroundControl ") + qgcVersions[s.qgcVersion] : std::string("None")) + (s.router ? " / MAVLink Router" : ""));
     if (s.router) {
@@ -802,7 +887,7 @@ void draw(App& a) {
         ui::EndDisabled();
     }
     ui::SetCursorPosY(std::max(ui::GetCursorPosY() + 24, height - 265));
-    ui::Separator(); hint("One shared autopilot.\nYour choice of simulation."); ui::Dummy({0, 10});
+    ui::Separator(); hint("Choose your autopilot\nand simulator."); ui::Dummy({0, 10});
     ui::BeginDisabled(a.worker.running() || a.picker.running() || a.modelsBusy()); if (ui::Button("Manage installation", {195, 38})) a.manage(); ui::EndDisabled();
     ui::Dummy({0, 12}); hint("raylib 5.5\nImGui 1.92.5 docking\nrlImGui Raylib_5_5");
     ui::EndChild(); ui::SameLine();
@@ -818,10 +903,16 @@ void draw(App& a) {
     case 1:
         heading("Which autopilot will you use?", "Select the autopilot for your SITL workspace.");
         section("AUTOPILOT");
-        if (ui::Selectable("PX4", a.s.autopilot, 0, {0, 62})) a.s.autopilot = true;
+        if (ui::Selectable("PX4", a.s.autopilot && !a.s.ardupilot, 0, {0, 62})) {
+            a.s.autopilot = true; a.s.ardupilot = false; a.previewOk = false;
+        }
         hint("The same pinned PX4 source is shared by all selected simulators.");
-        ui::Dummy({0, 20}); ui::BeginDisabled(); ui::Selectable("ArduPilot     /     Coming later", false, 0, {0, 62}); ui::EndDisabled();
-        if (a.s.sitl && a.s.autopilot) {
+        ui::Dummy({0, 20});
+        if (ui::Selectable("ArduPilot 4.6.3", a.s.ardupilot, 0, {0, 62})) {
+            a.s.autopilot = true; a.s.ardupilot = true; a.previewOk = false;
+        }
+        hint("Run Plane, Rover and Copter in native SITL or with Gazebo Harmonic and Jetty. Existing PX4 installations are retained.");
+        if (a.s.sitl && a.s.autopilot && !a.s.ardupilot) {
             section("SITL SOFTWARE VERSION");
             ui::SetNextItemWidth(340);
             if (ui::BeginCombo("PX4 version", a.s.px4().version)) {
@@ -857,8 +948,8 @@ void draw(App& a) {
     ui::SameLine(std::max(170.f, available - 205));
     if (a.step < 6) {
         bool enabled = !busy && (a.step != 0 || a.s.sitl) && (a.step != 1 || a.s.autopilot);
-        if (a.step == 2) enabled = enabled && a.s.any() && (!a.s.isaac() || a.s.license) && (!a.s.unreal || a.s.archive[0]);
-        if (a.step == 4) enabled = enabled && (a.s.shared.model != 2 || a.s.shared.modelPath[0]);
+        if (a.step == 2 && !a.s.ardupilot) enabled = enabled && a.s.any() && (!a.s.isaac() || a.s.license) && (!a.s.unreal || a.s.archive[0]);
+        if (a.step == 4 && !a.s.ardupilot) enabled = enabled && (a.s.shared.model != 2 || a.s.shared.modelPath[0]);
         ui::BeginDisabled(!enabled); if (primary(a.step == 5 ? "Review selection →" : "Continue →", {205, 42})) a.navigate(a.step + 1); ui::EndDisabled();
     } else if (a.step == 6) {
         ui::BeginDisabled(busy || !a.previewOk || a.reviewed != a.s.json());

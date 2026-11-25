@@ -10,7 +10,7 @@ import xovium_installer as cli
 from xovium.core import Context, Error
 from xovium.paths import location, validate_path
 from xovium import profiles, simulation_profiles, router_config
-from xovium.catalog import QGC_VERSION, QGC_RELEASES
+from xovium.catalog import ARDUPILOT_VERSION, QGC_VERSION, QGC_RELEASES
 from xovium import px4_compatibility as compatibility
 
 FIELDS = {'schema', 'autopilot', 'mode', 'prefix', 'jetty', 'harmonic', 'backend', 'sih',
@@ -21,7 +21,26 @@ BOOLS = {'jetty', 'harmonic', 'sih', 'flightgear', 'unreal', 'isaac_sih', 'isaac
          'qgc', 'router', 'airspeed', 'lidar', 'camera', 'license'}
 
 
+def validate_ardupilot(data, root):
+    fields = {'schema', 'autopilot', 'mode', 'ardupilot_version', 'ardupilot_model', 'prefix', 'jobs',
+              'jetty', 'harmonic', 'qgc', 'qgc_version', 'router', 'router_ports'}
+    if set(data) != fields or data['schema'] != 1 or data['mode'] != 'SITL':
+        raise Error('Invalid ArduPilot SITL profile. Reopen the wizard.')
+    if data['ardupilot_version'] != ARDUPILOT_VERSION or data['ardupilot_model'] not in ('cessna', 'rover', 'iris'):
+        raise Error('Choose a supported ArduPilot release and vehicle.')
+    if any(type(data[k]) is not bool for k in ('jetty', 'harmonic', 'qgc', 'router')):
+        raise Error('Checkbox values must be booleans.')
+    if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
+        raise Error('Build jobs must be 1..128.')
+    if data['qgc_version'] not in QGC_RELEASES:
+        raise Error('Select a supported QGC version.')
+    return dict(data, prefix=str(validate_path(root, data['prefix'])),
+                router_ports=router_config.validate(data['router_ports']))
+
+
 def validate(data, root):
+    if isinstance(data, dict) and data.get('autopilot') == 'ArduPilot':
+        return validate_ardupilot(data, root)
     expected = FIELDS | ({'simulations'} if isinstance(data, dict) and data.get('schema') in (2, 3, 4) else set())
     if isinstance(data, dict) and data.get('schema') in (3, 4, 5): expected |= {'qgc_version', 'router_ports'}
     if isinstance(data, dict) and data.get('schema') in (4, 5): expected.add('px4_version')
@@ -29,7 +48,7 @@ def validate(data, root):
     if not isinstance(data, dict) or set(data) != expected:
         raise Error('Invalid wizard request fields; reopen the wizard and review the selection.')
     if data['schema'] not in (1, 2, 3, 4, 5) or data['autopilot'] != 'PX4' or data['mode'] != 'SITL':
-        raise Error('This version supports PX4 SITL only.')
+        raise Error('Choose a supported PX4 or ArduPilot SITL profile.')
     if any(type(data[k]) is not bool for k in BOOLS):
         raise Error('Checkbox values must be booleans.')
     if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
@@ -68,6 +87,13 @@ def validate(data, root):
 
 
 def arguments(data):
+    if data['autopilot'] == 'ArduPilot':
+        args = ['install', '--prefix', data['prefix'], '--ardupilot', data['ardupilot_version'],
+                '--ardupilot-model', data['ardupilot_model'], '--jobs', str(data['jobs'])]
+        for checkbox, flag in [('jetty', 'gazebo-jetty'), ('harmonic', 'gazebo-harmonic'), ('router', 'mavlink-router')]:
+            if data[checkbox]: args.append('--' + flag)
+        if data['qgc']: args += ['--qgc', data['qgc_version']]
+        return args
     args = ['install', '--prefix', data['prefix'], '--px4', data.get('px4_version', compatibility.DEFAULT), '--jobs', str(data['jobs'])]
     for checkbox, flag in [('jetty', 'gazebo-jetty'), ('harmonic', 'gazebo-harmonic'),
                            ('sih', 'sih-core'), ('isaac_sih', 'sih'), ('isaac_physx', 'isaac'),
@@ -90,7 +116,14 @@ def execute(data, *, dry):
     ctx = Context(cli.ROOT, options)
     def operation():
         plan = cli.configure(ctx, cli.selection(options))
-        ctx.config['wizard'] = profiles.merge_selection(ctx.config.get('wizard', {}), data)
+        if data['autopilot'] == 'ArduPilot':
+            # Shared tools can change without rewriting the retained PX4 model or world.
+            if data['router']:
+                ctx.config['wizard'].update(router=True, router_ports=data['router_ports'])
+            if data['qgc']:
+                ctx.config['wizard'].update(qgc=True, qgc_version=data['qgc_version'])
+        else:
+            ctx.config['wizard'] = profiles.merge_selection(ctx.config.get('wizard', {}), data)
         # Global choices apply to all retained components, including CLI installs.
         plan = simulation_profiles.configure_shared(ctx.config)
         print('Wizard profile: ' + json.dumps(data, sort_keys=True), flush=True)
@@ -111,6 +144,7 @@ def main():
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--defaults', action='store_true')
     modes.add_argument('--model-info', action='store_true')
+    modes.add_argument('--edit-world', action='store_true')
     modes.add_argument('--edit-model', choices=('cessna', 'rover'))
     parser.add_argument('--prefix', help='Installation path for model information/editing')
     modes.add_argument('--preview', metavar='REQUEST')
@@ -118,6 +152,10 @@ def main():
     modes.add_argument('--uninstall', action='store_true')
     modes.add_argument('--uninstall-preview', action='store_true')
     options = parser.parse_args()
+    if options.edit_world:
+        from installers.ardupilot import edit_world
+        edit_world(cli.ROOT, options.prefix)
+        return 0
     if options.prefix and not (options.model_info or options.edit_model):
         parser.error('--prefix is used with --model-info or --edit-model')
     if options.model_info or options.edit_model:
@@ -146,6 +184,10 @@ def main():
         shared = state.get('config', {}).get('wizard', {}).get('shared_selection', {})
         for key, default in [('world', 'baylands'), ('model', 'rc_cessna'), ('model_path', ''), ('model_base', 'rc_cessna')]:
             print(shared.get(key, default))
+        config = state.get('config', {})
+        print(config.get('ardupilot_model', 'rc_cessna'))
+        for distro in ('harmonic', 'jetty'):
+            print(int('ardupilot-gazebo-' + distro in config.get('requested', [])))
     elif options.uninstall or options.uninstall_preview:
         return cli.main(['uninstall'] + (['--dry-run'] if options.uninstall_preview else []))
     else:
