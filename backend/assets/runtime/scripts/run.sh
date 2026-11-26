@@ -7,6 +7,8 @@ Usage: scripts/run.sh SIMULATOR_OR_NUMBER [--no-qgc | --qgc] [--headless] [--dry
                       [--model MODEL] [--list-models] [--router | --no-router]
                       [--output auto|tabs|console|files] [--list] [--models] [-- SIMULATOR_ARGUMENTS...]
 Simulators: 1 gazebo-jetty, 2 gazebo-harmonic, 3 flightgear, 4 isaac, 5 sih, 6 unreal-engine
+            7 ardupilot, 8 ardupilot-gazebo-harmonic, 9 ardupilot-gazebo-jetty
+ArduPilot models: cessna, rover, iris
 Examples: ./run.sh gazebo-jetty --qgc
           ./qgc/run.sh                 (QGC on its own)
 Names and numbers work both as command arguments and in the interactive menu.
@@ -14,11 +16,11 @@ After choosing a simulator, choose a model for this session (Enter uses the save
 --model cessna|rover|MODEL_KEY skips the model prompt; --list-models lists available choices.
 Without a terminal, the saved model is used unless --model is supplied.
 --list shows which simulators are installed without starting anything.
-Starts the simulator and PX4 together, plus QGC when installed.
-Ctrl-C or a simulator/PX4 exit stops this session. Closing QGC leaves it running.
+Starts the simulator and autopilot together, plus QGC when installed.
+Ctrl-C or a simulator/autopilot exit stops this session. Closing QGC leaves it running.
 Live output opens in terminal tabs on a desktop, or here when headless/using SSH.
 --output console shows all components here; --output files only saves logs.
-Closing the QGC output tab stops QGC only. Closing a PX4/simulator tab stops
+Closing the QGC output tab stops QGC only. Closing an autopilot/simulator tab stops
 this session. Ctrl-C here or closing the whole output window stops it too.
 Logs: INSTALL_PATH/runtime/sessions/SIMULATOR-INSTANCE/TIMESTAMP/
 INSTALL_PATH is the parent of this scripts folder.
@@ -30,14 +32,14 @@ The installed QGC launcher selects its saved router/direct link automatically.
 scripts/local.env can supply PX4_INSTANCE, SIM_LAT/LON/ALT and other launch settings.
 EOF
 }
-choices=(gazebo-jetty gazebo-harmonic flightgear isaac sih unreal-engine)
+choices=(gazebo-jetty gazebo-harmonic flightgear isaac sih unreal-engine ardupilot ardupilot-gazebo-harmonic ardupilot-gazebo-jetty)
 show_menu() {
     local i name command status built
     built=$(python3 -B -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("components",{}).get("px4",{}).get("backend",""))' "$XOVIUM_PREFIX/state.json")
     for i in "${!choices[@]}"; do
         name=${choices[$i]}
         case "$name" in
-            gazebo-*) command=$name ;;
+            ardupilot*|gazebo-*) command=$name ;;
             flightgear|isaac) command=$name ;;
             sih) command=sih-px4 ;;
             unreal-engine) command=unreal ;;
@@ -58,10 +60,10 @@ simulator='' qgc=auto headless=0 dry=0 router='' output='' model='' list_models=
 extra=()
 while (( $# )); do
     case "$1" in
-        [1-6])
+        [1-9])
             [[ -z $simulator ]] || xovium_fail 'Choose one simulator per session.'
             simulator=${choices[$(( $1 - 1 ))]}; shift ;;
-        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine)
+        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|ardupilot|ardupilot-gazebo-harmonic|ardupilot-gazebo-jetty)
             [[ -z $simulator ]] || xovium_fail 'Choose one simulator per session.'
             simulator=$1; shift ;;
         --no-qgc) qgc=no; shift ;;
@@ -93,9 +95,9 @@ if [[ -z $simulator ]]; then
     show_menu
     read -r -p 'Number or simulator name (Enter cancels): ' choice || exit 0
     [[ -n $choice ]] || exit 0
-    if [[ $choice =~ ^[1-6]$ ]]; then simulator=${choices[$((choice - 1))]}; else simulator=$choice; fi
+    if [[ $choice =~ ^[1-9]$ ]]; then simulator=${choices[$((choice - 1))]}; else simulator=$choice; fi
     case "$simulator" in
-        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine) ;;
+        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|ardupilot|ardupilot-gazebo-harmonic|ardupilot-gazebo-jetty) ;;
         *) xovium_fail "Unknown simulator: $simulator" ;;
     esac
 fi
@@ -109,6 +111,14 @@ case "${PX4_MAVLINK_ROUTER:-0}" in
 esac
 (( ! headless )) || [[ $qgc != auto ]] || qgc=no
 case "$simulator" in
+    ardupilot*)
+        main=ardupilot
+        xovium_require "$simulator"
+        [[ $PX4_INSTANCE == 0 ]] || xovium_fail 'ArduPilot supports one local SITL instance (PX4_INSTANCE=0).'
+        (( ! ${#extra[@]} )) || xovium_fail 'ArduPilot takes no additional simulator arguments.'
+        (( ! headless )) || export HEADLESS=1
+        export GZ_PARTITION="xovium-ardupilot-$UID-$$"
+        ;;
     gazebo-*)
         xovium_check_gazebo "${simulator#gazebo-}"
         main=px4-gazebo
@@ -207,7 +217,12 @@ if (( ! dry )); then
     trap cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
-    xovium_prepare_models "$simulator"
+    if [[ $main == ardupilot ]]; then
+        XOVIUM_AP_SYSID=$(python3 -B "$XOVIUM_ROOT/scripts/lib/ardupilot.py" prepare "$simulator")
+        export XOVIUM_AP_SYSID
+    else
+        xovium_prepare_models "$simulator"
+    fi
     case "$simulator" in
         isaac|sih) [[ $main == sih-px4 ]] || printf 'Isaac first startup can take several minutes while the GPU compiles shaders. Logs: %s\n' "$log_dir" ;;
     esac
@@ -217,9 +232,13 @@ if (( ! dry )); then
     fi
 fi
 if [[ ${PX4_MAVLINK_ROUTER:-0} == 1 ]]; then
-    printf 'Router mode: PX4 sends to UDP %s; QGC uses its saved automatic router link.\n' "${XOVIUM_ROUTER_PX4_PORT:-14550}"
+    printf 'Router mode: autopilot sends to UDP %s; QGC uses its saved automatic router link.\n' "${XOVIUM_ROUTER_PX4_PORT:-14550}"
+fi
+if (( dry )) && [[ $main == ardupilot ]]; then
+    python3 -B "$XOVIUM_ROOT/scripts/lib/ardupilot.py" check "$simulator" >/dev/null
 fi
 [[ $qgc != yes ]] || start qgc
+if [[ $simulator == ardupilot-gazebo-* ]]; then start "$simulator"; fi
 case "$simulator" in isaac) start isaac-px4 -d ;; sih) [[ $main == sih-px4 ]] || start sih-px4 -d ;; esac
 start "$main" "${extra[@]}"
 if (( ! dry )) && [[ $output != files ]]; then
