@@ -74,7 +74,7 @@ struct Selection {
     bool ardupilot = false, apHarmonic = false, apJetty = false;
     int apModel = 0;
     bool jetty = true, harmonic = false, sih = false, flightgear = false, unreal = false;
-    bool isaacPhysx = false, qgc = true, router = false;
+    bool isaacPhysx = false, qgc = true, router = false, ros = false;
     bool license = false;
     int qgcVersion = 0, px4Version = 0;
     RouterPorts routerPorts = defaultRouterPorts;
@@ -97,7 +97,7 @@ struct Selection {
     int diskBudgetGiB() const {
         if (ardupilot)
             return 10 + (apJetty ? simulatorRequirements[0].diskGiB : 0)
-                   + (apHarmonic ? simulatorRequirements[1].diskGiB : 0) + (qgc ? 2 : 0) + (router ? 1 : 0);
+                   + (apHarmonic ? simulatorRequirements[1].diskGiB : 0) + (qgc ? 2 : 0) + (router ? 1 : 0) + (ros ? 2 : 0);
         int result = 10;
         for (int i = 0; i < 6; ++i) if (selected(i)) {
             result += simulatorRequirements[i].diskGiB;
@@ -105,6 +105,7 @@ struct Selection {
         if (any() && shared.world == 1) result += 10;
         if (qgc) result += 2;
         if (router) result += 1;
+        if (ros) result += 2;
         return result;
     }
     std::string json() const {
@@ -124,7 +125,7 @@ struct Selection {
         str("prefix", prefix.data());
         if (ardupilot) {
             flag("jetty", apJetty); flag("harmonic", apHarmonic);
-            flag("qgc", qgc); flag("router", router);
+            flag("qgc", qgc); flag("router", router); flag("ros", ros);
             out << "\"jobs\":" << jobs << "\n}\n";
             return out.str();
         }
@@ -137,7 +138,7 @@ struct Selection {
         out << "\"model_base\":" << jsonString(sharedModelIds[shared.adapter()]) << "},\n";
         flag("jetty", jetty); flag("harmonic", harmonic); flag("sih", sih); flag("flightgear", flightgear);
         flag("unreal", unreal); flag("isaac_sih", false); flag("isaac_physx", isaacPhysx);
-        flag("qgc", qgc); flag("router", router); flag("airspeed", false); flag("lidar", false);
+        flag("qgc", qgc); flag("router", router); flag("ros", ros); flag("airspeed", false); flag("lidar", false);
         flag("camera", false); flag("license", license);
         out << "\"seed\":" << seed << ",\"jobs\":" << jobs << "\n}\n";
         return out.str();
@@ -498,7 +499,15 @@ void sharedTools(App& a) {
         if (ui::Combo("QGC version", &s.qgcVersion, qgcVersionLabels, IM_ARRAYSIZE(qgcVersionLabels))) a.toolsEdited = true;
         hint("Official Linux AppImages with verified checksums. 5.0.8 is the kit-tested default.");
     }
+    if (ui::Checkbox("ROS 2 Jazzy (MAVROS)", &s.ros)) {
+        if (s.ros) s.router = true;
+        a.toolsEdited = true;
+        a.previewOk = false;
+    }
+    hint("Share SITL telemetry with ROS 2 and MAVLink clients. Sessions start a local router and MAVROS together. Use --no-ros to skip the bridge.");
+    ui::BeginDisabled(s.ros);
     if (ui::Checkbox("MAVLink Router", &s.router)) a.toolsEdited = true;
+    ui::EndDisabled();
     ui::SameLine(); ui::BeginDisabled(!s.router);
     if (ui::Button("Advanced...")) { a.routerDraft = s.routerPorts; ui::OpenPopup("MAVLink Router - Advanced"); }
     ui::EndDisabled();
@@ -748,6 +757,7 @@ void reviewPage(App& a) {
         }
     }
     line("Tools", (s.qgc ? std::string("QGroundControl ") + qgcVersions[s.qgcVersion] : std::string("None")) + (s.router ? " / MAVLink Router" : ""));
+    if (s.ros) line("ROS 2", "Jazzy with MAVROS and a dedicated local UDP endpoint");
     if (s.router) {
         line("Router input / QGC", std::to_string(s.routerPorts[0]) + " / " + std::to_string(s.routerPorts[1]) + " UDP");
         line("App telemetry / commands", std::to_string(s.routerPorts[2]) + " / " + std::to_string(s.routerPorts[3]) + " UDP (primary app)");

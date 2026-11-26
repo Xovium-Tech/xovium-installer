@@ -216,6 +216,9 @@ def start(args):
         config = {}
     panel_list = panels(args.simulator, args.main, args.qgc == 'yes', args.headless == '1', config)
     directory = Path(args.directory)
+    ros_logs = [name for name in ('ros-router.log', 'ros.log') if (directory / name).exists()]
+    if ros_logs:
+        panel_list.append(('ROS 2 / MAVLink Router', ros_logs))
     session = {'pid': args.pid, 'identity': identity(args.pid),
                'qgc': {'pid': args.qgc_pid, 'identity': identity(args.qgc_pid)}}
     (directory / 'session.json').write_text(json.dumps(session))

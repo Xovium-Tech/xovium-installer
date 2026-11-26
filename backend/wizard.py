@@ -22,18 +22,21 @@ BOOLS = {'jetty', 'harmonic', 'sih', 'flightgear', 'unreal', 'isaac_sih', 'isaac
 
 
 def validate_ardupilot(data, root):
-    fields = {'schema', 'autopilot', 'mode', 'ardupilot_version', 'ardupilot_model', 'prefix', 'jobs',
+    data = dict(data)
+    data.setdefault('ros', False)
+    fields = {'ros', 'schema', 'autopilot', 'mode', 'ardupilot_version', 'ardupilot_model', 'prefix', 'jobs',
               'jetty', 'harmonic', 'qgc', 'qgc_version', 'router', 'router_ports'}
     if set(data) != fields or data['schema'] != 1 or data['mode'] != 'SITL':
         raise Error('Invalid ArduPilot SITL profile. Reopen the wizard.')
     if data['ardupilot_version'] != ARDUPILOT_VERSION or data['ardupilot_model'] not in ('cessna', 'rover', 'iris'):
         raise Error('Choose a supported ArduPilot release and vehicle.')
-    if any(type(data[k]) is not bool for k in ('jetty', 'harmonic', 'qgc', 'router')):
+    if any(type(data[k]) is not bool for k in ('jetty', 'harmonic', 'qgc', 'router', 'ros')):
         raise Error('Checkbox values must be booleans.')
     if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
         raise Error('Build jobs must be 1..128.')
     if data['qgc_version'] not in QGC_RELEASES:
         raise Error('Select a supported QGC version.')
+    if data['ros']: data['router'] = True
     return dict(data, prefix=str(validate_path(root, data['prefix'])),
                 router_ports=router_config.validate(data['router_ports']))
 
@@ -45,11 +48,13 @@ def validate(data, root):
     if isinstance(data, dict) and data.get('schema') in (3, 4, 5): expected |= {'qgc_version', 'router_ports'}
     if isinstance(data, dict) and data.get('schema') in (4, 5): expected.add('px4_version')
     if isinstance(data, dict) and data.get('schema') == 5: expected.add('shared_selection')
+    if isinstance(data, dict) and data.get('schema') in (5, 6) and 'ros' in data:
+        expected.add('ros')
     if not isinstance(data, dict) or set(data) != expected:
         raise Error('Invalid wizard request fields; reopen the wizard and review the selection.')
     if data['schema'] not in (1, 2, 3, 4, 5) or data['autopilot'] != 'PX4' or data['mode'] != 'SITL':
         raise Error('Choose a supported PX4 or ArduPilot SITL profile.')
-    if any(type(data[k]) is not bool for k in BOOLS):
+    if any(type(data[k]) is not bool for k in BOOLS) or type(data.get('ros', False)) is not bool:
         raise Error('Checkbox values must be booleans.')
     if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
         raise Error('Build jobs must be 1..128.')
@@ -70,6 +75,7 @@ def validate(data, root):
         if not isinstance(data[key], str) or any(c in data[key] for c in '\r\n\0'):
             raise Error(f'Invalid {key}.')
     data = dict(data)
+    if data.get('ros'): data['router'] = True
     if data.get('qgc_version', QGC_VERSION) not in QGC_RELEASES:
         raise Error('Select a supported QGC version from the list.')
     if 'router_ports' in data: data['router_ports'] = router_config.validate(data['router_ports'])
@@ -92,6 +98,7 @@ def arguments(data):
                 '--ardupilot-model', data['ardupilot_model'], '--jobs', str(data['jobs'])]
         for checkbox, flag in [('jetty', 'gazebo-jetty'), ('harmonic', 'gazebo-harmonic'), ('router', 'mavlink-router')]:
             if data[checkbox]: args.append('--' + flag)
+        if data.get('ros'): args.append('--ros')
         if data['qgc']: args += ['--qgc', data['qgc_version']]
         return args
     args = ['install', '--prefix', data['prefix'], '--px4', data.get('px4_version', compatibility.DEFAULT), '--jobs', str(data['jobs'])]
@@ -101,6 +108,7 @@ def arguments(data):
         if data[checkbox]:
             args.append('--' + flag)
             if checkbox == 'qgc': args.append(data.get('qgc_version', QGC_VERSION))
+    if data.get('ros'): args.append('--ros')
     if data['jetty'] or data['harmonic']:
         args += ['--gazebo-backend', data['backend']]
         if any(simulation_profiles.selected(data, name) and simulation_profiles.get(data, name)['dynamic_terrain'] for name in ('gazebo-jetty', 'gazebo-harmonic')):

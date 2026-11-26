@@ -7,14 +7,13 @@ import sys
 
 from xovium import model_library, model_tool
 from xovium.catalog import ARDUPILOT_VERSION
-from xovium.core import Error, digest, operation_lock
+from xovium.core import Error, operation_lock
 from xovium.paths import location
 from xovium.shared_assets import seed
 
 COMMIT = '3fc7011a7d3dc047cbb17d8bd98ee94577d144c6'
 GAZEBO_COMMIT = '08b6199d7bfd16a984ed91b5bfb494533ad2720b'
 WORLD = 'shared/worlds/sitl/world.sdf'
-VEHICLES = ('rc_cessna', 'r1_rover', 'iris')
 MODULES = ('modules/waf', 'modules/mavlink', 'modules/DroneCAN', 'modules/gtest', 'modules/gbenchmark')
 
 
