@@ -218,6 +218,14 @@ def retire_presets(ctx):
 
 
 def refresh(ctx):
+    if 'ardupilot' in ctx.config.get('requested', []):
+        if ctx.dry:
+            ctx.say('ArduPilot: editable SITL world, Cessna, rover and Iris sessions.')
+        else:
+            from installers import ardupilot
+            ardupilot.refresh(ctx)
+        if not (ctx.prefix / 'px4/source/Tools/simulation/gz').is_dir():
+            return
     if ctx.dry:
         ctx.say('Shared library: seed Cessna, rover, Baylands and dynamic terrain; regenerate installed simulator formats.')
         return
