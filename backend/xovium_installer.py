@@ -9,7 +9,7 @@ import re
 import shutil
 import sys
 
-from installers import apps, ardupilot, gazebo, px4
+from installers import apps, ardupilot, gazebo, px4, ros
 from xovium.catalog import ARDUPILOT_VERSION, PUBLIC, PX4_VERSION, QGC_VERSION, dependencies, packages_for, resolve
 from xovium.core import Context, Error, uninstall, validate_zip
 from xovium.layout import check_layout, ensure_layout, refresh
@@ -36,7 +36,8 @@ def parser():
         flags = ["-" + name, "--" + name]
         if name == "sih":
             flags += ["-SIH", "--SIH"]
-        cli.add_argument(*flags, action="store_true")
+        help_text = ("Install ROS 2 Jazzy and MAVROS alongside MAVLink Router" if name == "ros" else None)
+        cli.add_argument(*flags, action="store_true", help=help_text)
     cli.add_argument("-unreal-engine", "--unreal-engine", nargs="?", const="", metavar="UE_ZIP",
                      help="Official Linux UE 5.6 ZIP; omit path only when already installed")
     cli.add_argument("--all", action="store_true", help="All sections, both Gazebo distributions; Unreal archive required initially")
@@ -67,10 +68,12 @@ def selection(options):
     if options.ardupilot_model and not options.ardupilot:
         raise Error("--ardupilot-model requires --ardupilot.")
     if options.ardupilot:
-        unsupported = set(selected) - {"gazebo-harmonic", "gazebo-jetty", "qgc", "mavlink-router"}
+        unsupported = set(selected) - {"gazebo-harmonic", "gazebo-jetty", "qgc", "mavlink-router", "ros"}
         if unsupported or options.gazebo_backend:
             raise Error("Choose ArduPilot with native SITL or Gazebo Harmonic/Jetty. Install PX4 sections separately.")
         selected = ["ardupilot"] + ["ardupilot-" + n if n.startswith("gazebo-") else n for n in selected]
+    if "ros" in selected:
+        selected.append("mavlink-router")
     return list(dict.fromkeys(selected))
 
 
@@ -206,9 +209,9 @@ def install_plan(ctx, plan):
     plan = configure_shared(ctx.config)
     # An ArduPilot addition must not rebuild retained PX4 bridges or require their
     # installation media. The saved plan still records the entire workspace.
-    ap_only = bool(ctx.options.ardupilot)
+    ap_only = bool(getattr(ctx.options, 'ardupilot', None))
     if ap_only:
-        plan = [n for n in plan if n.startswith('ardupilot') or n in ('qgc', 'mavlink-router')]
+        plan = [n for n in plan if n.startswith('ardupilot') or n in ('qgc', 'mavlink-router', 'ros')]
     compatibility.validate(ctx.config['px4_version'], ctx.config['requested'])
     if ctx.config.get('wizard'): compatibility.validate_profile(ctx.config['wizard'])
     for distro in ('harmonic', 'jetty'):
@@ -221,6 +224,9 @@ def install_plan(ctx, plan):
         ctx.say(f"  {'reuse' if ready(ctx, name, signatures[name]) else 'install/repair'}: {name}")
     packages = packages_for(plan, ctx.config["backend"])
     ctx.say("APT checks once, installs only missing packages: " + " ".join(packages))
+    if "ros" in plan:
+        ctx.say("ROS 2 Jazzy: use the existing ROS apt repository or install ros2-apt-source 1.3.0. "
+                "Install MAVROS and a workspace-local EGM96 grid.")
     if ctx.dry:
         from xovium.build_paths import prepare as prepare_build_path
         prepare_build_path(ctx, plan)
@@ -242,13 +248,16 @@ def install_plan(ctx, plan):
     if any(n.startswith(("gazebo-", "ardupilot-gazebo-")) for n in plan):
         ctx.ensure_packages(["ca-certificates", "curl"])
         ctx.gazebo_repository()
+    if "ros" in plan:
+        ctx.ensure_packages(["ca-certificates", "curl"])
+        ros.repository(ctx)
     ctx.ensure_packages(packages)
     handlers = {"ardupilot": ardupilot.install,
                 "ardupilot-gazebo-harmonic": lambda c: ardupilot.gazebo(c, "harmonic"),
                 "ardupilot-gazebo-jetty": lambda c: ardupilot.gazebo(c, "jetty"),
                 "px4": px4.install, "qgc": apps.qgc, "flightgear": px4.flightgear,
                 "isaac-runtime": apps.isaac_runtime, "isaac": apps.isaac, "sih": apps.sih, "sih-core": apps.sih_core,
-                "unreal-engine": apps.unreal, "mavlink-router": apps.router,
+                "unreal-engine": apps.unreal, "mavlink-router": apps.router, "ros": ros.install,
                 "gazebo-plugins": gazebo.plugins,
                 "gazebo-harmonic": lambda c: gazebo.install(c, "harmonic"),
                 "gazebo-jetty": lambda c: gazebo.install(c, "jetty")}

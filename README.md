@@ -100,6 +100,53 @@ For Gazebo, camera terrain is rendered in the server's Sensors scene. A missing 
 
 The wizard offers **Baylands** or **dynamic_terrain**, and **Cessna**, **rover**, or **your own model**. Each choice supplies the default for every installed simulator, including simulators retained from an earlier installation. PX4's simulator-specific bundled assets remain available in its source tree. Telemetry ports can be changed under MAVLink Router → Advanced.
 
+### ROS 2 and MAVLink
+
+Select **ROS 2 Jazzy (MAVROS)** under **Simulators → Shared tools**. The installer
+also selects MAVLink Router. You can add the bridge to an existing SITL workspace
+with `./install.sh --cli --ros`. On Ubuntu 24.04 this installs
+[ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
+and [MAVROS](https://github.com/mavlink/mavros/tree/ros2/mavros) from apt.
+If needed, the installer registers the official ROS 2 repository using a
+checksum-verified `ros2-apt-source` package. The verified GeographicLib EGM96
+grid stays under `tools/ros/geoids` in your installation.
+
+```bash
+./install.sh --cli --sih-core --ros
+XOVIUM_PREFIX=$(./install.sh --cli --print-prefix)
+"$XOVIUM_PREFIX/scripts/run.sh" sih --model cessna --headless --ros
+```
+
+Open another terminal to read telemetry. Use the same `ROS_DOMAIN_ID` in
+both terminals if you set one.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 topic echo /mavros/state --once
+ros2 topic echo /mavros/imu/data --qos-reliability best_effort --once
+```
+
+Sessions with ROS installed start MAVROS and a local MAVLink router by default.
+The router uses the UDP ports from **Advanced** for QGroundControl and other
+MAVLink applications. MAVROS gets its own loopback endpoint, normally UDP
+14750. The installer picks the next free assignment if you already use that
+port. The automatic router binds only to localhost and disables its TCP server.
+MAVROS uses the autopilot-specific configuration and the selected vehicle's
+system ID. The session manages both processes and saves `ros.log` and
+`ros-router.log` beside the simulator logs.
+
+- Use `--no-ros` to keep MAVLink and skip MAVROS for one session.
+- Use `--no-router` to go directly to QGroundControl and skip MAVROS.
+- Use `--router` to reuse a manually started router. Restart it after installation
+  so it picks up the new MAVROS endpoint in `tools/mavlink-router/main.conf`.
+
+From a Git checkout with ROS sourced, run
+`python3 tests/ros_sitl_smoke.py "$XOVIUM_PREFIX" --simulator sih`
+to check disarmed state, IMU, GPS, and simultaneous MAVLink heartbeats at the
+QGC and primary app ports. Close other listeners on those ports first.
+Use `--system-id N` for vehicles with a custom MAVLink system ID.
+
 ### Manage or remove an installation
 
 ```bash

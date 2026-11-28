@@ -4,7 +4,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/lib/common.sh"
 usage() {
     cat <<'EOF'
 Usage: scripts/run.sh SIMULATOR_OR_NUMBER [--no-qgc | --qgc] [--headless] [--dry-run]
-                      [--model MODEL] [--list-models] [--router | --no-router]
+                      [--model MODEL] [--list-models] [--router | --no-router] [--ros | --no-ros]
                       [--output auto|tabs|console|files] [--list] [--models] [-- SIMULATOR_ARGUMENTS...]
 Simulators: 1 gazebo-jetty, 2 gazebo-harmonic, 3 flightgear, 4 isaac, 5 sih, 6 unreal-engine
             7 ardupilot, 8 ardupilot-gazebo-harmonic, 9 ardupilot-gazebo-jetty
@@ -26,7 +26,10 @@ Logs: INSTALL_PATH/runtime/sessions/SIMULATOR-INSTANCE/TIMESTAMP/
 INSTALL_PATH is the parent of this scripts folder.
 --headless disables QGC unless --qgc is explicitly selected.
 --models prints this simulator's model/world folders without starting anything.
---router uses an existing MAVLink router for any simulator, including Unreal.
+--ros starts ROS 2 Jazzy / MAVROS alongside MAVLink (default when installed).
+--no-ros skips the bridge and keeps MAVLink. --no-router alone disables both.
+ROS installations automatically run a local MAVLink router for the session.
+--router uses an existing MAVLink router instead, which must include the MAVROS endpoint for --ros.
 --no-router overrides a router setting from scripts/local.env.
 The installed QGC launcher selects its saved router/direct link automatically.
 scripts/local.env can supply PX4_INSTANCE, SIM_LAT/LON/ALT and other launch settings.
@@ -56,7 +59,7 @@ show_menu() {
         printf '  %s) %-17s [%s]\n' "$((i + 1))" "$name" "$status"
     done
 }
-simulator='' qgc=auto headless=0 dry=0 router='' output='' model='' list_models=0
+simulator='' qgc=auto headless=0 dry=0 router='' ros='' output='' model='' list_models=0
 extra=()
 while (( $# )); do
     case "$1" in
@@ -77,6 +80,8 @@ while (( $# )); do
         --output)
             (( $# >= 2 )) || xovium_fail '--output needs auto, tabs, console or files.'
             output=$2; shift 2 ;;
+        --ros) ros=1; shift ;;
+        --no-ros) ros=0; shift ;;
         --router) router=1; shift ;;
         --no-router) router=0; shift ;;
         --list) show_menu; exit 0 ;;
@@ -154,6 +159,23 @@ model=$(python3 -B "$XOVIUM_ROOT/scripts/lib/session-model.py" "${model_options[
 [[ -n $model ]] || exit 0
 export XOVIUM_SESSION_MODEL=$model XOVIUM_SESSION_SIMULATOR=$simulator
 printf 'Model: %s (this session)\n' "$model"
+if [[ $ros == 1 ]]; then
+    [[ $router != 0 ]] || xovium_fail '--ros requires MAVLink Router. Remove --no-router.'
+    export PX4_MAVLINK_ROUTER=1
+fi
+ros=${ros:-${XOVIUM_ROS:-0}}
+[[ $ros == 1 || $ros == 0 ]] || xovium_fail 'XOVIUM_ROS must be 0 or 1.'
+[[ ${PX4_MAVLINK_ROUTER:-0} == 1 ]] || ros=0
+manage_router=0
+if [[ $ros == 1 ]]; then
+    xovium_require ros
+    [[ ${XOVIUM_ROS_PORT:-} =~ ^[1-9][0-9]{3,4}$ ]] && (( XOVIUM_ROS_PORT >= 1024 && XOVIUM_ROS_PORT <= 65535 )) ||
+        xovium_fail 'Invalid MAVROS port. Run install.sh --refresh-launchers.'
+fi
+if [[ -z $router && ${PX4_MAVLINK_ROUTER:-0} == 1 && -n ${XOVIUM_ROS_PORT:-} ]]; then
+    xovium_require ros-router
+    manage_router=1
+fi
 if [[ $qgc == yes ]]; then xovium_require qgc; fi
 if [[ $qgc == auto ]]; then
     if [[ -x "$XOVIUM_PREFIX/scripts/.commands/qgc" ]]; then qgc=yes; else qgc=no; fi
@@ -236,6 +258,11 @@ if [[ ${PX4_MAVLINK_ROUTER:-0} == 1 ]]; then
 fi
 if (( dry )) && [[ $main == ardupilot ]]; then
     python3 -B "$XOVIUM_ROOT/scripts/lib/ardupilot.py" check "$simulator" >/dev/null
+fi
+if (( manage_router )); then start ros-router; fi
+if (( ros )); then
+    printf 'ROS 2 Jazzy / MAVROS on UDP %s. Topic: /mavros/state\n' "$XOVIUM_ROS_PORT"
+    start ros
 fi
 [[ $qgc != yes ]] || start qgc
 if [[ $simulator == ardupilot-gazebo-* ]]; then start "$simulator"; fi
