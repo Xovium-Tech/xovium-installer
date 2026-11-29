@@ -40,7 +40,7 @@ def parser():
         cli.add_argument(*flags, action="store_true", help=help_text)
     cli.add_argument("-unreal-engine", "--unreal-engine", nargs="?", const="", metavar="UE_ZIP",
                      help="Official Linux UE 5.6 ZIP; omit path only when already installed")
-    cli.add_argument("--all", action="store_true", help="All sections, both Gazebo distributions; Unreal archive required initially")
+    cli.add_argument("--all", action="store_true", help="All PX4 sections and shared tools, including ROS 2. Supply the Unreal archive initially.")
     cli.add_argument("--gazebo-backend", choices=["harmonic", "jetty"], help="PX4/plugin ABI; remembered between runs")
     cli.add_argument("--jobs", type=int, default=4)
     cli.add_argument("--prefix", metavar="PATH", help="New installation directory; remembered. Default: sibling folder ../xovium")
@@ -79,6 +79,7 @@ def selection(options):
 
 def configure(ctx, selected):
     check_layout(ctx)
+    ctx.selected = set(selected)
     old = ctx.state.get("config", {}) if ctx.state.get("components") else {}
     requested = list(dict.fromkeys(old.get("requested", []) + selected))
     backend = ctx.options.gazebo_backend or old.get("backend")
@@ -200,6 +201,8 @@ def software(config, components):
         entries.append('PX4 ' + config['px4_version'] + ' (' + config['backend'] + ')')
     if 'qgc' in components:
         entries.append('QGC ' + config['qgc_version'])
+    if 'ros' in components:
+        entries.append('ROS 2 Jazzy with MAVROS and MAVLink Router')
     return ', '.join(entries)
 
 
@@ -209,9 +212,14 @@ def install_plan(ctx, plan):
     plan = configure_shared(ctx.config)
     # An ArduPilot addition must not rebuild retained PX4 bridges or require their
     # installation media. The saved plan still records the entire workspace.
-    ap_only = bool(getattr(ctx.options, 'ardupilot', None))
+    shared_tools = {'qgc', 'mavlink-router', 'ros'}
+    ap_only = 'ardupilot' in ctx.selected
+    ros_only = 'ros' in ctx.selected and ctx.selected <= shared_tools and not ctx.options.gazebo_backend
     if ap_only:
-        plan = [n for n in plan if n.startswith('ardupilot') or n in ('qgc', 'mavlink-router', 'ros')]
+        plan = [n for n in plan if n.startswith('ardupilot') or n in shared_tools]
+    elif ros_only:
+        # Adding telemetry to an existing installation needs no simulator rebuild.
+        plan = [n for n in plan if n in ctx.selected]
     compatibility.validate(ctx.config['px4_version'], ctx.config['requested'])
     if ctx.config.get('wizard'): compatibility.validate_profile(ctx.config['wizard'])
     for distro in ('harmonic', 'jetty'):
@@ -291,12 +299,12 @@ def install_plan(ctx, plan):
     from xovium.shared_assets import refresh as refresh_shared
     if ap_only:
         ardupilot.refresh(ctx)
-    else:
+    elif not ros_only:
         refresh_shared(ctx)
-    if not ap_only and ctx.config.get("wizard"):
-        from xovium.profiles import apply
-        apply(ctx, ctx.config["wizard"])
-        ctx.save()
+        if ctx.config.get("wizard"):
+            from xovium.profiles import apply
+            apply(ctx, ctx.config["wizard"])
+            ctx.save()
     ctx.say(f"Installation complete. Session scripts: {ctx.storage}/scripts\nModels, worlds, bridges and plugins: {ctx.storage}/simulation\nRerun the same command to check/repair; use ./install.sh --uninstall to remove this installation.")
 
 
