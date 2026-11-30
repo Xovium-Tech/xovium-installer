@@ -45,7 +45,7 @@ def setup(ctx):
         return
     target = ctx.managed('config/QGroundControl/QGroundControl.ini')
     chosen = port(ctx)
-    ctx.say(f"QGC communication: {'automatic MAVLink Router link' if enabled(ctx) else 'direct PX4; router link saved'} (router UDP {chosen}).")
+    ctx.say(f"QGC communication: {'automatic MAVLink Router link' if enabled(ctx) else 'direct MAVLink, router link saved'} (router UDP {chosen}).")
     if ctx.dry:
         return
     module = runpy.run_path(str(ctx.assets / 'runtime/scripts/lib/qgc-link.py'))
