@@ -229,7 +229,7 @@ def info(root, prefix=None):
             sensors, plugins = attachments(document)
             if source == 'installed': status = 'Installed shared model. Save edits here; they apply at the next simulator launch.'
             elif source == 'edited': status = 'Edited starter model from PX4 ' + record.get('px4_version', 'unknown') + '. Saved changes will carry into this installation.'
-            else: status = 'Starter model from PX4 ' + record['px4_version'] + '. Change model opens an editable copy; only saved edits override the selected PX4 release.'
+            else: status = 'Starter model from PX4 ' + record['px4_version'] + '. Change model opens an editable copy. Saved edits carry into your installation.'
             entry.update(path=str(path), available=True, editable=True, status=status, sensors=sensors, plugins=plugins)
         except (Error, OSError, ValueError, TypeError) as error:
             entry['status'] = str(error) + ' Repair the shared model or reinstall its model library.'
@@ -278,10 +278,11 @@ def edit(root, key, prefix=None):
         if not summary['editable']: raise Error(summary['status'])
         bundle = _editable_copy(root, prefix, key)
         launcher = _ordinary(prefix / 'tools/xovium-model-editor/run.sh', prefix)
-        if _state(root, prefix) and launcher.is_file():
+        from xovium.editor_source import resolve, revision
+        installed = _state(root, prefix).get('model_tool', {})
+        if launcher.is_file() and installed.get('revision') == revision(root):
             command = ['bash', str(launcher), str(bundle)]
         else:
-            from xovium.editor_source import resolve
             source = resolve(root)
             command = ['bash', str(source / 'run.sh'), str(bundle)]
         print('Opening ' + MODELS[key][0] + ' in Xovium Model Editor. Save the project and close the editor to return.', file=sys.stderr, flush=True)

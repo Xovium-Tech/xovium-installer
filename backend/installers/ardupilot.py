@@ -65,14 +65,13 @@ def edit_world(root, prefix):
 def refresh(ctx):
     model_tool.install(ctx)
     # A standalone ArduPilot install needs no PX4 checkout or Fuel downloads.
-    if not (ctx.prefix / 'px4/source/Tools/simulation/gz').is_dir():
-        model_library.apply_staged(ctx)
-        for key in model_library.MODELS:
-            source, checksum, _ = model_library._baseline(ctx.root, key)
-            relative = f'shared/models/{key}/model.xovmodel'
-            if not ctx.managed(relative).exists():
-                seed(ctx, source, relative)
-                ctx.state.setdefault('shared_portable_seeds', {})[relative] = {'bundle': checksum}
+    model_library.apply_staged(ctx)
+    for key in model_library.MODELS:
+        source, checksum, _ = model_library._baseline(ctx.root, key)
+        relative = f'shared/models/{key}/model.xovmodel'
+        if not ctx.managed(relative).exists():
+            seed(ctx, source, relative)
+            ctx.state.setdefault('shared_portable_seeds', {})[relative] = {'bundle': checksum}
     path = ctx.managed(WORLD)
     staged = model_library._ordinary(model_library._stage(ctx.root, ctx.storage) / 'world.sdf', ctx.root)
     if not path.exists() and staged.is_file():
