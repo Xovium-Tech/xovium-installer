@@ -1,0 +1,172 @@
+"""Offline installer, editor and session checks. The live test is ardupilot_smoke.py."""
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / 'backend/assets'
+sys.path.insert(0, str(ROOT / 'backend'))
+sys.path.insert(0, str(ASSETS / 'runtime/scripts/lib'))
+import ardupilot as runtime
+import wizard
+import xovium_installer as cli
+from installers import ardupilot
+from xovium import catalog, model_library, router_config, simulation_profiles
+from xovium.core import Context, Error
+
+
+class ArduPilotIntegration(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.kit = Path(folder.name) / 'kit'
+        self.kit.mkdir()
+        (self.kit / 'xovium_installer.py').write_bytes((ROOT / 'backend/xovium_installer.py').read_bytes())
+        self.prefix = self.kit.parent / 'workspace'
+        self.log = []
+
+    def context(self, *args):
+        options = cli.parser().parse_args([*args, '--prefix', str(self.prefix)])
+        ctx = Context(self.kit, options)
+        ctx.assets = ASSETS
+        ctx.say = self.log.append
+        return ctx
+
+    def test_native_and_gazebo_plans(self):
+        for flags, expected in [([], ['ardupilot']),
+                                (['--gazebo-jetty', '--gazebo-harmonic', '--ros'],
+                                 ['ardupilot', 'ardupilot-gazebo-jetty', 'ardupilot-gazebo-harmonic',
+                                  'mavlink-router', 'ros'])]:
+            ctx = self.context('--dry-run', '--ardupilot', '--ardupilot-model', 'iris', *flags)
+            plan = cli.configure(ctx, cli.selection(ctx.options))
+            self.assertEqual(plan, expected)
+            self.assertEqual(ctx.config['ardupilot_model'], 'iris')
+            self.assertEqual('rapidjson-dev' in catalog.packages_for(plan, 'harmonic'), bool(flags))
+            cli.install_plan(ctx, plan)
+            self.assertIn('Order: ' + ' -> '.join(expected), self.log)
+            self.assertFalse(self.prefix.exists())
+        for args in [('--ardupilot', '--sih-core'), ('--ardupilot', '--px4'),
+                     ('--ardupilot-model', 'rover'), ('--ardupilot', '--gazebo-backend', 'jetty')]:
+            with self.assertRaises(Error):
+                cli.selection(self.context(*args).options)
+
+    def test_add_to_existing_workspace(self):
+        for flags, order in [(['--ardupilot', '--ros'], 'ardupilot -> mavlink-router -> ros'),
+                             (['--ros'], 'mavlink-router -> ros')]:
+            ctx = self.context('--dry-run', *flags)
+            previous = dict(requested=['px4', 'unreal-engine'], px4_version='1.16.0')
+            previous['wizard'] = simulation_profiles.defaults(previous)
+            previous['wizard']['shared_selection']['model'] = 'r1_rover'
+            ctx.state.update(layout_version=2, components={'px4': {'status': 'installed'}}, config=previous)
+            cli.install_plan(ctx, cli.configure(ctx, cli.selection(ctx.options)))
+            self.assertIn('Order: ' + order, self.log)
+            self.assertIn('unreal-engine', ctx.config['requested'])
+            self.assertEqual(ctx.config['wizard']['shared_selection']['model'], 'r1_rover')
+            self.assertFalse(self.prefix.exists())
+
+    def test_wizard(self):
+        data = dict(schema=1, autopilot='ArduPilot', mode='SITL', ardupilot_model='rover',
+                    ardupilot_version=catalog.ARDUPILOT_VERSION, prefix=str(self.prefix), jobs=2,
+                    jetty=True, harmonic=False, qgc=False, qgc_version=catalog.QGC_VERSION,
+                    router=False, router_ports=router_config.DEFAULTS)
+        self.assertNotIn('--ros', wizard.arguments(wizard.validate(data, self.kit)))
+        args = wizard.arguments(wizard.validate(dict(data, ros=True), self.kit))
+        self.assertIn('--ros', args)
+        self.assertIn('--mavlink-router', args)
+        self.assertIn('--gazebo-jetty', args)
+        self.assertNotIn('--px4', args)
+        for invalid in [dict(ros=1), dict(jobs=True), dict(ardupilot_model='unknown'),
+                        dict(ardupilot_version='latest'), dict(mode='HITL'), dict(backend='harmonic')]:
+            with self.assertRaises(Error):
+                wizard.validate(dict(data, **invalid), self.kit)
+
+    def test_world_location_and_heading(self):
+        path = self.kit / 'airfield.sdf'
+        root = ET.parse(ASSETS / 'ardupilot/world.sdf')
+        pose = root.find('world/frame/pose')
+        pose.text = '0 0 0 0 0 ' + str(math.pi / 4)
+        root.find('world/spherical_coordinates/elevation').text = '62'
+        root.write(path)
+        _, home, yaw = runtime.world_settings(path)
+        self.assertAlmostEqual(yaw, math.pi / 4)
+        self.assertEqual(home.split(',')[2:], ['62.000', '45.0000'])
+        for invalid in ('nan', '91', '-100'):
+            root.find('world/spherical_coordinates/latitude_deg').text = invalid
+            root.write(path)
+            with self.assertRaises(ValueError):
+                runtime.world_settings(path)
+
+    def test_bridge_follows_renamed_imu_and_requires_adapter(self):
+        for folder, key, channels in [('cessna', 'rc_cessna', ['0', '0', '1', '3', '2']),
+                                      ('rover', 'r1_rover', ['0', '0', '2', '2'])]:
+            with zipfile.ZipFile(ASSETS / f'model-library/{folder}.xovmodel') as bundle:
+                model = ET.fromstring(bundle.read('assets/source.sdf')).find('model')
+                doc = json.loads(bundle.read('project.json'))
+            imu = next(s for s in doc['sensors'] if s['type'] == 'imu')
+            doc['ardupilot'] = dict(system_id=11, imu_id=imu['id'])
+            imu['name'] = 'main_imu'
+            runtime.bridge(model, doc, key)
+            plugin = model.find("plugin[@name='ArduPilotPlugin']")
+            self.assertEqual(plugin.findtext('imuName'), 'base_link::main_imu')
+            self.assertEqual([control.get('channel') for control in plugin.findall('control')], channels)
+            self.assertEqual(runtime.system_id(doc), 11)
+            imu['enabled'] = False
+            with self.assertRaisesRegex(ValueError, 'enabled IMU'):
+                runtime.bridge(model, doc, key)
+            imu['enabled'] = True
+            for joint in model.findall('joint'):
+                model.remove(joint)
+            with self.assertRaisesRegex(ValueError, 'adapter joint'):
+                runtime.bridge(model, doc, key)
+        for value in (True, '1', 0, 256):
+            with self.assertRaises(ValueError):
+                runtime.system_id({'ardupilot': {'system_id': value}})
+
+    def test_staged_world_and_session_previews(self):
+        ctx = self.context('--ardupilot', '--ardupilot-model', 'iris', '--gazebo-harmonic')
+        cli.configure(ctx, cli.selection(ctx.options))
+        ctx.state['config'] = ctx.config
+        ctx.copy_asset('runtime/scripts', 'scripts')
+        stage = model_library._stage(self.kit, self.prefix)
+        stage.mkdir(parents=True)
+        edited = (ASSETS / 'ardupilot/world.sdf').read_text().replace('>38<', '>62<')
+        (stage / 'world.sdf').write_text(edited)
+        lookup = model_library._baseline
+        with patch.object(ardupilot.model_tool, 'install'), patch.object(ctx, 'run'), \
+             patch.object(model_library, '_baseline', side_effect=lambda root, key: lookup(ROOT, key)):
+            ardupilot.refresh(ctx)
+            world = self.prefix / ardupilot.WORLD
+            self.assertEqual(world.read_text(), edited)
+            world.write_text(edited.replace('>62<', '>72<'))
+            ardupilot.refresh(ctx)
+            self.assertIn('>72<', world.read_text())
+        def preview(*args):
+            result = subprocess.run([self.prefix / 'scripts/run.sh', *args], input='', text=True,
+                                    capture_output=True, env={'PATH': os.environ['PATH']})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout + result.stderr
+        self.assertIn('iris) [default]', preview('ardupilot', '--list-models'))
+        self.assertIn('arducopter | x', preview('ardupilot', '--dry-run'))
+        self.assertIn('arduplane | JSON', preview('ardupilot-gazebo-harmonic', '--model', 'cessna', '--dry-run'))
+        self.assertIn('ardurover | rover-skid', preview('ardupilot', '--model', 'rover', '--dry-run'))
+        self.assertFalse((self.prefix / 'runtime').exists())
+
+    def test_mavlink_destination(self):
+        self.assertEqual(runtime.telemetry_port({}), 14550)
+        self.assertEqual(runtime.telemetry_port(dict(XOVIUM_AP_GCS_PORT='16666')), 16666)
+        self.assertEqual(runtime.telemetry_port(dict(PX4_MAVLINK_ROUTER='1', XOVIUM_ROUTER_PX4_PORT='15321',
+                                                     XOVIUM_AP_GCS_PORT='16666')), 15321)
+        with self.assertRaises(ValueError):
+            runtime.telemetry_port(dict(XOVIUM_AP_GCS_PORT='70000'))
+
+
+if __name__ == '__main__':
+    unittest.main()

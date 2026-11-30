@@ -287,6 +287,11 @@ struct App {
                         if (std::getline(stream, vehicle) && std::getline(stream, harmonic) && std::getline(stream, jetty)) {
                             s.apModel = vehicle == "iris" ? 2 : vehicle == "r1_rover" ? 1 : 0;
                             s.apHarmonic = harmonic == "1"; s.apJetty = jetty == "1";
+                            std::string router, ros;
+                            if (!toolsEdited && std::getline(stream, router) && std::getline(stream, ros)) {
+                                s.ros = ros == "1";
+                                s.router = s.ros || router == "1";
+                            }
                         }
                     }
                 } else error = worker.output + worker.diagnostics;
@@ -467,7 +472,7 @@ void requirements(int simulator) {
 void routerAdvanced(App& a) {
     ui::SetNextWindowSize({780, 620}, ImGuiCond_Appearing);
     if (ui::BeginPopupModal("MAVLink Router - Advanced", nullptr, ImGuiWindowFlags_NoResize)) {
-        hint("Choose the port for each role. PX4 and QGC are configured together; other applications must use the matching telemetry/command ports.");
+        hint("The installer sets the autopilot and QGC ports. Use the matching telemetry and command ports in other applications.");
         if (ui::BeginTable("Ports", 3, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY, {0, 345})) {
             ui::TableSetupColumn("Role", ImGuiTableColumnFlags_WidthFixed, 205);
             ui::TableSetupColumn("Port", ImGuiTableColumnFlags_WidthFixed, 85);
@@ -492,7 +497,7 @@ void routerAdvanced(App& a) {
 }
 void sharedTools(App& a) {
     auto& s = a.s;
-    hint("These tools are shared by all selected simulators.");
+    if (!s.ardupilot) hint("These tools are shared by all selected simulators.");
     if (ui::Checkbox("QGroundControl", &s.qgc)) a.toolsEdited = true;
     if (s.qgc) {
         ui::SetNextItemWidth(235);
@@ -504,32 +509,33 @@ void sharedTools(App& a) {
         a.toolsEdited = true;
         a.previewOk = false;
     }
-    hint("Share SITL telemetry with ROS 2 and MAVLink clients. Sessions start a local router and MAVROS together. Use --no-ros to skip the bridge.");
+    hint("Share telemetry with ROS 2 and MAVLink clients. Use --no-ros to skip MAVROS for one session.");
     ui::BeginDisabled(s.ros);
     if (ui::Checkbox("MAVLink Router", &s.router)) a.toolsEdited = true;
     ui::EndDisabled();
     ui::SameLine(); ui::BeginDisabled(!s.router);
     if (ui::Button("Advanced...")) { a.routerDraft = s.routerPorts; ui::OpenPopup("MAVLink Router - Advanced"); }
     ui::EndDisabled();
-    hint(("Automatic QGC link: UDP " + std::to_string(s.routerPorts[1]) + ". The router must be running to relay telemetry.").c_str());
+    if (s.ros) hint("Sessions start MAVROS and a local MAVLink Router automatically.");
+    else if (s.router) hint(("Start MAVLink Router to relay telemetry. QGC listens on UDP " + std::to_string(s.routerPorts[1]) + ".").c_str());
     routerAdvanced(a);
 }
 void simulators(App& a) {
     auto& s = a.s;
     if (s.ardupilot) {
         heading("ArduPilot simulation", "Native SITL runs without a 3D simulator. Add Gazebo for a visual world and external physics.");
-        section("INCLUDED");
-        line("Native SITL", "ArduPlane, Rover and ArduCopter");
+        line("Included", "ArduPlane, Rover and ArduCopter");
         hint("Allow 10 GiB for the source, compiler cache, editor and vehicle binaries.");
         section("OPTIONAL GAZEBO SESSIONS");
-        ui::Checkbox("Gazebo Harmonic", &s.apHarmonic);
-        ui::Checkbox("Gazebo Jetty", &s.apJetty);
+        if (ui::Checkbox("Gazebo Harmonic", &s.apHarmonic)) a.previewOk = false;
+        ui::SameLine(300);
+        if (ui::Checkbox("Gazebo Jetty", &s.apJetty)) a.previewOk = false;
         hint("Each selected version gets its own ArduPilot JSON plugin. Choose the version when launching a session.");
         section("SHARED TOOLS");
         sharedTools(a);
         return;
     }
-    heading("Choose your simulators", "Selections stay active across tabs. Configure QGroundControl and MAVLink Router in Shared tools.");
+    heading("Choose your simulators", "Selections stay active across tabs. Configure QGroundControl, MAVLink Router and ROS 2 in Shared tools.");
     hint("Space figures include builds and caches. Reserve 10 GiB once for shared PX4/tools; custom models need extra space.");
     if (ui::BeginTabBar("Simulator types")) {
         const char* tabs[] = {"Recommended", "Lightweight", "FlightGear", "Isaac Sim", "Shared tools"};
@@ -756,7 +762,9 @@ void reviewPage(App& a) {
             line("Physics adapter", modelAdapters[s.shared.baseModel]);
         }
     }
-    line("Tools", (s.qgc ? std::string("QGroundControl ") + qgcVersions[s.qgcVersion] : std::string("None")) + (s.router ? " / MAVLink Router" : ""));
+    std::string tools = s.qgc ? std::string("QGroundControl ") + qgcVersions[s.qgcVersion] : "";
+    if (s.router) tools += tools.empty() ? "MAVLink Router" : " / MAVLink Router";
+    line("Tools", tools.empty() ? "None" : tools);
     if (s.ros) line("ROS 2", "Jazzy with MAVROS and a dedicated local UDP endpoint");
     if (s.router) {
         line("Router input / QGC", std::to_string(s.routerPorts[0]) + " / " + std::to_string(s.routerPorts[1]) + " UDP");
