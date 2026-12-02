@@ -57,3 +57,11 @@ notices, license conditions and native changes ship in the sensor plugin's
 OpenCV 4.5.5 runtime; the engine-supplied Apache-2.0 license is retained there.
 The independent Gazebo Classic/PX4 estimator test uses pinned unmodified sources
 and system OpenCV 4.6.0. See [the optical-flow guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/OpticalFlow.rst) for the exact commits.
+
+The optional ArduPilot installation builds [ArduPilot 4.6.3](https://github.com/ArduPilot/ardupilot/tree/3fc7011a7d3dc047cbb17d8bd98ee94577d144c6)
+(GPLv3) and, for Gazebo, [ardupilot_gazebo](https://github.com/ArduPilot/ardupilot_gazebo/tree/08b6199d7bfd16a984ed91b5bfb494533ad2720b)
+(LGPLv3) from source. Their checkouts retain their licenses and model notices
+under `ardupilot/source` and `ardupilot/gazebo`. The ROS 2 option installs
+ROS 2 Jazzy and MAVROS from Ubuntu packages provided by the ROS project.
+It downloads the [GeographicLib EGM96 grid](https://geographiclib.sourceforge.io/C++/doc/geoid.html)
+for MAVROS under `tools/ros/geoids`.
