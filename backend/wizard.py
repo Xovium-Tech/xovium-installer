@@ -28,6 +28,8 @@ def validate_ardupilot(data, root):
               'jetty', 'harmonic', 'qgc', 'qgc_version', 'router', 'router_ports'}
     if set(data) != fields or data['schema'] != 1 or data['mode'] != 'SITL':
         raise Error('Invalid ArduPilot SITL profile. Reopen the wizard.')
+    if not isinstance(data['prefix'], str):
+        raise Error('Choose an installation folder.')
     if data['ardupilot_version'] != ARDUPILOT_VERSION or data['ardupilot_model'] not in ('cessna', 'rover', 'iris'):
         raise Error('Choose a supported ArduPilot release and vehicle.')
     if any(type(data[k]) is not bool for k in ('jetty', 'harmonic', 'qgc', 'router', 'ros')):
@@ -48,7 +50,7 @@ def validate(data, root):
     if isinstance(data, dict) and data.get('schema') in (3, 4, 5): expected |= {'qgc_version', 'router_ports'}
     if isinstance(data, dict) and data.get('schema') in (4, 5): expected.add('px4_version')
     if isinstance(data, dict) and data.get('schema') == 5: expected.add('shared_selection')
-    if isinstance(data, dict) and data.get('schema') in (5, 6) and 'ros' in data:
+    if isinstance(data, dict) and data.get('schema') == 5 and 'ros' in data:
         expected.add('ros')
     if not isinstance(data, dict) or set(data) != expected:
         raise Error('Invalid wizard request fields; reopen the wizard and review the selection.')
@@ -196,6 +198,8 @@ def main():
         print(config.get('ardupilot_model', 'rc_cessna'))
         for distro in ('harmonic', 'jetty'):
             print(int('ardupilot-gazebo-' + distro in config.get('requested', [])))
+        for tool in ('mavlink-router', 'ros'):
+            print(int(tool in config.get('requested', [])))
     elif options.uninstall or options.uninstall_preview:
         return cli.main(['uninstall'] + (['--dry-run'] if options.uninstall_preview else []))
     else:
