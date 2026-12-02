@@ -3,13 +3,15 @@
 [![CI](https://github.com/Xovium-Tech/xovium-installer/actions/workflows/ci.yml/badge.svg)](https://github.com/Xovium-Tech/xovium-installer/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Xovium-Tech/xovium-installer)](https://github.com/Xovium-Tech/xovium-installer/releases/latest)
 
-Set up PX4 SITL, simulators, shared models and worlds, QGroundControl and MAVLink Router in one workspace on Ubuntu 24.04 x86-64. The desktop wizard downloads and builds the components you select. Releases contain source code; the installer builds its interface on first run.
+Set up PX4 or ArduPilot SITL, simulators, shared models and worlds, QGroundControl, MAVLink Router and ROS 2 in one workspace on Ubuntu 24.04 x86-64. The desktop wizard downloads and builds the components you select. Releases contain source code; the installer builds its interface on first run.
 
 ## Supported versions
 
 | Component | Supported target |
 | --- | --- |
 | Operating system | Ubuntu 24.04, x86-64 |
+| ArduPilot SITL | **4.6.3** with native dynamics, Gazebo Harmonic or Gazebo Jetty |
+| ROS 2 | **Jazzy** with MAVROS and MAVLink Router |
 | PX4 SITL | **1.15.0–1.15.4**, **1.16.0–1.16.2**, **1.17.0**; default **1.16.0** |
 | Gazebo Harmonic | All PX4 versions listed above |
 | Gazebo Jetty | PX4 1.16.x with the installer compatibility adapter; 1.17.0 natively |
@@ -19,7 +21,7 @@ Set up PX4 SITL, simulators, shared models and worlds, QGroundControl and MAVLin
 | Isaac Sim | NVIDIA Isaac Sim with Xovium's native PhysX/PX4 bridge; see [known limitations](#known-limitations) |
 | QGroundControl | 5.0.6, 5.0.7, **5.0.8**; default **5.0.8** |
 
-Only PX4 SITL is available. PX4 1.12–1.14 are not offered by this installer. Model sensors and plugins are edited in Xovium Model Editor; their simulator and PX4 support depends on the selected runtime.
+The installer supports software in the loop (SITL). Model sensors and plugins are edited in Xovium Model Editor. Simulator and autopilot support depends on the selected runtime.
 
 ## 1. Dependencies
 
@@ -49,13 +51,13 @@ Open the wizard:
 ./install.sh
 ```
 
-1. Select PX4 and its version. The default is **1.16.0**.
-2. Choose your simulators. The **Recommended** tab contains Gazebo (selected by default) and Unreal Engine. Add QGroundControl and MAVLink Router in **Shared tools** if needed.
-3. Select one shared world and model for every simulator.
+1. Select [ArduPilot](#ardupilot-sitl) or PX4. The default PX4 version is **1.16.0**.
+2. Choose your simulators. For PX4, the **Recommended** tab contains Gazebo and Unreal Engine. Add QGroundControl, MAVLink Router or ROS 2 in **Shared tools**.
+3. Choose the world and default model for your autopilot.
 4. On **Sensors**, inspect the Cessna and rover cards. Each lists the sensors and plugins attached to that model. **Change model** opens it in the editor; save and close the editor to refresh the card.
 5. Review the installation folder and disk requirements, then click **Start downloading**.
 
-The default installation folder is `xovium`, beside the installer folder. You can change it in the wizard. Before installation, edited models are staged in the installer kit for that installation folder; choose the destination before editing models. Untouched models come from the selected PX4 release, with front and bottom RGB cameras added to the default Cessna. After installation, **Change model** opens the installed `.xovmodel` directly. Rerunning the installer reuses completed components; unchecking a component does not uninstall it.
+The default installation folder is `xovium`, beside the installer folder. You can change it in the wizard. Before installation, edited models are staged in the installer kit for that installation folder; choose the destination before editing models. For PX4, untouched models come from the selected release, with front and bottom RGB cameras added to the default Cessna. After installation, **Change model** opens the installed `.xovmodel` directly. Rerunning the installer reuses completed components; unchecking a component does not uninstall it.
 
 From the installer folder, launch the simulator menu:
 
@@ -64,7 +66,7 @@ XOVIUM_PREFIX=$(./install.sh --cli --print-prefix)
 "$XOVIUM_PREFIX/scripts/run.sh"
 ```
 
-After selecting the simulator, choose a model for that session. Enter keeps the installed default; `q` cancels. The menu includes Cessna, rover, and your `.xovmodel` files from `shared/models`. Gazebo also lists installed PX4 models with matching airframes.
+After selecting the simulator, choose a model for that session. Enter keeps the installed default; `q` cancels. For PX4 the menu includes Cessna, rover, and your `.xovmodel` files from `shared/models`. Gazebo also lists installed PX4 models with matching airframes.
 
 Or choose both directly:
 
@@ -76,7 +78,54 @@ Or choose both directly:
 
 `--model MODEL_KEY` skips the model prompt. Without a terminal, the launcher uses the installed default unless `--model` is supplied. Session choices leave the saved installation settings unchanged.
 
-### Default plane cameras
+### ArduPilot SITL
+
+Select **ArduPilot 4.6.3** on the Autopilot page. Native SITL includes ArduPlane,
+Rover and ArduCopter. Check **Gazebo Harmonic** or **Gazebo Jetty** to add
+external physics and a 3D view. You can install both. Choose **ROS 2 Jazzy
+(MAVROS)** under **Shared tools** for simultaneous ROS 2 and MAVLink telemetry.
+
+For a native installation, run `./install.sh --cli --ardupilot`. This example
+also installs the Harmonic plugin and ROS 2.
+
+```bash
+./install.sh --cli --ardupilot --ardupilot-model cessna --gazebo-harmonic --ros
+XOVIUM_PREFIX=$(./install.sh --cli --print-prefix)
+"$XOVIUM_PREFIX/scripts/run.sh" ardupilot --list-models
+"$XOVIUM_PREFIX/scripts/run.sh" ardupilot --model rover --headless
+"$XOVIUM_PREFIX/scripts/run.sh" ardupilot-gazebo-harmonic --model cessna
+```
+
+Stop a session with Ctrl+C before starting another. Use `--gazebo-jetty` at
+install time for `ardupilot-gazebo-jetty`. Select `cessna`, `rover` or `iris`
+as the default or override it with `--model` for one run. Install PX4 and
+ArduPilot in separate passes in the same workspace. Each keeps its own
+simulator and default vehicle choices.
+
+- On **Worlds**, choose the installation folder and click **Edit world**.
+  Set latitude, longitude, elevation and starting heading for both native and
+  Gazebo sessions. Gazebo also loads the edited scene and physics settings.
+  The installer stages edits until it creates `shared/worlds/sitl/world.sdf`.
+  To reopen the installed world directly, use
+  `"$XOVIUM_PREFIX/tools/xovium-model-editor/run.sh" --world "$XOVIUM_PREFIX/shared/worlds/sitl/world.sdf"`.
+- On **Sensors**, click **Change model** for the Cessna or R1 rover. In
+  **Vehicle settings**, set the MAVLink system ID and choose an enabled IMU
+  for Gazebo. The ID defaults to 1. Save and close the editor. Each Gazebo
+  run exports a private copy under `runtime/sessions` and connects the
+  supported joints and IMU to the ArduPilot JSON plugin. Keep the starter
+  joint names. Iris uses the upstream ArduPilot Gazebo model.
+- Native SITL uses ArduPilot's built-in plane, skid-steer and quad-X dynamics.
+  Meshes and scene objects affect Gazebo. Vehicle parameters persist separately
+  under `runtime/ardupilot` for each model and simulator. Use one local instance
+  at a time. Gazebo uses UDP 9002 for the physics link.
+- Direct MAVLink uses loopback UDP 14550. Set `XOVIUM_AP_GCS_PORT` to change it
+  for a session without the router. With the router enabled, ArduPilot sends
+  to the configured router input. Add `--qgc` at install time for QGroundControl.
+
+See the upstream [SITL guide](https://ardupilot.org/dev/docs/using-sitl-for-ardupilot-testing.html)
+and [Gazebo integration](https://ardupilot.org/dev/docs/sitl-with-gazebo.html).
+
+### Default plane cameras for PX4
 
 The shared Cessna includes `camera_front` and `camera_down`, each with 1280×960 pixels, 30 Hz, a 1.74 radian horizontal field of view, and a 6000 m far clip. They attach directly to `base_link`, without changing the plane's mass, geometry or collisions. Front is 0.85 m forward and 0.15 m above the origin, with a 0.1 m near clip. Bottom is 0.10 m below the origin and points downward; its 0.01 m near clip keeps ground visible while parked. Edit their mounts and optics in **Sensors → Change model**. Upgrades add these defaults to untouched Cessna bundles; edited bundles are preserved.
 
@@ -312,6 +361,18 @@ python3 -B -m unittest discover -s tests -v
 ```
 
 [CI](https://github.com/Xovium-Tech/xovium-installer/actions/workflows/ci.yml) validates source archive contents, builds the extracted installer and model editor, and checks Python and shell sources. Development tests, examples and detailed guides remain in Git and are excluded from source releases. Unreal automation commands and GPU requirements are in the [runtime guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/RuntimeSensors.md).
+
+To test ArduPilot in a managed installation, use a Python environment with
+`pymavlink`. Run the last two commands only for the Gazebo releases you installed.
+Each test starts disarmed SITL, checks the vehicle type, firmware version, system
+ID, attitude stream, GPS fix, position, elevation and heading, then stops the session.
+
+```bash
+XOVIUM_PREFIX=$(./install.sh --cli --print-prefix)
+python3 -B tests/ardupilot_smoke.py "$XOVIUM_PREFIX"
+python3 -B tests/ardupilot_smoke.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-harmonic
+python3 -B tests/ardupilot_smoke.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-jetty
+```
 
 Simulator integration requires the corresponding installed runtimes and is not part of CI. A successful installer build does not establish compatibility with every GPU, driver or simulator combination.
 
