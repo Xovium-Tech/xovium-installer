@@ -42,8 +42,6 @@ def smoke(prefix, simulator, model, port, timeout):
                 last = message.time_boot_ms
                 if first is None: first = last
             if kind == 'GPS_RAW_INT':
-                if message.fix_type >= 3 and not fix:
-                    print('GPS fix', message, flush=True)
                 fix = message.fix_type >= 3
             if kind == 'GLOBAL_POSITION_INT' and fix:
                 position = message
@@ -55,7 +53,8 @@ def smoke(prefix, simulator, model, port, timeout):
                 assert version == (4, 6, 3), version
                 assert heartbeat.get_srcSystem() == config['sysid']
                 if (abs(position.lat / 1e7 - lat) >= .0002 or abs(position.lon / 1e7 - lon) >= .0002
-                        or abs(position.alt / 1000 - alt) >= 10):
+                        or abs(position.alt / 1000 - alt) >= 5 or abs(position.relative_alt) >= 5000
+                        or position.hdg == 65535 or abs((position.hdg / 100 - heading + 180) % 360 - 180) > 20):
                     continue  # GPS can acquire a fix before the EKF initializes its origin.
                 print(f'PASS {simulator} {model} | {version} | SYSID {config["sysid"]} | '
                       f'{last - first} ms of attitude | {position}', flush=True)
