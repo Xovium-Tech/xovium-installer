@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'backend'))
 import wizard
 import xovium_installer as cli
 from installers import ros
-from xovium import catalog, qgc_link, router_config, simulation_profiles
+from xovium import catalog, qgc_link, router_config
 from xovium.core import Context, Error
 
 
@@ -45,9 +45,14 @@ class RosIntegration(unittest.TestCase):
         self.assertFalse(self.prefix.exists())
 
     def test_wizard_optional_boolean(self):
-        request = simulation_profiles.defaults(dict(requested=['sih-core']))
-        request.update(schema=5, autopilot='PX4', mode='SITL', prefix=str(self.prefix), unreal_archive='',
-                       qgc_version=catalog.QGC_VERSION, router_ports=router_config.DEFAULTS, jobs=2)
+        # Reproduce the older wizard wire format independently of current CLI defaults.
+        request = dict(schema=5, autopilot='PX4', mode='SITL', prefix=str(self.prefix), unreal_archive='',
+                       qgc_version=catalog.QGC_VERSION, router_ports=router_config.DEFAULTS, jobs=2,
+                       px4_version='1.16.0', backend='harmonic', jetty=False, harmonic=False, sih=True,
+                       flightgear=False, unreal=False, isaac_sih=False, isaac_physx=False, qgc=False,
+                       router=False, world='baylands', seed=42, gazebo_model='rc_cessna',
+                       flightgear_model='rc_cessna', airspeed=False, lidar=False, camera=False, license=False,
+                       shared_selection=dict(world='baylands', model='rc_cessna', model_path='', model_base='rc_cessna'))
         self.assertNotIn('--ros', wizard.arguments(wizard.validate(request, self.kit)))
         validated = wizard.validate(dict(request, ros=True), self.kit)
         self.assertTrue(validated['router'])
