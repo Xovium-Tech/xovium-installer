@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 from model_adapters import prepare
-from camera_streams import configure as configure_camera_streams
+from camera_streams import configure as configure_camera_streams, gazebo_camera
 
 SIMULATORS = ('gazebo-jetty', 'gazebo-harmonic', 'isaac', 'sih', 'flightgear', 'unreal-engine')
 TARGETS = {name: 'gazebo' if name.startswith('gazebo-') else
@@ -202,9 +202,10 @@ def prepare_all(shared, simulator, *, say=print):
         fcntl.flock(lock, fcntl.LOCK_EX)
         sources = bundles(shared)
         if not sources: raise ValueError('No portable shared models are installed; refresh Xovium launchers first.')
-        converter = converter_signature(shared, simulator)
         # Installer ownership provides the migration baseline for pre-bundle assets.
         state = json.loads((shared.parent / 'state.json').read_text())
+        camera = gazebo_camera(state.get('config', {})) if simulator.startswith('gazebo-') else None
+        converter = converter_signature(shared, simulator)
         prefix = f'simulation/{simulator}/models/'
         owned = dict(state.get('copied_assets', {}))
         owned.update(state.get('shared_exports', {}).get(simulator, {}).get('files', {}))
@@ -217,7 +218,12 @@ def prepare_all(shared, simulator, *, say=print):
             source_hash = digest(bundle)
             selection = bundle.parent / 'selection.json'
             ordinary(selection, shared)
-            signature = hashlib.sha256((source_hash + converter + key + (digest(selection) if selection.is_file() else '')).encode()).hexdigest()
+
+            def signature_for(source, tools):
+                settings = digest(selection) if selection.is_file() else ''
+                return hashlib.sha256((source + tools + key + settings + (camera or '')).encode()).hexdigest()
+
+            signature = signature_for(source_hash, converter)
             if record.get('schema') == SCHEMA and record.get('signature') == signature and intact(models, record):
                 results.append(dict(key=key, changed=False))
                 continue
@@ -232,9 +238,8 @@ def prepare_all(shared, simulator, *, say=print):
                 command(shared, 'export', '--workspace', workspace, '--target', TARGETS[simulator], '--output', exported)
                 payload.mkdir()
                 prepare(shared, simulator, key, adapter, exported, payload)
-                configure_camera_streams(document, simulator, payload / key)
-                current = hashlib.sha256((digest(bundle) + converter_signature(shared, simulator) + key +
-                    (digest(selection) if selection.is_file() else '')).encode()).hexdigest()
+                configure_camera_streams(document, simulator, payload / key, gazebo_camera_mode=camera)
+                current = signature_for(digest(bundle), converter_signature(shared, simulator))
                 if current != signature:
                     raise ValueError('The model or converter changed during conversion; start again to use the saved version: ' + str(bundle))
                 def commit(files):

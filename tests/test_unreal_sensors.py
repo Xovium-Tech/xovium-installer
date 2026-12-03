@@ -139,7 +139,7 @@ class SensorInstallation(unittest.TestCase):
     def test_archive_installation_does_not_require_development_files(self):
         archive = subprocess.check_output([
             'git', 'archive', '--format=zip', '--worktree-attributes', 'HEAD',
-            'backend/assets/unreal', 'backend/assets/patches'], cwd=ROOT)
+            'backend/assets/unreal', 'backend/assets/patches', 'backend/assets/shared'], cwd=ROOT)
         source = self.root / 'source-archive'
         with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
             self.assertFalse(any({'Documentation', 'TestData', 'Tests'}.intersection(Path(name).parts)

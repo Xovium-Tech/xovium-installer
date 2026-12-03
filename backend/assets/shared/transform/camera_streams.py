@@ -9,6 +9,31 @@ import re
 import xml.etree.ElementTree as ET
 
 
+GAZEBO_CAMERAS = {
+    'enhanced': 'GstPlaneCameraSystem',
+    'realistic': 'GstRealisticCameraSystem',
+    'realistic-rain': 'GstRealisticCameraSystem',
+}
+
+
+def gazebo_camera(config):
+    """Old installations and pre-camera wizard requests default to Enhanced."""
+    mode = config.get('wizard', {}).get('gazebo_camera', 'enhanced')
+    if not isinstance(mode, str) or mode not in GAZEBO_CAMERAS:
+        raise ValueError('Unknown Gazebo camera selection.')
+    return mode
+
+
+def is_streamer(plugin, systems=frozenset(GAZEBO_CAMERAS.values())):
+    library = Path(plugin.get('filename', '')).name.removeprefix('lib').removesuffix('.so')
+    return library in systems or any(plugin.get('name') == 'custom::' + name for name in systems)
+
+
+def streamer_attributes(mode):
+    system = GAZEBO_CAMERAS[mode]
+    return dict(filename='lib' + system + '.so', name='custom::' + system)
+
+
 def _cameras(document):
     return [(index, sensor) for index, sensor in enumerate(document.get('sensors', []))
             if sensor.get('type') == 'camera' and sensor.get('enabled', True)]
@@ -80,7 +105,7 @@ def read_sdf(path):
         return ET.ElementTree(ET.fromstring(masked)), True
 
 
-def _gazebo(document, path):
+def _gazebo(document, path, mode):
     tree, restore_gz_type = read_sdf(path)
     root = tree.getroot()
     entries = []
@@ -92,9 +117,7 @@ def _gazebo(document, path):
         node = matches[0]
         if node.get('type') != 'camera' or node.findtext('camera/image/format', 'R8G8B8').strip() != 'R8G8B8':
             continue
-        plugins = [plugin for plugin in node.findall('plugin')
-                   if plugin.get('name') == 'custom::GstPlaneCameraSystem'
-                   or 'GstPlaneCameraSystem' in plugin.get('filename', '')]
+        plugins = [plugin for plugin in node.findall('plugin') if is_streamer(plugin)]
         if len(plugins) > 1:
             raise ValueError('Duplicate camera streaming configuration: ' + sensor['name'])
         plugin = plugins[0] if plugins else None
@@ -105,9 +128,19 @@ def _gazebo(document, path):
     for entry in entries:
         plugin = entry['plugin']
         if plugin is None:
-            plugin = ET.SubElement(entry['node'], 'plugin',
-                                   filename='libGstPlaneCameraSystem.so', name='custom::GstPlaneCameraSystem')
+            plugin = ET.SubElement(entry['node'], 'plugin')
+        plugin.attrib.update(streamer_attributes(mode))
         values = {'camera_name': entry['name'], 'udp_port': str(entry['port'])}
+        # A stationary vertical window intercepts no falling rain. Seed water
+        # already on the cover, then let motion and orientation drive collection.
+        rain = {'rain_drops': '64', 'rain_rate_mm_h': '12'}
+        if mode == 'realistic-rain':
+            values.update(rain)
+        elif all(plugin.findtext(name) == value for name, value in rain.items()):
+            # Undo the installer's wet preset on an in-place launcher refresh.
+            # Leave custom rain settings alone.
+            for name in rain:
+                plugin.remove(plugin.find(name))
         # The streamer's sensor-rate fallback is the authoritative behavior.
         # Author an equivalent integer only for finite, positive rates; a zero
         # rate means every sensor update and must retain the streamer's default.
@@ -195,7 +228,7 @@ def _usd(document, path):
     return entries
 
 
-def configure(document, simulator, target_model_dir):
+def configure(document, simulator, target_model_dir, *, gazebo_camera_mode='enhanced'):
     """Configure exported camera streams; fail before writing on collisions.
 
     ``target_model_dir`` contains the native export's model.sdf or model.usda.
@@ -204,7 +237,7 @@ def configure(document, simulator, target_model_dir):
     """
     target = Path(target_model_dir)
     if simulator == 'gazebo' or simulator.startswith('gazebo-'):
-        entries = _gazebo(document, target / 'model.sdf')
+        entries = _gazebo(document, target / 'model.sdf', gazebo_camera_mode)
     elif simulator in ('isaac', 'sih'):
         entries = _usd(document, target / 'model.usda')
     else:
