@@ -1,4 +1,6 @@
+from assets.shared.transform.camera_streams import gazebo_camera, streamer_attributes
 from installers.px4 import paths, environment
+from xovium.core import Error
 from xovium.layout import simulator
 from xovium.terrain_sources import GAZEBO_BUILD, GAZEBO_SOURCE, install_source
 
@@ -7,9 +9,12 @@ def resources(ctx, distro):
     base = simulator(ctx, f"gazebo-{distro}")
     from xovium import model_tool
     model_tool.adopt(ctx)
+    portable = model_tool.portable_keys(ctx)
     source, _ = paths(ctx)
-    for folder in ("models", "worlds"):
-        ctx.copy_tree(source / "Tools/simulation/gz" / folder, f"simulation/gazebo-{distro}/{folder}", omit=(".git",))
+    for model in sorted((source / 'Tools/simulation/gz/models').iterdir()):
+        if model.name != '.git' and model.name not in portable:
+            ctx.copy_tree(model, f'simulation/gazebo-{distro}/models/{model.name}', omit=('.git',))
+    ctx.copy_tree(source / 'Tools/simulation/gz/worlds', f'simulation/gazebo-{distro}/worlds', omit=('.git',))
     from xovium.px4_compatibility import release
     server = source / "src/modules/simulation/gz_bridge/server.config"
     if release(ctx.config.get('px4_version', '1.16.0'))['legacy_models']:
@@ -17,7 +22,8 @@ def resources(ctx, distro):
     ctx.copy_tree(server, f"simulation/gazebo-{distro}/bridge/server.config")
     from xovium.gazebo_cameras import configure_file, configure_model_file
     for model in (source / 'Tools/simulation/gz/models').glob('*/model.sdf'):
-        configure_model_file(ctx, base / 'models' / model.parent.name / 'model.sdf')
+        if model.parent.name not in portable:
+            configure_model_file(ctx, base / 'models' / model.parent.name / 'model.sdf')
     configure_file(ctx, base / 'bridge/server.config')
     for world in (source / 'Tools/simulation/gz/worlds').glob('*.sdf'):
         configure_file(ctx, base / 'worlds' / world.name)
@@ -32,7 +38,7 @@ def gazebo_environment(ctx, distro):
     base = ctx.prefix / f"simulation/gazebo-{distro}"
     major, physics = (8, 7) if distro == "harmonic" else (10, 9)
     system = "/usr/lib/x86_64-linux-gnu"
-    plugin_path = ":".join(str(base / path) for path in ("plugins/px4", "plugins/camera/build",
+    plugin_path = ":".join(str(base / path) for path in ("plugins/px4", f"plugins/{camera_folder(ctx)}/build",
                              f"plugins/terrain/{GAZEBO_BUILD}", "plugins/terrain/build"))
     plugin_path += f":{system}/gz-sim-{major}/plugins"
     return {"PX4_GZ_MODELS": base / "models", "PX4_GZ_WORLDS": base / "worlds",
@@ -61,10 +67,11 @@ def launchers(ctx, distro):
 
 
 def install(ctx, distro):
+    cameras = camera_for(ctx, distro)
     resources(ctx, distro)
     result = launchers(ctx, distro)
     ctx.run(result[0], "sim", "--versions")
-    result.extend(camera_for(ctx, distro))
+    result.extend(cameras)
     if distro == ctx.config["backend"]:
         result.append(px4_launcher(ctx))
     return result
@@ -107,20 +114,51 @@ def plugins_for(ctx, backend):
     return camera_for(ctx, backend) + terrain_for(ctx, backend)
 
 
+ENHANCED = ('gz-gstreamer-enhanced-camera-plugin', 'v0.3.0', '6a2ab847fae0629b222867c09c19ca0cc77d6fdd')
+REALISTIC = ('gz-gstreamer-realistic-camera-plugin', 'v0.4.0', 'e08bbcf418076dd3583df2760ea088458be2c7cd')
+
+
+def camera_folder(ctx):
+    # Keep the existing Enhanced checkout and its CMake cache when switching.
+    return 'camera' if gazebo_camera(ctx.config) == 'enhanced' else 'camera-realistic'
+
+
+def camera_source(ctx):
+    name, tag, commit = ENHANCED if gazebo_camera(ctx.config) == 'enhanced' else REALISTIC
+    sibling = ctx.root.parent / name
+    # Clone the pinned tag. Never build from the user's working tree.
+    url = sibling.as_uri() if (sibling / '.git').exists() else f'https://github.com/Xovium-Tech/{name}.git'
+    return url, tag, commit
+
+
+def check_camera_access(ctx, plan):
+    """Fail before changing the installation if the private source is unavailable."""
+    if gazebo_camera(ctx.config) == 'enhanced':
+        return
+    if not any(d in plan and not ctx.managed(f'simulation/{d}/plugins/{camera_folder(ctx)}/source/.git').exists()
+               for d in ('gazebo-harmonic', 'gazebo-jetty')):
+        return
+    url, tag, commit = camera_source(ctx)
+    try:
+        refs = ctx.run('git', 'ls-remote', '--exit-code', url, f'refs/tags/{tag}', f'refs/tags/{tag}^{{}}',
+                       capture=True, env={'GIT_TERMINAL_PROMPT': '0'})
+    except Error as exc:
+        raise Error(f'Realistic requires Git access to the private {REALISTIC[0]} repository. '
+                    f'Sign in to Git, place a clone with {tag} beside the installer, or select Enhanced.') from exc
+    if commit not in {line.split()[0] for line in refs.splitlines() if line}:
+        raise Error(f'The Realistic camera tag {tag} does not match the pinned commit in {url}.')
+
+
 def camera_for(ctx, backend):
-    """Camera support is part of every Gazebo install, including static worlds."""
-    plugin_root = f"simulation/gazebo-{backend}/plugins"
-    camera = ctx.clone("https://github.com/Xovium-Tech/px4-gazebo-gstreamer-camera-plugin.git", "v0.3.0",
-                       plugin_root + "/camera/source", "6a2ab847fae0629b222867c09c19ca0cc77d6fdd")
-    outputs = []
-    for source, build, extra, libraries in [
-        (camera, ctx.managed(plugin_root + "/camera/build"), [], ["libGstPlaneCameraSystem.so"]),
-    ]:
-        ctx.run("cmake", "-S", source, "-B", build, f"-DGZ_DISTRO={backend}", "-DBUILD_TESTING=OFF",
-                "-DCMAKE_BUILD_TYPE=Release", *extra, env={"CC": "/usr/bin/gcc", "CXX": "/usr/bin/g++"})
-        ctx.run("cmake", "--build", build, "--parallel", ctx.options.jobs)
-        outputs.extend(build / name for name in libraries)
-    return outputs
+    """Build the selected streamer for this Gazebo ABI, including static worlds."""
+    folder = f"simulation/gazebo-{backend}/plugins/{camera_folder(ctx)}"
+    url, tag, commit = camera_source(ctx)
+    source = ctx.clone(url, tag, folder + '/source', commit)
+    build = ctx.managed(folder + '/build')
+    ctx.run("cmake", "-S", source, "-B", build, f"-DGZ_DISTRO={backend}", "-DBUILD_TESTING=OFF",
+            "-DCMAKE_BUILD_TYPE=Release", env={"CC": "/usr/bin/gcc", "CXX": "/usr/bin/g++"})
+    ctx.run("cmake", "--build", build, "--parallel", ctx.options.jobs)
+    return [build / streamer_attributes(gazebo_camera(ctx.config))['filename']]
 
 
 def terrain_for(ctx, backend):
