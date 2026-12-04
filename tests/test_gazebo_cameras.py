@@ -44,6 +44,27 @@ class GazeboCameraTests(unittest.TestCase):
         self.ctx.options = cli.parser().parse_args(args)
         return cli.configure(self.ctx, cli.selection(self.ctx.options))
 
+    def test_native_model_preserves_ports_hosts_and_authored_rates(self):
+        self.ctx.config['wizard']['gazebo_camera'] = 'realistic-rain'
+        path = profiles.write_owned(self.ctx, 'simulation/gazebo-jetty/models/native/model.sdf', SENSOR)
+        for _ in range(2):
+            gazebo_cameras.configure_model_file(self.ctx, path)
+        front, down = ET.parse(path).findall('.//sensor/plugin')
+        self.assertEqual(front.findtext('udp_port'), '5600')
+        self.assertEqual(down.findtext('udp_port'), '5701')
+        self.assertEqual(down.findtext('udp_host'), '127.0.0.1')
+        self.assertEqual(down.findtext('rate'), '24')
+        for plugin in (front, down):
+            self.assertEqual(plugin.get('name'), 'custom::GstRealisticCameraSystem')
+            self.assertEqual(plugin.findtext('rain_drops'), '64')
+            self.assertEqual(plugin.findtext('rain_rate_mm_h'), '12')
+        # Launcher refresh can revisit the annotated SDF without a new export.
+        self.ctx.config['wizard']['gazebo_camera'] = 'realistic'
+        gazebo_cameras.configure_model_file(self.ctx, path)
+        for plugin in ET.parse(path).findall('.//sensor/plugin'):
+            self.assertIsNone(plugin.find('rain_drops'))
+            self.assertIsNone(plugin.find('rain_rate_mm_h'))
+
     def test_portable_model_cache_switches_wet_dry_and_enhanced(self):
         shared = self.ctx.prefix / 'shared'
         bundle = shared / 'models/cessna/model.xovmodel'

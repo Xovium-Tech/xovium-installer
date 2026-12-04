@@ -175,6 +175,12 @@ def prepare_models(ctx, simulator):
     adopt(ctx)
 
 
+def portable_keys(ctx):
+    """Portable bundles own their model directories, including between exports."""
+    shared = ctx.prefix / 'shared'
+    return set(runtime_module(shared).bundles(shared))
+
+
 def adopt(ctx):
     """Recognize runtime-generated outputs when the installer later repairs assets."""
     from xovium.layout import SIMULATORS
