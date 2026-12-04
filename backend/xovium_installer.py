@@ -9,6 +9,7 @@ import re
 import shutil
 import sys
 
+from assets.shared.transform.camera_streams import GAZEBO_CAMERAS, gazebo_camera
 from installers import apps, ardupilot, gazebo, px4, ros
 from xovium.catalog import ARDUPILOT_VERSION, PUBLIC, PX4_VERSION, QGC_VERSION, dependencies, packages_for, resolve
 from xovium.core import Context, Error, uninstall, validate_zip
@@ -42,6 +43,8 @@ def parser():
                      help="Official Linux UE 5.6 ZIP; omit path only when already installed")
     cli.add_argument("--all", action="store_true", help="All PX4 sections and shared tools, including ROS 2. Supply the Unreal archive initially.")
     cli.add_argument("--gazebo-backend", choices=["harmonic", "jetty"], help="PX4/plugin ABI; remembered between runs")
+    cli.add_argument("--gazebo-camera", choices=GAZEBO_CAMERAS,
+                     help="RTP camera for PX4 Gazebo sessions (default enhanced). Realistic requires private Git access or a local clone.")
     cli.add_argument("--jobs", type=int, default=4)
     cli.add_argument("--prefix", metavar="PATH", help="New installation directory; remembered. Default: sibling folder ../xovium")
     cli.add_argument("--relocate", metavar="PATH", help="Move this kit's existing installation on the same filesystem; retain compatibility links")
@@ -69,7 +72,7 @@ def selection(options):
         raise Error("--ardupilot-model requires --ardupilot.")
     if options.ardupilot:
         unsupported = set(selected) - {"gazebo-harmonic", "gazebo-jetty", "qgc", "mavlink-router", "ros"}
-        if unsupported or options.gazebo_backend:
+        if unsupported or options.gazebo_backend or options.gazebo_camera:
             raise Error("Choose ArduPilot with native SITL or Gazebo Harmonic/Jetty. Install PX4 sections separately.")
         selected = ["ardupilot"] + ["ardupilot-" + n if n.startswith("gazebo-") else n for n in selected]
     if "ros" in selected:
@@ -122,6 +125,10 @@ def configure(ctx, selected):
     else:
         from xovium.simulation_profiles import defaults
         config['wizard'] = defaults(config)
+    if ctx.options.gazebo_camera:
+        if not config['gazebo_enabled']:
+            raise Error('Select --gazebo-jetty or --gazebo-harmonic with --gazebo-camera on a new installation.')
+        config['wizard']['gazebo_camera'] = ctx.options.gazebo_camera
     ctx.config = config
     from xovium.simulation_profiles import configure_shared
     return configure_shared(config)
@@ -152,6 +159,8 @@ def fingerprints(ctx, plan):
             config = {"version": ctx.config["qgc_version"]}
         elif name.startswith("gazebo"):
             config = {key: ctx.config[key] for key in ["backend", "plugins"]}
+        if name in ('gazebo-jetty', 'gazebo-harmonic'):
+            config['gazebo_camera'] = gazebo_camera(ctx.config)
         if name == 'gazebo-plugins':
             from xovium.simulation_profiles import get, selected
             wizard = ctx.config.get('wizard', {})
@@ -214,7 +223,8 @@ def install_plan(ctx, plan):
     # installation media. The saved plan still records the entire workspace.
     shared_tools = {'qgc', 'mavlink-router', 'ros'}
     ap_only = 'ardupilot' in ctx.selected
-    ros_only = 'ros' in ctx.selected and ctx.selected <= shared_tools and not ctx.options.gazebo_backend
+    ros_only = ('ros' in ctx.selected and ctx.selected <= shared_tools
+                and not ctx.options.gazebo_backend and not ctx.options.gazebo_camera)
     if ap_only:
         plan = [n for n in plan if n.startswith('ardupilot') or n in shared_tools]
     elif ros_only:
@@ -227,6 +237,8 @@ def install_plan(ctx, plan):
     signatures = fingerprints(ctx, plan)
     ctx.say(software(ctx.config, plan))
     ctx.say("Shared install directory: " + str(ctx.storage))
+    if 'gazebo-jetty' in plan or 'gazebo-harmonic' in plan:
+        ctx.say('Gazebo camera: ' + gazebo_camera(ctx.config))
     ctx.say("Order: " + " -> ".join(plan))
     for name in plan:
         ctx.say(f"  {'reuse' if ready(ctx, name, signatures[name]) else 'install/repair'}: {name}")
@@ -247,6 +259,7 @@ def install_plan(ctx, plan):
         ctx.say("Dry run complete; no downloads, builds, package changes or state writes.")
         return
     preflight(ctx, plan)
+    gazebo.check_camera_access(ctx, plan)
     from xovium.build_paths import prepare as prepare_build_path
     prepare_build_path(ctx, plan)
     ctx.state["config"] = ctx.config
@@ -311,6 +324,9 @@ def install_plan(ctx, plan):
 def main(argv=None):
     cli = parser()
     options = cli.parse_args(argv)
+    if options.gazebo_camera and (options.action != 'install' or options.print_prefix or options.status
+            or options.relocate or options.refresh_assets or options.refresh_launchers or options.refresh_unreal):
+        cli.error("--gazebo-camera is an installation option")
     if options.jobs < 1 or options.jobs > 128:
         cli.error("--jobs must be from 1 to 128")
     if options.relocate:
@@ -374,6 +390,8 @@ def main(argv=None):
                 print("Compatibility build path: " + str(ctx.prefix))
             config = ctx.state["config"]
             print(software(config, ctx.state["components"]))
+            if config.get("gazebo_enabled"):
+                print("Gazebo camera: " + gazebo_camera(config))
             for name, entry in ctx.state["components"].items():
                 print(f"{name}: {entry['status']} ({'artifacts present' if ready(ctx, name) else 'incomplete'})")
         return 0
@@ -389,7 +407,7 @@ def main(argv=None):
     if options.keep_system_packages:
         cli.error("--keep-system-packages is an uninstall option")
     selected = selection(options)
-    if not selected and not options.gazebo_backend:
+    if not selected and not options.gazebo_backend and not options.gazebo_camera:
         cli.print_help()
         return 0
     if options.dry_run:
