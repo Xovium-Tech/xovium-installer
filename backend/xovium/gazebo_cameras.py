@@ -1,43 +1,40 @@
 """Install one multi-camera streamer after Gazebo's rendering sensors system."""
-import importlib.util
 from pathlib import Path
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
 
+from assets.shared.transform.camera_streams import (configure, gazebo_camera, is_streamer,
+                                                   read_sdf, streamer_attributes)
 
-def configure_systems(parent, *, server_config=False):
+
+def configure_systems(parent, *, server_config=False, mode='enhanced'):
     attributes = dict(entity_name='*', entity_type='world') if server_config else {}
-    streamers = [node for node in parent.findall('plugin')
-                 if node.get('name') in ('custom::GstCameraSystem', 'custom::GstPlaneCameraSystem')
-                 or Path(node.get('filename', '')).name.removeprefix('lib').removesuffix('.so')
-                 in ('GstCameraSystem', 'GstPlaneCameraSystem')]
+    legacy = ('GstCameraSystem',)
+    streamers = [node for node in parent.findall('plugin') if is_streamer(node) or is_streamer(node, legacy)]
     for node in streamers:
-        legacy = (node.get('name') == 'custom::GstCameraSystem'
-                  or Path(node.get('filename', '')).name.removeprefix('lib').removesuffix('.so') == 'GstCameraSystem')
-        if legacy and list(node):
+        if is_streamer(node, legacy) and list(node):
             settings = ', '.join('<' + child.tag + '>' for child in node)
             raise ValueError('Cannot replace legacy GstCameraSystem with explicit settings: ' + settings
                              + '. Move UDP host/port and encoder settings to each RGB sensor\'s '
-                             'GstPlaneCameraSystem configuration (udp_host, udp_port, use_cuda); '
-                             'legacy RTMP output is not supported by the enhanced streamer.')
+                             'stream configuration (udp_host, udp_port, use_cuda). '
+                             'The multi-camera streamers do not support legacy RTMP output.')
     sensors = [node for node in parent.findall('plugin')
                if node.get('name') == 'gz::sim::systems::Sensors']
     if len(sensors) > 1:
         raise ValueError('Gazebo configuration contains duplicate Sensors systems')
-    enhanced = next((node for node in streamers
-                     if 'GstPlaneCameraSystem' in node.get('name', '')
-                     or 'GstPlaneCameraSystem' in node.get('filename', '')), None)
+    target = streamer_attributes(mode)
+    selected = next((node for node in streamers if node.get('name') == target['name']), None)
+    if selected is None:
+        selected = next((node for node in streamers if is_streamer(node)), ET.Element('plugin'))
     for node in streamers:
         parent.remove(node)
     if not sensors:
         sensor = ET.SubElement(parent, 'plugin', **attributes,
                                filename='gz-sim-sensors-system', name='gz::sim::systems::Sensors')
         ET.SubElement(sensor, 'render_engine').text = 'ogre2'
-    if enhanced is None:
-        enhanced = ET.Element('plugin', **attributes,
-                              filename='libGstPlaneCameraSystem.so', name='custom::GstPlaneCameraSystem')
-    parent.append(enhanced)
+    selected.attrib.update(attributes, **target)
+    parent.append(selected)
 
 
 def configure_file(ctx, path):
@@ -47,12 +44,12 @@ def configure_file(ctx, path):
     plugins = root.find('plugins') if root.tag == 'server_config' else root.find('world')
     if plugins is None or (root.tag != 'server_config' and not plugins.findall('plugin')):
         return
-    configure_systems(plugins, server_config=root.tag == 'server_config')
+    configure_systems(plugins, server_config=root.tag == 'server_config', mode=gazebo_camera(ctx.config))
     write_owned(ctx, path.relative_to(ctx.prefix).as_posix(), xml_text(root))
 
 
 def configure_model_file(ctx, path):
-    """Keep native PX4 RGB sensors streamable with the enhanced world system.
+    """Keep native PX4 RGB sensors in sync with the selected world system.
 
     Annotation is staged separately and published through the same ownership
     checks as other managed configuration. Original PX4 model sources remain
@@ -60,11 +57,7 @@ def configure_model_file(ctx, path):
     """
     from xovium.profiles import write_owned
     path = Path(path)
-    source = ctx.assets / 'shared/transform/camera_streams.py'
-    spec = importlib.util.spec_from_file_location('_xovium_camera_streams', source)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    root = module.read_sdf(path)[0].getroot()
+    root = read_sdf(path)[0].getroot()
     sensors = [{'name': sensor.get('name'), 'parent': link.get('name'), 'type': 'camera'}
                for link in root.iter('link') for sensor in link.findall('sensor')
                if sensor.get('type') == 'camera'
@@ -75,7 +68,8 @@ def configure_model_file(ctx, path):
         temporary = Path(temporary)
         staged = temporary / 'model.sdf'
         shutil.copy2(path, staged)
-        result = module.configure({'sensors': sensors}, 'gazebo', temporary)
+        result = configure({'sensors': sensors}, 'gazebo', temporary,
+                           gazebo_camera_mode=gazebo_camera(ctx.config))
         if staged.read_bytes() != path.read_bytes():
             write_owned(ctx, path.relative_to(ctx.prefix).as_posix(), staged.read_text())
     return result

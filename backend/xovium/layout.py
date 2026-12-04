@@ -92,11 +92,13 @@ def refresh(ctx):
             from xovium.gazebo_cameras import configure_file, configure_model_file
             from xovium import model_tool
             model_tool.adopt(ctx)
+            portable = model_tool.portable_keys(ctx)
             cameras = gazebo.camera_for(ctx, distro)
             base = ctx.prefix / f"simulation/gazebo-{distro}"
             configure_file(ctx, base / 'bridge/server.config')
             for path in (base / 'models').glob('*/model.sdf'):
-                configure_model_file(ctx, path)
+                if path.parent.name not in portable:
+                    configure_model_file(ctx, path)
             for path in (base / 'worlds').glob('*.sdf'):
                 configure_file(ctx, path)
             installed['gazebo-' + distro]['artifacts'] = sorted(
