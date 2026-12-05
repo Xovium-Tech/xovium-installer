@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 from xovium.core import Error
 from xovium import simulation_profiles as sp
-from xovium.gazebo_cameras import configure_systems
+from xovium.gazebo_cameras import configure_systems, gazebo_camera
 
 MODELS = {'x500': 4001, 'rc_cessna': 4003, 'standard_vtol': 4004, 'r1_rover': 4009}
 FG_MODELS = sp.FLIGHTGEAR_MODELS
@@ -16,6 +16,9 @@ WORLDS = ('default', 'baylands', 'forest', 'windy', 'generated', 'dynamic')
 
 def merge_selection(previous, request):
     result = dict(request)
+    # Older wizards and requests for other simulators retain the installed camera.
+    if 'gazebo_camera' not in request or not (request['jetty'] or request['harmonic']):
+        result['gazebo_camera'] = previous.get('gazebo_camera', 'enhanced')
     groups = [
         (('jetty', 'harmonic'), ('jetty', 'harmonic', 'backend', 'world', 'seed', 'gazebo_model', 'airspeed', 'lidar', 'camera')),
         (('flightgear',), ('flightgear', 'flightgear_model')),
@@ -134,11 +137,11 @@ def gazebo_settings(ctx, data):
     return result
 
 
-def custom_world(path):
+def custom_world(path, *, mode='enhanced'):
     root = sp.sdf(path, 'world')
     root.find('world').set('name', 'xovium_custom')
     if root.find('world').findall('plugin'):
-        configure_systems(root.find('world'))
+        configure_systems(root.find('world'), mode=mode)
     for uri in root.iter():
         if uri.tag not in ('uri', 'albedo_map', 'normal_map', 'roughness_map', 'metalness_map', 'emissive_map', 'light_map', 'diffuse', 'normal'):
             continue
@@ -156,6 +159,7 @@ def gazebo_profile(ctx, data, distro):
     item = sp.get(data, 'gazebo-' + distro)
     if not (base / 'models/x500/model.sdf').is_file():
         return
+    mode = gazebo_camera(ctx.config)
     profile = dict(data, gazebo_model=item['model'])
     if item['model'] == 'custom':
         profile['model_uri'] = 'model://custom' if 'shared_selection' in data else item['model_path']
@@ -167,12 +171,12 @@ def gazebo_profile(ctx, data, distro):
     write_owned(ctx, f'{relative}/models/{name}/model.config',
                 f'<?xml version="1.0"?><model><name>{name}</name><version>1.0</version><sdf version="1.9">model.sdf</sdf><description>Xovium wizard profile</description></model>\n')
     if item['world'] == 'custom':
-        write_owned(ctx, f'{relative}/worlds/xovium_custom.sdf', custom_world(Path(item['world_path'])))
+        write_owned(ctx, f'{relative}/worlds/xovium_custom.sdf', custom_world(Path(item['world_path']), mode=mode))
     root = ET.parse(base / 'bridge/server.config').getroot()
     plugins = root.find('plugins')
     if plugins is None:
         raise Error('Gazebo server configuration has no plugins section.')
-    configure_systems(plugins, server_config=True)
+    configure_systems(plugins, server_config=True, mode=mode)
     for plugin in list(plugins):
         if 'dynamic-terrain' in plugin.get('filename', ''):
             plugins.remove(plugin)
@@ -199,7 +203,7 @@ def gazebo_profile(ctx, data, distro):
                 copy.attrib.pop('entity_name', None)
                 copy.attrib.pop('entity_type', None)
                 world.append(copy)
-        configure_systems(world)
+        configure_systems(world, mode=mode)
         write_owned(ctx, relative + '/worlds/xovium_terrain.sdf', xml_text(world_root))
 
 

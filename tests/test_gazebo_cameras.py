@@ -44,6 +44,130 @@ class GazeboCameraTests(unittest.TestCase):
         self.ctx.options = cli.parser().parse_args(args)
         return cli.configure(self.ctx, cli.selection(self.ctx.options))
 
+    def test_repair_remembers_selection_and_invalidates_only_gazebo(self):
+        self.assertEqual(gazebo.gazebo_camera(self.ctx.config), 'enhanced')
+        with self.assertRaisesRegex(Error, 'gazebo-jetty'):
+            self.configure('--gazebo-camera', 'realistic')
+        plan = self.configure('--gazebo-jetty', '--gazebo-harmonic')
+        self.ctx.state.update(config=self.ctx.config, components={'gazebo-jetty': {}})
+        with patch.object(cli, 'recipe_hash', return_value='same-recipe'):
+            before = cli.fingerprints(self.ctx, plan)
+            self.configure('--gazebo-camera', 'realistic-rain')
+            after = cli.fingerprints(self.ctx, plan)
+        self.assertEqual(before['px4'], after['px4'])
+        for name in ('gazebo-jetty', 'gazebo-harmonic'):
+            self.assertNotEqual(before[name], after[name])
+        self.ctx.state['config'] = self.ctx.config
+        self.configure('--gazebo-jetty')
+        self.assertEqual(gazebo.gazebo_camera(self.ctx.config), 'realistic-rain')
+
+    def test_private_source_optional_and_checked_before_install(self):
+        plan = ['gazebo-jetty']
+        with patch.object(self.ctx, 'run', side_effect=Error('access denied')) as run:
+            gazebo.check_camera_access(self.ctx, plan)
+            run.assert_not_called()
+            self.ctx.config['wizard']['gazebo_camera'] = 'realistic'
+            with self.assertRaisesRegex(Error, 'private'):
+                gazebo.check_camera_access(self.ctx, plan)
+        with patch.object(self.ctx, 'run', return_value='bad refs/tags/v0.4.0'):
+            with self.assertRaisesRegex(Error, 'pinned commit'):
+                gazebo.check_camera_access(self.ctx, plan)
+        self.assertFalse(self.ctx.state_file.exists())
+        sibling = self.root.parent / gazebo.REALISTIC[0]
+        (sibling / '.git').mkdir(parents=True)
+        self.assertEqual(gazebo.camera_source(self.ctx)[0], sibling.as_uri())
+
+    def test_build_paths_and_launchers_match_each_selection(self):
+        for distro in ('harmonic', 'jetty'):
+            for mode in ('enhanced', 'realistic-rain', 'realistic', 'enhanced'):
+                self.ctx.config['wizard']['gazebo_camera'] = mode
+                enhanced = mode == 'enhanced'
+                source = gazebo.ENHANCED if enhanced else gazebo.REALISTIC
+                library = 'libGstPlaneCameraSystem.so' if enhanced else 'libGstRealisticCameraSystem.so'
+                with patch.object(self.ctx, 'clone') as clone, patch.object(self.ctx, 'run') as run:
+                    artifact, = gazebo.camera_for(self.ctx, distro)
+                    self.assertEqual(clone.call_args.args[1::2], source[1:])
+                    self.assertIn('-DGZ_DISTRO=' + distro, run.call_args_list[0].args)
+                self.assertEqual(artifact.name, library)
+                env = gazebo.gazebo_environment(self.ctx, distro)
+                paths = env['GZ_SIM_SYSTEM_PLUGIN_PATH'].split(':')
+                self.assertEqual([p for p in paths if '/plugins/camera' in p], [str(artifact.parent)])
+
+    def test_switch_preserves_portable_model_and_updates_native_camera(self):
+        ctx = self.ctx
+        shared_assets.ensure(ctx)
+        source = ctx.managed('px4/source')
+        server = source / 'src/modules/simulation/gz_bridge/server.config'
+        server.parent.mkdir(parents=True)
+        server.write_text('<server_config><plugins/></server_config>')
+        gz = source / 'Tools/simulation/gz'
+        (gz / 'worlds').mkdir(parents=True)
+        (gz / 'worlds/default.sdf').write_text('<sdf><world name="default"/></sdf>')
+        for key in ('rc_cessna', 'x500'):
+            model = gz / 'models' / key
+            model.mkdir(parents=True)
+            (model / 'model.sdf').write_text(SENSOR)
+        base = gazebo.resources(ctx, 'jetty')
+        # A shared bundle takes over the Cessna directory after first install.
+        ctx.managed('shared/models/cessna/model.xovmodel').write_bytes(b'local bundle')
+        portable = base / 'models/rc_cessna'
+        (portable / 'model.sdf').write_text('<sdf><model name="edited"/></sdf>')
+        (portable / 'mesh.obj').write_text('converted mesh')
+        before = model_cache.inventory(portable)
+        for mode in ('realistic-rain', 'enhanced'):
+            ctx.config['wizard']['gazebo_camera'] = mode
+            gazebo.resources(ctx, 'jetty')
+            self.assertEqual(model_cache.inventory(portable), before)
+            sensors = ET.parse(base / 'models/x500/model.sdf').findall('.//sensor/plugin')
+            self.assertEqual(len(sensors), 2)
+            for plugin in sensors:
+                self.assertEqual('Realistic' in plugin.get('filename'), mode == 'realistic-rain')
+                self.assertEqual(plugin.findtext('rain_drops'), '64' if mode == 'realistic-rain' else None)
+
+    def test_one_streamer_after_sensors_on_each_profile_refresh(self):
+        for server in (False, True):
+            parent = ET.fromstring("""<plugins>
+                <plugin name="custom::GstPlaneCameraSystem"/>
+                <plugin filename="libGstRealisticCameraSystem.so"/>
+                <plugin name="custom::GstCameraSystem"/>
+                <plugin name="gz::sim::systems::Sensors"/>
+                <plugin name="custom::DynamicTerrainSystem"/>
+            </plugins>""")
+            for mode in ('realistic', 'realistic-rain', 'enhanced'):
+                gazebo_cameras.configure_systems(parent, server_config=server, mode=mode)
+                system = 'GstPlaneCameraSystem' if mode == 'enhanced' else 'GstRealisticCameraSystem'
+                self.assertEqual([node.get('name') for node in parent], [
+                    'gz::sim::systems::Sensors', 'custom::DynamicTerrainSystem', 'custom::' + system])
+                self.assertEqual(parent[-1].get('filename'), 'lib' + system + '.so')
+                self.assertEqual(parent[-1].get('entity_type'), 'world' if server else None)
+        conflict = ET.fromstring('<world><plugin name="custom::GstCameraSystem"><rtmp/></plugin></world>')
+        with self.assertRaisesRegex(ValueError, 'explicit settings'):
+            gazebo_cameras.configure_systems(conflict, mode='realistic')
+
+    def test_generated_terrain_world_and_server_follow_camera_changes(self):
+        data = self.ctx.config['wizard']
+        data['shared_selection']['world'] = 'dynamic'
+        for distro in ('harmonic', 'jetty'):
+            base = self.ctx.prefix / ('simulation/gazebo-' + distro)
+            for name, text in {
+                'models/x500/model.sdf': '<sdf/>',
+                'bridge/server.config': '<server_config><plugins/></server_config>',
+                'worlds/dynamic_terrain.sdf': '<sdf><world name="terrain">'
+                    '<plugin name="custom::GstPlaneCameraSystem"/></world></sdf>',
+            }.items():
+                profiles.write_owned(self.ctx, (base / name).relative_to(self.ctx.prefix), text)
+            for mode in ('realistic-rain', 'enhanced'):
+                data['gazebo_camera'] = mode
+                gazebo_cameras.configure_file(self.ctx, base / 'bridge/server.config')
+                profiles.gazebo_profile(self.ctx, data, distro)
+                for name in ('bridge/server.config', 'bridge/wizard-server.config', 'worlds/xovium_terrain.sdf'):
+                    tree = ET.parse(base / name)
+                    names = [p.get('name') for p in tree.findall('.//plugin')]
+                    camera, = [name for name in names if 'Gst' in name]
+                    self.assertEqual('Realistic' in camera, mode == 'realistic-rain')
+                    self.assertLess(names.index('gz::sim::systems::Sensors'), names.index(camera))
+                self.assertEqual(names.count('custom::DynamicTerrainSystem'), 1)
+
     def test_native_model_preserves_ports_hosts_and_authored_rates(self):
         self.ctx.config['wizard']['gazebo_camera'] = 'realistic-rain'
         path = profiles.write_owned(self.ctx, 'simulation/gazebo-jetty/models/native/model.sdf', SENSOR)
