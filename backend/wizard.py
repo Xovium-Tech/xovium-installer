@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import traceback
 
+from assets.shared.transform.camera_streams import GAZEBO_CAMERAS, gazebo_camera
 import xovium_installer as cli
 from xovium.core import Context, Error
 from xovium.paths import location, validate_path
@@ -52,6 +53,10 @@ def validate(data, root):
     if isinstance(data, dict) and data.get('schema') == 5: expected.add('shared_selection')
     if isinstance(data, dict) and data.get('schema') == 5 and 'ros' in data:
         expected.add('ros')
+    if isinstance(data, dict) and 'gazebo_camera' in data:
+        expected.add('gazebo_camera')
+        if not isinstance(data['gazebo_camera'], str) or data['gazebo_camera'] not in GAZEBO_CAMERAS:
+            raise Error('Unknown Gazebo camera selection.')
     if not isinstance(data, dict) or set(data) != expected:
         raise Error('Invalid wizard request fields; reopen the wizard and review the selection.')
     if data['schema'] not in (1, 2, 3, 4, 5) or data['autopilot'] != 'PX4' or data['mode'] != 'SITL':
@@ -67,6 +72,8 @@ def validate(data, root):
     if data['backend'] not in ('jetty', 'harmonic'):
         raise Error('Unknown Gazebo backend.')
     gazebo = data['jetty'] or data['harmonic']
+    if not gazebo and data.get('gazebo_camera', 'enhanced') != 'enhanced':
+        raise Error('Realistic cameras require a Gazebo simulator.')
     if gazebo and not data[data['backend']]:
         raise Error('The active Gazebo backend must also be checked.')
     if data['world'] not in profiles.WORLDS or data['gazebo_model'] not in profiles.MODELS:
@@ -113,6 +120,8 @@ def arguments(data):
     if data.get('ros'): args.append('--ros')
     if data['jetty'] or data['harmonic']:
         args += ['--gazebo-backend', data['backend']]
+        if 'gazebo_camera' in data:
+            args += ['--gazebo-camera', data['gazebo_camera']]
         if any(simulation_profiles.selected(data, name) and simulation_profiles.get(data, name)['dynamic_terrain'] for name in ('gazebo-jetty', 'gazebo-harmonic')):
             args.append('--gazebo-plugins')
     if data['unreal']:
@@ -200,6 +209,7 @@ def main():
             print(int('ardupilot-gazebo-' + distro in config.get('requested', [])))
         for tool in ('mavlink-router', 'ros'):
             print(int(tool in config.get('requested', [])))
+        print(gazebo_camera(config))
     elif options.uninstall or options.uninstall_preview:
         return cli.main(['uninstall'] + (['--dry-run'] if options.uninstall_preview else []))
     else:

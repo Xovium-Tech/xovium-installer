@@ -79,6 +79,11 @@ struct Selection {
     int qgcVersion = 0, px4Version = 0;
     RouterPorts routerPorts = defaultRouterPorts;
     int backend = 0, seed = 42, jobs = 4;
+    int gazeboCamera = 0;
+    bool wetCover = false;
+    const char* cameraMode() const {
+        return gazebo() && gazeboCamera == 1 ? (wetCover ? "realistic-rain" : "realistic") : "enhanced";
+    }
     std::array<char, 4096> prefix{}, archive{};
     SharedSelection shared;
     bool selected(int i) const {
@@ -140,6 +145,7 @@ struct Selection {
         flag("unreal", unreal); flag("isaac_sih", false); flag("isaac_physx", isaacPhysx);
         flag("qgc", qgc); flag("router", router); flag("ros", ros); flag("airspeed", false); flag("lidar", false);
         flag("camera", false); flag("license", license);
+        str("gazebo_camera", cameraMode());
         out << "\"seed\":" << seed << ",\"jobs\":" << jobs << "\n}\n";
         return out.str();
     }
@@ -163,6 +169,7 @@ struct App {
     bool simulatorTabsInitialized = false, toolsEdited = false, sharedEdited = false;
     RouterPorts routerDraft = defaultRouterPorts;
     bool previewOk = false, removalReady = false, removeConfirmed = false;
+    bool cameraEdited = false;
     bool autoScroll = true, closeRequested = false, wrapLogs = true;
     bool prefixEdited = false, previewPending = false, resetLog = true;
     uint64_t logRevision = 0;
@@ -276,23 +283,32 @@ struct App {
                         if (std::getline(stream, existing) && existing == "installed") installedPx4 = px4Version;
                     }
                     std::string world, model, modelPath, modelBase;
-                    if (!sharedEdited && std::getline(stream, world) && std::getline(stream, model) &&
+                    if (std::getline(stream, world) && std::getline(stream, model) &&
                         std::getline(stream, modelPath) && std::getline(stream, modelBase)) {
-                        for (int i = 0; i < IM_ARRAYSIZE(sharedWorldIds); ++i) if (world == sharedWorldIds[i]) s.shared.world = i;
-                        for (int i = 0; i < IM_ARRAYSIZE(sharedModelIds); ++i) if (model == sharedModelIds[i]) s.shared.model = i;
-                        for (int i = 0; i < 2; ++i) if (modelBase == sharedModelIds[i]) s.shared.baseModel = i;
-                        if (modelPath.size() < s.shared.modelPath.size())
-                            std::snprintf(s.shared.modelPath.data(), s.shared.modelPath.size(), "%s", modelPath.c_str());
-                        std::string vehicle, harmonic, jetty;
-                        if (std::getline(stream, vehicle) && std::getline(stream, harmonic) && std::getline(stream, jetty)) {
+                        if (!sharedEdited) {
+                            for (int i = 0; i < IM_ARRAYSIZE(sharedWorldIds); ++i) if (world == sharedWorldIds[i]) s.shared.world = i;
+                            for (int i = 0; i < IM_ARRAYSIZE(sharedModelIds); ++i) if (model == sharedModelIds[i]) s.shared.model = i;
+                            for (int i = 0; i < 2; ++i) if (modelBase == sharedModelIds[i]) s.shared.baseModel = i;
+                            if (modelPath.size() < s.shared.modelPath.size())
+                                std::snprintf(s.shared.modelPath.data(), s.shared.modelPath.size(), "%s", modelPath.c_str());
+                        }
+                    }
+                    std::string vehicle, harmonic, jetty;
+                    if (std::getline(stream, vehicle) && std::getline(stream, harmonic) && std::getline(stream, jetty)) {
+                        if (!sharedEdited) {
                             s.apModel = vehicle == "iris" ? 2 : vehicle == "r1_rover" ? 1 : 0;
                             s.apHarmonic = harmonic == "1"; s.apJetty = jetty == "1";
-                            std::string router, ros;
-                            if (!toolsEdited && std::getline(stream, router) && std::getline(stream, ros)) {
-                                s.ros = ros == "1";
-                                s.router = s.ros || router == "1";
-                            }
                         }
+                        std::string router, ros;
+                        if (std::getline(stream, router) && std::getline(stream, ros) && !toolsEdited) {
+                            s.ros = ros == "1";
+                            s.router = s.ros || router == "1";
+                        }
+                    }
+                    std::string camera;
+                    if (std::getline(stream, camera) && !cameraEdited) {
+                        s.wetCover = camera == "realistic-rain";
+                        s.gazeboCamera = (camera == "realistic" || s.wetCover) ? 1 : 0;
                     }
                 } else error = worker.output + worker.diagnostics;
                 worker.output.clear(); job = Job::None;
@@ -557,6 +573,19 @@ void simulators(App& a) {
                     ui::SetNextItemWidth(200); ui::Combo("Active PX4 backend", &s.backend, "Jetty\0Harmonic\0");
                     hint("Both can be installed. One Gazebo ABI is active in PX4; switching later requires a rebuild.");
                 } else if (s.gazebo()) s.backend = s.jetty ? 0 : 1;
+                if (s.gazebo()) {
+                    ui::SetNextItemWidth(200);
+                    if (ui::Combo("Gazebo camera", &s.gazeboCamera, "Enhanced\0Realistic\0")) {
+                        a.cameraEdited = true; a.previewOk = false;
+                    }
+                    if (s.gazeboCamera == 1) {
+                        hint("Blur, shake, vibration and rolling shutter. Requires private Git access or a local clone.");
+                        if (ui::Checkbox("Rain on camera cover", &s.wetCover)) {
+                            a.cameraEdited = true; a.previewOk = false;
+                        }
+                        if (s.wetCover) hint("Starts with 64 drops per cover. Rain falls at 12 mm/h. Collection depends on camera motion and orientation.");
+                    } else hint("Streams the original RGB camera views over RTP/H.264.");
+                }
                 requirements(s.backend);
                 section("UNREAL ENGINE");
                 ui::BeginDisabled(!s.px4().nativeBridges); ui::Checkbox("Unreal Engine 5", &s.unreal); ui::EndDisabled();
@@ -755,6 +784,8 @@ void reviewPage(App& a) {
         add(s.unreal,"UE 5.6.1"); add(s.isaacPhysx,"Isaac Sim (PhysX)");
         line("Simulators", chosen);
         if (s.gazebo()) line("Gazebo backend", s.backend == 0 ? "Jetty" : "Harmonic");
+        if (s.gazebo()) line("Gazebo camera", s.gazeboCamera == 0 ? "Enhanced" :
+                             s.wetCover ? "Realistic with rain (12 mm/h)" : "Realistic");
         line("Shared world", sharedWorlds[s.shared.world]);
         line("Shared model", sharedModels[s.shared.model]);
         if (s.shared.model == 2) {
