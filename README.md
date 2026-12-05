@@ -125,13 +125,27 @@ simulator and default vehicle choices.
 See the upstream [SITL guide](https://ardupilot.org/dev/docs/using-sitl-for-ardupilot-testing.html)
 and [Gazebo integration](https://ardupilot.org/dev/docs/sitl-with-gazebo.html).
 
+### Choose the Gazebo camera for PX4
+
+Open **Simulators → Recommended → Gazebo camera** after selecting Jetty or Harmonic. **Enhanced** is the default. **Realistic** adds optical blur, rolling shutter, mount shake and vibration to the encoded RGB video. Check **Rain on camera cover** to start with 64 deposits per cover and 12 mm/h of rain. Subsequent collection depends on motion and orientation. These settings leave world weather and Gazebo image topics unchanged.
+
+The selection applies to all installed PX4 Gazebo versions. The installer remembers it across repairs, launcher refreshes and shared model conversions. Realistic uses the private `gz-gstreamer-realistic-camera-plugin` at `v0.4.0`. Place a Git clone containing that tag next to the installer folder, or configure Git with HTTPS read access to the repository. Enhanced needs no private access.
+
+Preview a new installation or a change to an existing one from the terminal. Use `enhanced`, `realistic` or `realistic-rain` and remove `--dry-run` to apply the installation plan.
+
+```bash
+./install.sh --cli --gazebo-jetty --gazebo-camera realistic-rain --dry-run
+./install.sh --cli --gazebo-harmonic --gazebo-camera realistic --dry-run
+./install.sh --cli --gazebo-camera enhanced --dry-run  # existing Gazebo installation
+```
+
 ### Default plane cameras for PX4
 
 The shared Cessna includes `camera_front` and `camera_down`, each with 1280×960 pixels, 30 Hz, a 1.74 radian horizontal field of view, and a 6000 m far clip. They attach directly to `base_link`, without changing the plane's mass, geometry or collisions. Front is 0.85 m forward and 0.15 m above the origin, with a 0.1 m near clip. Bottom is 0.10 m below the origin and points downward; its 0.01 m near clip keeps ground visible while parked. Edit their mounts and optics in **Sensors → Change model**. Upgrades add these defaults to untouched Cessna bundles; edited bundles are preserved.
 
 | Simulator | Access |
 | --- | --- |
-| Gazebo Harmonic / Jetty | Both cameras stream RTP/H.264: front UDP **5600**, bottom **5601**. The enhanced camera plugin is installed even without dynamic terrain. |
+| Gazebo Harmonic / Jetty | Both cameras stream RTP/H.264 over UDP **5600** (front) and **5601** (bottom). Both plugins work with static and dynamic terrain. |
 | Isaac | Both authored cameras are discovered by the native camera extension and stream to **5600 / 5601**. Existing camera-host overrides remain available. |
 | SIH with Isaac viewer | `--camera front` or `--camera bottom`; `onboard` remains an alias for front. RTP is also available when the native Isaac camera component is installed; `--no-camera` disables streaming. Physics-only SIH has no renderer. |
 | Unreal | `--camera front` or `--camera bottom`, or keys **1** (chase), **2** (front), **3** (bottom). Authored views retain their field of view and aspect ratio. These are player views, without an RTP sender. |
@@ -145,7 +159,7 @@ Pass simulator options after `--`, for example:
 "$XOVIUM_PREFIX/scripts/run.sh" sih --model cessna -- --camera bottom
 ```
 
-For Gazebo, camera terrain is rendered in the server's Sensors scene. A missing terrain surface in the GUI scene does not indicate missing camera terrain. A camera-less model does not start that rendering scene. Use the shared Cessna above; native camera-equipped PX4 models also receive compatible streaming metadata. Custom legacy `GstCameraSystem` world settings require migration to each sensor's `GstPlaneCameraSystem` settings; the installer stops rather than discarding those explicit settings.
+For Gazebo, camera terrain is rendered in the server's Sensors scene. A missing terrain surface in the GUI scene does not indicate missing camera terrain. A camera-less model does not start that rendering scene. Use the shared Cessna above; native camera-equipped PX4 models also receive compatible streaming metadata. Move explicit legacy `GstCameraSystem` world settings to the selected streamer's sensor plugins before upgrading. The installer stops if it encounters unmigrated settings.
 
 The wizard offers **Baylands** or **dynamic_terrain**, and **Cessna**, **rover**, or **your own model**. Each choice supplies the default for every installed simulator, including simulators retained from an earlier installation. PX4's simulator-specific bundled assets remain available in its source tree. Telemetry ports can be changed under MAVLink Router → Advanced.
 
