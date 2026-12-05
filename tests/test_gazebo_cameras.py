@@ -44,6 +44,27 @@ class GazeboCameraTests(unittest.TestCase):
         self.ctx.options = cli.parser().parse_args(args)
         return cli.configure(self.ctx, cli.selection(self.ctx.options))
 
+    def test_wizard_round_trip_and_legacy_requests(self):
+        data = simulation_profiles.defaults(self.ctx.config)
+        data.update(schema=5, autopilot='PX4', mode='SITL', prefix=str(self.ctx.prefix),
+                    unreal_archive='', jobs=1, qgc_version=catalog.QGC_VERSION,
+                    router_ports=dict(router_config.DEFAULTS))
+        old = wizard.validate(data, self.root)
+        self.assertNotIn('--gazebo-camera', wizard.arguments(old))
+        for mode in ('enhanced', 'realistic', 'realistic-rain'):
+            selection = wizard.validate(dict(data, gazebo_camera=mode), self.root)
+            self.configure(*wizard.arguments(selection))
+            previous = self.ctx.config['wizard']
+            self.assertEqual(previous['gazebo_camera'], mode)
+            self.assertEqual(profiles.merge_selection(previous, old)['gazebo_camera'], mode)
+            other = dict(selection, jetty=False, harmonic=False, sih=True, gazebo_camera='enhanced')
+            self.assertEqual(profiles.merge_selection(previous, other)['gazebo_camera'], mode)
+        for invalid in ('unknown', 0, None, ['enhanced']):
+            with self.assertRaisesRegex(Error, 'camera'):
+                wizard.validate(dict(data, gazebo_camera=invalid), self.root)
+        with self.assertRaisesRegex(Error, 'Gazebo'):
+            wizard.validate(dict(data, jetty=False, harmonic=False, sih=True, gazebo_camera='realistic'), self.root)
+
     def test_repair_remembers_selection_and_invalidates_only_gazebo(self):
         self.assertEqual(gazebo.gazebo_camera(self.ctx.config), 'enhanced')
         with self.assertRaisesRegex(Error, 'gazebo-jetty'):
