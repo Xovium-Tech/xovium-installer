@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -67,6 +68,21 @@ def world_settings(path):
         raise ValueError('Spawn at the origin with a finite yaw')
     heading = (90 - math.degrees(pose[5])) % 360
     return root, f'{lat:.8f},{lon:.8f},{alt:.3f},{heading:.4f}', pose[5]
+
+
+def iris_declination(source, home):
+    """Seed native Iris yaw alignment before GPS supplies the automatic declination."""
+    lat, lon = map(float, home.split(',')[:2])
+    # Use the magnetic tables bundled with this SITL build. The lookup excludes
+    # the upper grid edges, which are valid coordinates in the world editor.
+    module = source / 'modules/mavlink/pymavlink/mavextra.py'
+    if not module.is_file():
+        raise ValueError(f'Missing ArduPilot magnetic tables at {module}. Repair the ArduPilot installation.')
+    lookup = runpy.run_path(str(module))['get_mag_field_ef']
+    field = lookup(min(lat, math.nextafter(90, 0)), min(lon, math.nextafter(180, 0)))
+    if not field or not math.isfinite(field[0]):
+        raise ValueError('No magnetic declination for the SITL home')
+    return math.radians(field[0])
 
 
 def fields(element, **values):
@@ -211,6 +227,16 @@ def main():
     params = ','.join(str(source / 'Tools/autotest' / file) for file in defaults)
     if key == 'r1_rover' and not gazebo:
         params += ',' + str(PREFIX / 'scripts/lib/ardupilot-rover.parm')
+    if key == 'iris':
+        # Session defaults preserve saved parameters and COMPASS_AUTODEC.
+        iris = session / 'iris.parm'
+        if gazebo:
+            # gazebo-iris.parm assumes an IR-LOCK beacon. The bundled Iris has
+            # no such sensor, so use a normal LAND without a precision retry.
+            iris.write_text('PLND_ENABLED 0\n')
+        else:
+            iris.write_text(f"COMPASS_DEC {iris_declination(source, config['home']):.10f}\n")
+        params += ',' + str(iris)
     os.execv(executable, [executable, '-S', '--model', 'JSON' if gazebo else frame,
                          '--defaults', params, '--home', config['home'], '--sysid', str(config['sysid']),
                          '--serial0', f"udpclient:127.0.0.1:{config['port']}", '--serial1', 'none', '--serial2', 'none'])
