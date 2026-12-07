@@ -1,6 +1,7 @@
 """Opt-in live SITL test. Run with pymavlink installed and a managed prefix."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -10,16 +11,22 @@ import time
 from pymavlink import mavutil
 
 
+def heading_error(a, b):
+    return abs((a - b + 180) % 360 - 180)
+
+
 def smoke(prefix, simulator, model, port, timeout):
     link = mavutil.mavlink_connection(f'udpin:127.0.0.1:{port}')
     env = dict(os.environ, XOVIUM_AP_GCS_PORT=str(port))
     proc = subprocess.Popen([prefix / 'scripts/run.sh', simulator, '--model', model, '--headless',
-                             '--no-qgc', '--no-router', '--output', 'files'], env=env)
+                             '--no-qgc', '--no-router', '--no-ros', '--output', 'files'], env=env)
     try:
         until = time.monotonic() + timeout
         heartbeat, position, version, first, last = None, None, None, None, None
         request = 0
         fix = False
+        native_iris = simulator == 'ardupilot' and model == 'iris'
+        true_heading = None
         while time.monotonic() < until:
             if proc.poll() is not None:
                 raise RuntimeError(f'{model} session exited with status {proc.returncode}')
@@ -35,7 +42,12 @@ def smoke(prefix, simulator, model, port, timeout):
                 link.mav.command_long_send(heartbeat.get_srcSystem(), 1, mavutil.mavlink.MAV_CMD_REQUEST_MESSAGE,
                                            0, mavutil.mavlink.MAVLINK_MSG_ID_AUTOPILOT_VERSION, 0, 0, 0, 0, 0, 0)
                 link.mav.request_data_stream_send(heartbeat.get_srcSystem(), 1, mavutil.mavlink.MAV_DATA_STREAM_ALL, 5, 1)
+                if native_iris and true_heading is None:
+                    link.mav.command_long_send(heartbeat.get_srcSystem(), 1, mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL,
+                                               0, mavutil.mavlink.MAVLINK_MSG_ID_SIMSTATE, 100000, 0, 0, 0, 0, 0)
                 request = time.monotonic() + 2
+            if kind == 'SIMSTATE':
+                true_heading = math.degrees(message.yaw) % 360
             if kind == 'AUTOPILOT_VERSION':
                 version = tuple((message.flight_sw_version >> n) & 255 for n in (24, 16, 8))
             if kind == 'ATTITUDE':
@@ -45,16 +57,22 @@ def smoke(prefix, simulator, model, port, timeout):
                 fix = message.fix_type >= 3
             if kind == 'GLOBAL_POSITION_INT' and fix:
                 position = message
+            # Sample after the GPS update that used to disturb initial EKF yaw.
+            if native_iris and (not position or position.time_boot_ms < 25000 or true_heading is None):
+                continue
             if heartbeat and position and version and first is not None and last - first >= 2000:
-                log = max((prefix / 'runtime/sessions' / (simulator + '-0')).glob('*/sitl.json'),
-                          key=lambda p: p.stat().st_mtime_ns)
+                log = next((prefix / 'runtime/sessions' / (simulator + '-0')).glob(f'*-{proc.pid}/sitl.json'))
                 config = json.loads(log.read_text())
                 lat, lon, alt, heading = map(float, config['home'].split(','))
                 assert version == (4, 6, 3), version
                 assert heartbeat.get_srcSystem() == config['sysid']
+                if native_iris and not (heading_error(true_heading, heading) <= .5 and position.hdg != 65535
+                                        and heading_error(position.hdg / 100, true_heading) <= 1):
+                    raise RuntimeError(f'Iris heading mismatch at {position.time_boot_ms} ms. '
+                                       f'World {heading}, SIMSTATE {true_heading}, estimate {position.hdg / 100}')
                 if (abs(position.lat / 1e7 - lat) >= .0002 or abs(position.lon / 1e7 - lon) >= .0002
                         or abs(position.alt / 1000 - alt) >= 5 or abs(position.relative_alt) >= 5000
-                        or position.hdg == 65535 or abs((position.hdg / 100 - heading + 180) % 360 - 180) > 20):
+                        or position.hdg == 65535 or heading_error(position.hdg / 100, heading) > 20):
                     continue  # GPS can acquire a fix before the EKF initializes its origin.
                 print(f'PASS {simulator} {model} | {version} | SYSID {config["sysid"]} | '
                       f'{last - first} ms of attitude | {position}', flush=True)
