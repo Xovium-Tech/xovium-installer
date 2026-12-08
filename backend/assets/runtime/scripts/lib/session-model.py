@@ -9,7 +9,7 @@ import sys
 import zipfile
 
 from ardupilot import SIMULATORS as ARDUPILOT_SIMULATORS
-from gazebo_model import native_models, prepare as prepare_gazebo
+from gazebo_model import has_battery, native_models, prepare as prepare_gazebo
 
 SIMULATORS = ('gazebo-jetty', 'gazebo-harmonic', 'flightgear', 'isaac', 'sih', 'unreal-engine', *ARDUPILOT_SIMULATORS)
 PREFIX = Path(__file__).resolve().parents[2]
@@ -164,6 +164,11 @@ def launch(prefix, name, count, arguments):
             env['XOVIUM_UE_MODEL'] = f'/Game/Models/{key}/{key}.{key}'
             env['XOVIUM_UE_CAMERA_SCENE'] = str(base / 'models' / key / 'scene.json')
             env['XOVIUM_UE_SENSOR_MODEL'] = str(base / 'models' / key / 'project.json')
+    elif name == 'px4-gazebo' and env.get('XOVIUM_GAZEBO_BATTERY') == '1':
+        # A direct launch can use a saved rover profile without a session wrapper.
+        model = Path(env['PX4_GZ_MODELS']) / env['PX4_SIM_MODEL'].removeprefix('gz_') / 'model.sdf'
+        if not has_battery(model):
+            env['XOVIUM_GAZEBO_BATTERY'] = '0'
     os.execvpe(command[0], [*command, *user], env)
 
 
