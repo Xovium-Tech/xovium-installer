@@ -9,6 +9,7 @@ SIMULATORS = ('gazebo-jetty', 'gazebo-harmonic')
 MODEL_KEY = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,127}')
 AIRFRAME = re.compile(r'([1-9][0-9]*)_gz_([A-Za-z_][A-Za-z0-9_]*)')
 TERRAIN_CONFIG = 'custom::DynamicTerrainConfig'
+BATTERY_SYSTEM = 'xovium::DroneBatterySystem'
 
 
 def _key(value):
@@ -107,6 +108,44 @@ def _model_has_airspeed(path, roots, seen=None):
     return False
 
 
+def _merged_plugins(path, roots, seen):
+    """Only merged includes share the entity where the pack reads its motors."""
+    path = path.resolve()
+    if path in seen:
+        return
+    seen.add(path)
+    model = _xml(path).find('model')
+    if model is None:
+        return
+    yield from model.findall('plugin')
+    for include in model.findall('include'):
+        if include.get('merge') not in ('true', '1'):
+            continue
+        key = (include.findtext('uri') or '').strip().removeprefix('model://')
+        if not MODEL_KEY.fullmatch(key):
+            continue
+        for root in roots:
+            child = root / key / 'model.sdf'
+            if child.is_file():
+                yield from _merged_plugins(child, roots, seen)
+                break
+
+
+def has_battery(source):
+    """A saved PX4 wrapper can omit the pack when the default model is a rover."""
+    return _xml(source).find(f"model/plugin[@name='{BATTERY_SYSTEM}']") is not None
+
+
+def supports_battery(source, roots):
+    if not source.is_file():
+        return False
+    plugins = list(_merged_plugins(source, roots, set()))
+    if any(p.get('name') == BATTERY_SYSTEM for p in plugins):
+        raise ValueError(f'{source} already has a battery plugin. Disable the installer battery or remove the duplicate.')
+    motors = [p for p in plugins if p.get('name') == 'gz::sim::systems::MulticopterMotorModel']
+    return bool(motors) and all(p.findtext('motorType', 'velocity').strip() == 'velocity' for p in motors)
+
+
 def _current_terrain(base, env):
     """Carry the configured terrain provider/cache options, never vehicle plugins."""
     world = str(env.get('PX4_GZ_WORLD', ''))
@@ -167,6 +206,12 @@ def prepare(prefix, simulator, key, adapter, env):
     include = ET.SubElement(model, 'include', merge='true')
     ET.SubElement(include, 'uri').text = 'model://' + key
     if terrain is not None: model.append(terrain)
+    battery = env.get('XOVIUM_GAZEBO_BATTERY') == '1' and supports_battery(source, resource_roots)
+    if battery:
+        plugin = _xml(base / 'bridge/battery-plugin.sdf')
+        if plugin.tag != 'plugin' or plugin.get('name') != BATTERY_SYSTEM:
+            raise ValueError('Invalid battery configuration. Repair the battery installation.')
+        model.append(plugin)
     config = ET.Element('model')
     ET.SubElement(config, 'name').text = wrapper
     ET.SubElement(config, 'version').text = '1.0'
@@ -185,5 +230,6 @@ def prepare(prefix, simulator, key, adapter, env):
     resources = [str(model_root), str(base / 'models'), str(base / 'worlds')]
     resources.extend(part for part in str(env.get('GZ_SIM_RESOURCE_PATH', '')).split(':') if part)
     return {'PX4_SIM_MODEL': 'gz_' + wrapper, 'PX4_SYS_AUTOSTART': models[adapter],
+            'XOVIUM_GAZEBO_BATTERY': '1' if battery else '0',
             'PX4_PARAM_SENS_EN_ARSPDSIM': airspeed, 'PX4_GZ_MODEL_NAME': '',
             'PX4_GZ_MODELS': str(model_root), 'GZ_SIM_RESOURCE_PATH': ':'.join(dict.fromkeys(resources))}
