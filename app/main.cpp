@@ -3,6 +3,7 @@
 #include "imgui.h"
 #include "process.hpp"
 #include "auth.hpp"
+#include "battery.hpp"
 #include "requirements.hpp"
 #include "px4_versions.hpp"
 #include "model_info.hpp"
@@ -76,6 +77,7 @@ struct Selection {
     bool jetty = true, harmonic = false, sih = false, flightgear = false, unreal = false;
     bool isaacPhysx = false, qgc = true, router = false, ros = false;
     bool license = false;
+    BatterySettings battery;
     int qgcVersion = 0, px4Version = 0;
     RouterPorts routerPorts = defaultRouterPorts;
     int backend = 0, seed = 42, jobs = 4;
@@ -146,6 +148,7 @@ struct Selection {
         flag("qgc", qgc); flag("router", router); flag("ros", ros); flag("airspeed", false); flag("lidar", false);
         flag("camera", false); flag("license", license);
         str("gazebo_camera", cameraMode());
+        out << "\"battery\":" << battery.json(gazebo()) << ",\n";
         out << "\"seed\":" << seed << ",\"jobs\":" << jobs << "\n}\n";
         return out.str();
     }
@@ -168,6 +171,8 @@ struct App {
     int step = 0, furthest = 0, pickerTarget = 0, selectionStep = 0;
     bool simulatorTabsInitialized = false, toolsEdited = false, sharedEdited = false;
     RouterPorts routerDraft = defaultRouterPorts;
+    BatterySettings batteryDraft;
+    bool batteryEdited = false;
     bool previewOk = false, removalReady = false, removeConfirmed = false;
     bool cameraEdited = false;
     bool autoScroll = true, closeRequested = false, wrapLogs = true;
@@ -310,6 +315,7 @@ struct App {
                         s.wetCover = camera == "realistic-rain";
                         s.gazeboCamera = (camera == "realistic" || s.wetCover) ? 1 : 0;
                     }
+                    if (!batteryEdited) s.battery.read(stream);
                 } else error = worker.output + worker.diagnostics;
                 worker.output.clear(); job = Job::None;
             } else if (job == Job::Install && worker.status == 0) {
@@ -485,6 +491,73 @@ void requirements(int simulator) {
     if (ui::SmallButton("Requirements source ↗")) openUrl(spec.source);
     ui::Unindent(29); ui::Dummy({0, 6}); ui::PopID();
 }
+void gazeboBattery(App& a) {
+    auto& pack = a.s.battery;
+    ui::BeginDisabled(!a.s.gazebo());
+    if (ui::Checkbox("Battery simulation (Gazebo only)", &pack.enabled)) {
+        a.batteryEdited = true; a.previewOk = false;
+    }
+    if (pack.enabled) {
+        ui::SameLine();
+        if (ui::Button("Configure battery...")) {
+            a.batteryDraft = pack;
+            ui::OpenPopup("Gazebo battery");
+        }
+        hint(pack.summary().c_str());
+    }
+    ui::EndDisabled();
+    hint("Sends voltage, current and charge to PX4 on supported aircraft. Rovers keep the PX4 battery. Requires plugin access or a local clone.");
+    ui::SetNextWindowSize({830, std::clamp(ui::GetIO().DisplaySize.y - 70.f, 610.f, 840.f)}, ImGuiCond_Appearing);
+    if (!ui::BeginPopupModal("Gazebo battery", nullptr, ImGuiWindowFlags_NoResize)) return;
+    auto& b = a.batteryDraft;
+    hint("Each flight starts with this pack. Loads and cutoff delays use simulation time.");
+    if (ui::BeginTable("Battery", 3, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
+                       {0, ui::GetContentRegionAvail().y - 180})) {
+        ui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthFixed, 215);
+        ui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthFixed, 118);
+        ui::TableSetupColumn("How it works", ImGuiTableColumnFlags_WidthStretch);
+        ui::TableSetupScrollFreeze(0, 1); ui::TableHeadersRow();
+        auto row = [](const char* label, const char* help) {
+            ui::TableNextRow(); ui::TableSetColumnIndex(0); ui::AlignTextToFramePadding(); ui::TextUnformatted(label);
+            ui::TableSetColumnIndex(2); ui::AlignTextToFramePadding(); ui::TextWrapped("%s", help);
+            ui::TableSetColumnIndex(1); ui::SetNextItemWidth(-1);
+        };
+        auto number = [&](const char* label, double& value, const char* help, double scale = 1) {
+            row(label, help);
+            double shown = value * scale;
+            ui::PushID(label);
+            if (ui::InputDouble("##value", &shown, 0, 0, "%.8g")) value = shown / scale;
+            ui::PopID();
+        };
+        row("Chemistry", "Sets the default curve and resets the cutoff.");
+        if (ui::Combo("##chemistry", &b.chemistry, "LiPo\0Li-ion\0")) b.cutoff = b.chemistry ? 2.8 : 3.2;
+        row("Cells in series", "PX4 receives up to 10 individual cell voltages.");
+        ui::InputInt("##cells", &b.cells, 0, 0);
+        number("Capacity (mAh)", b.capacity, "Total charge of the pack when full.");
+        number("Initial charge (%)", b.charge, "Use 0 for empty or 100 for full.", 100);
+        number("Pack resistance (ohm)", b.resistance, "Controls voltage sag under load.");
+        number("Cutoff (V per cell)", b.cutoff, "Loaded voltage threshold. Use 0 to disable it.");
+        number("Cutoff delay (s)", b.cutoffDelay, "Time below cutoff before power disconnects.");
+        number("Avionics (W)", b.avionics, "Constant load, even when motors are idle.");
+        number("Motor efficiency (%)", b.efficiency, "Input power converted to shaft power.", 100);
+        number("Motor reference (V)", b.reference, "Voltage for full speed. Use 0 for no limit.");
+        number("Current limit (A)", b.current, "Use 0 to disable the current limit.");
+        number("Overcurrent delay (s)", b.currentDelay, "Time above the limit before power disconnects.");
+        ui::EndTable();
+    }
+    ui::TextUnformatted("Custom resting voltage curve (optional)");
+    ui::SetNextItemWidth(-1);
+    ui::InputTextWithHint("##curve", "0 3.2, 0.5 3.7, 1 4.2", b.curve.data(), b.curve.size());
+    hint("Pair charge (0 to 1) with volts per cell. Separate pairs with commas or leave blank.");
+    auto error = b.error();
+    if (error.empty()) ui::TextColored(green, "%s", b.summary().c_str());
+    else ui::TextColored(amber, "%s", error.c_str());
+    if (ui::Button("Reset defaults")) { b = BatterySettings{}; b.enabled = true; }
+    ui::SameLine(); ui::BeginDisabled(!error.empty());
+    if (ui::Button("Apply")) { pack = b; a.batteryEdited = true; a.previewOk = false; ui::CloseCurrentPopup(); }
+    ui::EndDisabled(); ui::SameLine(); if (ui::Button("Cancel")) ui::CloseCurrentPopup();
+    ui::EndPopup();
+}
 void routerAdvanced(App& a) {
     ui::SetNextWindowSize({780, 620}, ImGuiCond_Appearing);
     if (ui::BeginPopupModal("MAVLink Router - Advanced", nullptr, ImGuiWindowFlags_NoResize)) {
@@ -586,6 +659,7 @@ void simulators(App& a) {
                         if (s.wetCover) hint("Starts with 64 drops per cover. Rain falls at 12 mm/h. Collection depends on camera motion and orientation.");
                     } else hint("Streams the original RGB camera views over RTP/H.264.");
                 }
+                gazeboBattery(a);
                 requirements(s.backend);
                 section("UNREAL ENGINE");
                 ui::BeginDisabled(!s.px4().nativeBridges); ui::Checkbox("Unreal Engine 5", &s.unreal); ui::EndDisabled();
@@ -786,6 +860,7 @@ void reviewPage(App& a) {
         if (s.gazebo()) line("Gazebo backend", s.backend == 0 ? "Jetty" : "Harmonic");
         if (s.gazebo()) line("Gazebo camera", s.gazeboCamera == 0 ? "Enhanced" :
                              s.wetCover ? "Realistic with rain (12 mm/h)" : "Realistic");
+        if (s.gazebo()) line("Gazebo battery", s.battery.summary());
         line("Shared world", sharedWorlds[s.shared.world]);
         line("Shared model", sharedModels[s.shared.model]);
         if (s.shared.model == 2) {
