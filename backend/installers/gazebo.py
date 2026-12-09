@@ -1,3 +1,6 @@
+import os
+from pathlib import Path
+
 from assets.shared.transform.camera_streams import gazebo_camera, streamer_attributes
 from installers.px4 import paths, environment
 from xovium.core import Error
@@ -39,15 +42,20 @@ def gazebo_environment(ctx, distro):
     major, physics = (8, 7) if distro == "harmonic" else (10, 9)
     system = "/usr/lib/x86_64-linux-gnu"
     plugin_path = ":".join(str(base / path) for path in ("plugins/px4", f"plugins/{camera_folder(ctx)}/build",
-                             f"plugins/terrain/{GAZEBO_BUILD}", "plugins/terrain/build"))
+                             f"plugins/terrain/{GAZEBO_BUILD}", "plugins/terrain/build",
+                             "plugins/battery/build"))
     plugin_path += f":{system}/gz-sim-{major}/plugins"
-    return {"PX4_GZ_MODELS": base / "models", "PX4_GZ_WORLDS": base / "worlds",
+    env = {"PX4_GZ_MODELS": base / "models", "PX4_GZ_WORLDS": base / "worlds",
             "PX4_GZ_PLUGINS": base / "plugins/px4", "PX4_GZ_SERVER_CONFIG": base / "bridge/server.config",
             "GZ_SIM_RESOURCE_PATH": f"{base}/models:{base}/worlds",
             "GZ_SIM_SYSTEM_PLUGIN_PATH": plugin_path, "GZ_SIM_SERVER_CONFIG_PATH": base / "bridge/server.config",
             "GZ_RENDERING_PLUGIN_PATH": f"{system}/gz-rendering-{major}/engine-plugins",
             "GZ_SIM_RENDER_ENGINE_PATH": f"{system}/gz-rendering-{major}/engine-plugins",
             "GZ_SIM_PHYSICS_ENGINE_PATH": f"{system}/gz-physics-{physics}/engine-plugins"}
+    descriptors = base / 'plugins/battery/build'
+    if ctx.config.get('wizard', {}).get('battery', {}).get('enabled') or (descriptors / 'share/gz/protos').is_dir():
+        env['GZ_MSGS_INSTALL_PREFIX'] = descriptors
+    return env
 
 
 def launchers(ctx, distro):
@@ -84,6 +92,7 @@ def px4_launcher(ctx):
     env.pop("DONT_RUN", None)
     env["PATH"] = f"{ctx.prefix}/simulation/gazebo-{backend}/bridge:" + env["PATH"]
     env.update(gazebo_environment(ctx, backend))
+    env.update(battery_environment(ctx, backend))
     env["PX4_SIM_MODEL"] = "gz_rc_cessna"
     env["GZ_IP"] = "127.0.0.1"
     env["PX4_GZ_WORLD"] = "default"
@@ -171,3 +180,83 @@ def terrain_for(ctx, backend):
             "-DCMAKE_BUILD_TYPE=Release", env={"CC": "/usr/bin/gcc", "CXX": "/usr/bin/g++"})
     ctx.run("cmake", "--build", build, "--parallel", ctx.options.jobs)
     return [build / name for name in ("libgz-dynamic-terrain-core.so", "libgz-dynamic-terrain-system.so")]
+
+
+def plugin_backends(ctx):
+    from xovium.simulation_profiles import selected
+    wizard = ctx.config.get('wizard', {})
+    return [d for d in ('harmonic', 'jetty')
+            if 'gazebo-' + d in ctx.config.get('requested', []) or selected(wizard, 'gazebo-' + d)] or [ctx.config['backend']]
+
+
+BATTERY_TAG = 'v0.2.0'
+BATTERY_REVISION = '97a2154f647d5c176f9a735e192acbf332889bd1'
+BATTERY_CACHE = f'cache/gz-battery-{BATTERY_TAG}'
+
+
+def battery_repository(ctx):
+    # Local checkouts work offline. Always verify the release commit via ctx.clone.
+    configured = os.environ.get('XOVIUM_BATTERY_REPOSITORY')
+    if configured:
+        return configured
+    for folder in ('gz-battery-plugin', 'battery sim'):
+        sibling = ctx.root.parent / folder
+        if (sibling / '.git').exists():
+            return sibling.as_uri()
+    return 'git@github.com:Xovium-Tech/gz-battery-plugin.git'
+
+
+def check_battery_access(ctx, plan):
+    """Check the private release before installing packages or building PX4."""
+    if 'gazebo-battery' not in plan or (ctx.managed(BATTERY_CACHE) / '.git').exists():
+        return
+    tag = f'refs/tags/{BATTERY_TAG}'
+    try:
+        refs = ctx.run('git', 'ls-remote', '--exit-code', battery_repository(ctx), tag, tag + '^{}',
+                       capture=True, env={'GIT_TERMINAL_PROMPT': '0'})
+    except Error as exc:
+        raise Error(f'Cannot fetch Gazebo Battery Plugin {BATTERY_TAG}. Check GitHub access or set '
+                    'XOVIUM_BATTERY_REPOSITORY to an accessible Git checkout or SSH URL.') from exc
+    if BATTERY_REVISION not in {line.split()[0] for line in refs.splitlines() if line}:
+        raise Error(f'Gazebo Battery Plugin {BATTERY_TAG} does not match the pinned commit.')
+
+
+def battery(ctx):
+    outputs = []
+    source = ctx.clone(battery_repository(ctx), BATTERY_TAG, BATTERY_CACHE, BATTERY_REVISION)
+    for distro in plugin_backends(ctx):
+        root = f'simulation/gazebo-{distro}'
+        build = ctx.managed(root + '/plugins/battery/build')
+        ctx.run('cmake', '-S', source, '-B', build, f'-DGZ_DISTRO={distro}',
+                '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release',
+                env={'CC': '/usr/bin/gcc', 'CXX': '/usr/bin/g++'})
+        ctx.run('cmake', '--build', build, '--parallel', ctx.options.jobs)
+        bridge = ctx.copy_tree(source / 'scripts/px4_battery.py', root + '/bridge/px4_battery.py')
+        # Both packages install their descriptors in the same system directory.
+        # Give each simulator and Python bridge only the matching message schema.
+        version = 10 if distro == 'harmonic' else 12
+        desc = Path(f'/usr/share/gz/protos/gz-msgs{version}.gz_desc')
+        descriptor = ctx.copy_tree(desc, f'{root}/plugins/battery/build/share/gz/protos/{desc.name}')
+        module = 'gz.msgs10' if distro == 'harmonic' else 'gz.msgs'
+        transport = 'gz.transport13' if distro == 'harmonic' else 'gz.transport'
+        ctx.run(paths(ctx)[1] / 'bin/python', '-sB', '-c',
+                "import sys; from pymavlink import mavutil; sys.path.append('/usr/lib/python3/dist-packages'); "
+                f'from {module}.battery_state_pb2 import BatteryState; '
+                f'from {transport} import Node',
+                env={'GZ_MSGS_INSTALL_PREFIX': build})
+        outputs.extend([build / 'libDroneBatterySystem.so', bridge, descriptor])
+    return outputs
+
+
+def battery_environment(ctx, distro):
+    if not ctx.config.get('wizard', {}).get('battery', {}).get('enabled'):
+        return {'XOVIUM_GAZEBO_BATTERY': '0'}
+    from xovium.router_config import ros_port, settings
+    router = settings(ctx)
+    used = {port for role, port in router.items() if role != 'tcp'}
+    used.add(ros_port(router))
+    local, remote = [p for p in range(14760, 14800) if p not in used][:2]
+    base = ctx.prefix / f'simulation/gazebo-{distro}'
+    return {'XOVIUM_GAZEBO_BATTERY': '1', 'XOVIUM_BATTERY_PORT': local,
+            'XOVIUM_BATTERY_REMOTE_PORT': remote,
+            'XOVIUM_BATTERY_BRIDGE': base / 'bridge/px4_battery.py'}
