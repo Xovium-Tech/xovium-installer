@@ -7,7 +7,7 @@ case "${1:-}" in
   --uninstall) shift; exec python3 -B "$KIT/backend/xovium_installer.py" uninstall "$@" ;;
   --help|-h)
     cat <<'HELP'
-Xovium Installer 0.3.0 — Ubuntu 24.04 x86-64
+Xovium Installer 0.4.0 — Ubuntu 24.04 x86-64
   ./install.sh                          Build/open the C++ installation wizard
   ./install.sh --build-only             Build the wizard only
   ./install.sh --cli --help             Scriptable installer commands
