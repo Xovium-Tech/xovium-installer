@@ -10,7 +10,7 @@ from assets.shared.transform.camera_streams import GAZEBO_CAMERAS, gazebo_camera
 import xovium_installer as cli
 from xovium.core import Context, Error
 from xovium.paths import location, validate_path
-from xovium import profiles, simulation_profiles, router_config
+from xovium import battery, profiles, simulation_profiles, router_config
 from xovium.catalog import ARDUPILOT_VERSION, QGC_VERSION, QGC_RELEASES
 from xovium import px4_compatibility as compatibility
 
@@ -53,6 +53,8 @@ def validate(data, root):
     if isinstance(data, dict) and data.get('schema') == 5: expected.add('shared_selection')
     if isinstance(data, dict) and data.get('schema') == 5 and 'ros' in data:
         expected.add('ros')
+    if isinstance(data, dict) and data.get('schema') == 5 and 'battery' in data:
+        expected.add('battery')
     if isinstance(data, dict) and 'gazebo_camera' in data:
         expected.add('gazebo_camera')
         if not isinstance(data['gazebo_camera'], str) or data['gazebo_camera'] not in GAZEBO_CAMERAS:
@@ -84,6 +86,10 @@ def validate(data, root):
         if not isinstance(data[key], str) or any(c in data[key] for c in '\r\n\0'):
             raise Error(f'Invalid {key}.')
     data = dict(data)
+    if 'battery' in data:
+        data['battery'] = battery.validate(data['battery'])
+        if data['battery']['enabled'] and not gazebo:
+            raise Error('Battery simulation requires a Gazebo simulator.')
     if data.get('ros'): data['router'] = True
     if data.get('qgc_version', QGC_VERSION) not in QGC_RELEASES:
         raise Error('Select a supported QGC version from the list.')
@@ -122,6 +128,7 @@ def arguments(data):
         args += ['--gazebo-backend', data['backend']]
         if 'gazebo_camera' in data:
             args += ['--gazebo-camera', data['gazebo_camera']]
+        if data.get('battery', {}).get('enabled'): args.append('--gazebo-battery')
         if any(simulation_profiles.selected(data, name) and simulation_profiles.get(data, name)['dynamic_terrain'] for name in ('gazebo-jetty', 'gazebo-harmonic')):
             args.append('--gazebo-plugins')
     if data['unreal']:
@@ -210,6 +217,10 @@ def main():
         for tool in ('mavlink-router', 'ros'):
             print(int(tool in config.get('requested', [])))
         print(gazebo_camera(config))
+        pack = battery.validate(config.get('wizard', {}).get('battery', {}))
+        print(int(pack['enabled']), pack['chemistry'], pack['cells'],
+              *(pack[k] for k in battery.DEFAULTS if k not in ('enabled', 'chemistry', 'cells', 'ocv_curve')))
+        print(pack['ocv_curve'])
     elif options.uninstall or options.uninstall_preview:
         return cli.main(['uninstall'] + (['--dry-run'] if options.uninstall_preview else []))
     else:

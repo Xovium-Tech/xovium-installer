@@ -48,6 +48,23 @@ class BatteryInstallation(unittest.TestCase):
         data.update(values)
         return data
 
+    def test_wizard_opt_in_and_legacy_requests(self):
+        self.assertNotIn('battery', self.ctx.config['wizard'])
+        self.assertNotIn('gazebo-battery', cli.selection(cli.parser().parse_args(['--all'])))
+        request = wizard.validate(self.request(gazebo_camera='realistic'), self.ctx.root)
+        args = wizard.arguments(request)
+        self.assertIn('--gazebo-battery', args)
+        self.assertIn('realistic', args)
+        self.assertEqual(request['battery']['cutoff_cell_v'], 2.8)
+        old = self.request()
+        del old['battery']
+        self.assertNotIn('--gazebo-battery', wizard.arguments(wizard.validate(old, self.ctx.root)))
+        self.assertEqual(profiles.merge_selection(request, old)['battery'], request['battery'])
+        other = self.request(harmonic=False, sih=True, battery={'enabled': False})
+        self.assertTrue(profiles.merge_selection(request, other)['battery']['enabled'])
+        with self.assertRaisesRegex(Error, 'requires a Gazebo'):
+            wizard.validate(self.request(harmonic=False, sih=True), self.ctx.root)
+
     def test_config_persists_and_can_be_disabled_offline(self):
         path = self.root / 'pack.json'
         path.write_text(json.dumps(PACK))
@@ -67,6 +84,16 @@ class BatteryInstallation(unittest.TestCase):
         self.assertEqual(self.ctx.config['wizard']['battery'], battery.validate(PACK))
         with self.assertRaises(Error):
             self.configure('--gazebo-battery', '--no-gazebo-battery')
+
+    def test_reject_invalid_settings_before_install(self):
+        for name, value in [('cells', 0), ('cells', 11), ('cells', True), ('enabled', 1),
+                            ('chemistry', 'NiMH'), ('initial_soc', 1.01), ('cutoff_cell_v', 4.2),
+                            ('cutoff_delay_s', -1), ('avionics_w', float('nan')), ('capacity_mah', 0),
+                            ('max_current_a', float('inf')), ('motor_efficiency', 0), ('resistance_ohm', -1),
+                            ('ocv_curve', '0 3.0, 0.5 4, 1 3.8'), ('ocv_curve', '0 3.0, 0.7 3.9'),
+                            ('ocv_curve', '0 3, 0 3, 1 4'), ('ocv_curve', '0 3, 1 4\n'), ('wrong_key', 1)]:
+            with self.subTest(field=name, value=value), self.assertRaises(Error):
+                wizard.validate(self.request(battery={name: value}), self.ctx.root)
 
     def test_existing_installation_reuses_px4_only_when_the_pack_is_the_only_change(self):
         ctx = self.ctx
