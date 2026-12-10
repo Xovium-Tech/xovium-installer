@@ -16,7 +16,7 @@ def release(version):
 def validate(version, components):
     info = release(version)
     for name in components:
-        if name.startswith('gazebo-') and name != 'gazebo-plugins':
+        if name in ('gazebo-harmonic', 'gazebo-jetty'):
             backend = name.removeprefix('gazebo-')
             if info.get(backend, 'unsupported') == 'unsupported':
                 raise Error(f'Gazebo {backend.title()} is not supported with PX4 {version}. Harmonic supports 1.15.x, 1.16.x and 1.17.0; Jetty needs 1.16.x with the kit adapter or 1.17.0 natively.')

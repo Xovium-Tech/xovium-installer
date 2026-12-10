@@ -29,6 +29,9 @@ def defaults(config):
                 airspeed=False, lidar=False, camera=False, license=False, seed=42,
                 world=world, gazebo_model='rc_cessna', flightgear_model='rc_cessna',
                 shared_selection=dict(world=world, model='rc_cessna', model_path='', model_base='rc_cessna'))
+    if 'gazebo-battery' in requested:
+        from xovium import battery
+        data['battery'] = battery.validate({'enabled': True})
     return data
 
 
@@ -36,6 +39,13 @@ def configure_shared(config):
     from xovium.catalog import resolve
     plan = resolve(config['requested'], config['backend'])
     data = config.get('wizard', {})
+    if 'battery' in data:
+        # Disabling the pack must work without Git access after a cache cleanup.
+        if data['battery']['enabled'] and 'gazebo-battery' not in config['requested']:
+            config['requested'].append('gazebo-battery')
+        elif not data['battery']['enabled'] and 'gazebo-battery' in config['requested']:
+            config['requested'].remove('gazebo-battery')
+        plan = resolve(config['requested'], config['backend'])
     if 'shared_selection' not in data:
         return plan
     for name, key in [('gazebo-jetty', 'jetty'), ('gazebo-harmonic', 'harmonic'),

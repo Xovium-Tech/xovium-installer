@@ -116,6 +116,13 @@ def refresh(ctx):
                                                     {str(path.relative_to(ctx.prefix)) for path in artifacts})
                     ctx.save()
             gazebo.launchers(ctx, distro)
+    if (installed.get('gazebo-battery', {}).get('status') == 'installed'
+            and ctx.config.get('wizard', {}).get('battery', {}).get('enabled')):
+        artifacts = gazebo.battery(ctx)
+        if not all(path.is_file() and path.stat().st_size for path in artifacts):
+            raise Error('Gazebo battery refresh did not produce its required artifacts.')
+        installed['gazebo-battery']['artifacts'] = [str(path.relative_to(ctx.prefix)) for path in artifacts]
+        ctx.save()
     if installed.get("gazebo-" + ctx.config["backend"], {}).get("status") == "installed":
         gazebo.px4_launcher(ctx)
     if installed.get("isaac", {}).get("status") == "installed":
