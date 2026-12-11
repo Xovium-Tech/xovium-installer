@@ -168,6 +168,60 @@ For Gazebo, camera terrain is rendered in the server's Sensors scene. A missing 
 
 The wizard offers **Baylands** or **dynamic_terrain**, and **Cessna**, **rover**, or **your own model**. Each choice supplies the default for every installed simulator, including simulators retained from an earlier installation. PX4's simulator-specific bundled assets remain available in its source tree. Telemetry ports can be changed under MAVLink Router → Advanced.
 
+### Gazebo battery simulation for PX4
+
+Under **Simulators → Recommended → Gazebo**, select Jetty or Harmonic, check
+**Battery simulation (Gazebo only)** below the camera settings and open **Configure battery...**.
+The option starts off. The default pack is a fully charged 4S LiPo rated at
+5,000 mAh. Each launch starts with the selected charge. The preset applies to
+both installed Gazebo versions. PX4 runs one active Gazebo version at a time.
+
+The installer builds [gz-battery-plugin v0.2.0](https://github.com/Xovium-Tech/gz-battery-plugin/tree/v0.2.0)
+separately for each Gazebo version. The repository is private. Place a Git
+checkout containing that tag in `gz-battery-plugin` or `battery sim` beside the
+installer, use your GitHub SSH access, or set `XOVIUM_BATTERY_REPOSITORY` to a
+local checkout or Git URL. The installer verifies the release commit.
+
+The Cessna, X500 and other models with Gazebo's velocity-controlled
+`MulticopterMotorModel` use the pack. Motor speed and avionics load determine
+drain. A protection trip cuts propulsion and reports zero usable charge to PX4.
+Rovers and models without compatible motors keep the standard PX4 battery.
+
+The CLI accepts `--gazebo-battery` for the default or saved pack. A JSON file
+passed with `--battery-config` enables the pack and overrides the defaults.
+The dialog displays percentages. JSON uses fractions for charge and efficiency.
+If PX4 and Gazebo are already installed, changing just the battery reuses
+their builds. Run `./install.sh --cli --gazebo-battery --dry-run` to check the plan.
+
+```bash
+cat > pack.json <<'JSON'
+{
+  "chemistry": "li_ion", "cells": 6, "capacity_mah": 8000, "initial_soc": 0.9,
+  "resistance_ohm": 0.03, "cutoff_cell_v": 2.8, "cutoff_delay_s": 0.5,
+  "avionics_w": 5, "motor_efficiency": 0.8, "motor_reference_voltage_v": 0,
+  "max_current_a": 0, "overcurrent_delay_s": 0, "ocv_curve": ""
+}
+JSON
+./install.sh --cli --gazebo-harmonic --battery-config pack.json
+XOVIUM_PREFIX=$(./install.sh --cli --print-prefix)
+"$XOVIUM_PREFIX/scripts/run.sh" gazebo-harmonic --model x500 --headless
+```
+
+Use 1–10 cells and `lipo` or `li_ion` chemistry. A zero current limit, motor
+reference voltage or cutoff voltage disables that limit. Leave the resting
+voltage curve blank for the chemistry default, or enter pairs of charge fraction
+and volts per cell such as `0 2.8, 0.5 3.7, 1 4.2`. Charge must increase from
+0 to 1 and voltage must stay level or rise, up to 4.2 V.
+
+The session forwards Gazebo's battery state as MAVLink `BATTERY_STATUS` to
+local PX4. It reserves a dedicated pair of UDP ports starting at 14760, skipping
+configured router and ROS ports. No router or QGroundControl is
+required. Check `listener battery_status` in the PX4 console and the `[battery]`
+entries in the session's `px4-gazebo.log`. PX4's built-in battery simulator is
+skipped only in that session. Clearing the checkbox and applying the selection
+or running `./install.sh --cli --no-gazebo-battery` restores the stock behavior
+and keeps the installed plugin and pack settings for reuse.
+
 ### ROS 2 and MAVLink
 
 Select **ROS 2 Jazzy (MAVROS)** under **Simulators → Shared tools**. The installer
