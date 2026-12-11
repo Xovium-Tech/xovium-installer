@@ -239,6 +239,24 @@ class ArduPilotIntegration(unittest.TestCase):
         self.assertAlmostEqual(error_degrees(actual.heading, 1), 2)
         self.assertIsNone(gazebo_pose(message, 'iris_with_ardupilot'))
 
+    def test_cessna_rejects_bad_landings_even_when_disarmed(self):
+        with patch.dict(sys.modules, pymavlink=Mock()):
+            from ardupilot_cessna_flight import Cessna
+            from ardupilot_gazebo import Pose
+        origin = Pose(0, 0, .149, 0, 0, -1.685)
+        observer = Mock(pose=origin)
+        flight = Cessna(None, None, observer, dict(sysid=11, home='37,-121,62,0'), None)
+        flight.origin, flight.contact = origin, True
+        flight.cos, flight.sin = 1, 0
+        landed = dict(z=.149, pitch=-1.685, roll=0, armed=False)
+        flight.check_sample(landed)
+        for change in (dict(roll=-180), dict(pitch=-18), dict(z=.5)):
+            with self.assertRaises(RuntimeError):
+                flight.check_sample(dict(landed, **change))
+        observer.pose = origin._replace(east=9)
+        with self.assertRaises(RuntimeError):
+            flight.check_sample(landed)
+
     def test_staged_world_and_session_previews(self):
         ctx = self.context('--ardupilot', '--ardupilot-model', 'iris', '--gazebo-harmonic')
         cli.configure(ctx, cli.selection(ctx.options))
