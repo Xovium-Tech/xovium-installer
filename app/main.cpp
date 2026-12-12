@@ -1002,7 +1002,7 @@ void draw(App& a) {
     ui::SetNextWindowPos({0, 0}); ui::SetNextWindowSize({width, height});
     ui::Begin("Xovium", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
     ui::BeginChild("sidebar", {214, 0}, ImGuiChildFlags_None);
-    ui::TextColored(accent, "X O V I U M"); hint("INSTALLER  /  0.3.0"); ui::Dummy({0, 30});
+    ui::TextColored(accent, "X O V I U M"); hint("INSTALLER  /  0.4.0"); ui::Dummy({0, 30});
     const char* steps[] = {"Execution mode", "Autopilot", "Simulators", "Worlds", "Models", "Sensors", "Review & install"};
     for (int i = 0; i < 7; ++i) {
         const std::string label = std::to_string(i + 1) + "   " + steps[i];
@@ -1123,7 +1123,7 @@ int main(int argc, char** argv) {
     setenv("SUDO_ASKPASS", (app.kit / "app/askpass.sh").c_str(), 1);
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_WINDOW_ALWAYS_RUN);
-    InitWindow(1160, 850, "Xovium Installer 0.3.0");
+    InitWindow(1160, 850, "Xovium Installer 0.4.0");
     if (!IsWindowReady()) return 1;
     try {
         app.auth.start();
