@@ -130,6 +130,15 @@ def bridge(model, document, key):
                servo_min=servo_min, servo_max=servo_max, useForce=int(kind == 'POSITION'), **kwargs)
 
     if key == 'r1_rover':
+        # R1 carries SDF 1.6 wheel axes into the editor's SDF 1.11 export.
+        # Preserve their reference frame using the current SDF attribute.
+        for axis in model.findall('joint/axis'):
+            legacy = axis.find('use_parent_model_frame')
+            if legacy is not None:
+                xyz = axis.find('xyz')
+                if xyz is not None and (legacy.text or '').strip().lower() in ('true', '1'):
+                    xyz.attrib.setdefault('expressed_in', '__model__')
+                axis.remove(legacy)
         # Skid steering uses SERVO1 on the left and SERVO3 on the right.
         # The right wheel axes in R1 point along -Y.
         for index in range(4):
@@ -184,6 +193,21 @@ def prepare_world(prefix, session, root, key, bundle, doc, yaw):
     ET.ElementTree(root).write(session / 'world.sdf', encoding='utf-8', xml_declaration=True)
 
 
+def gazebo_messages(session, distro, directory=Path('/usr/share/gz/protos')):
+    # Harmonic and Jetty install incompatible descriptors into one search path.
+    # Isolate them per launch without changing the packages or other simulators.
+    if os.environ.get('GZ_MSGS_INSTALL_PREFIX'):
+        return
+    version = 10 if distro == 'harmonic' else 12
+    descriptor = directory / f'gz-msgs{version}.gz_desc'
+    if descriptor.is_file() and len(list(directory.glob('gz-msgs*.gz_desc'))) > 1:
+        target = session / 'share/gz/protos' / descriptor.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            target.symlink_to(descriptor)
+        os.environ['GZ_MSGS_INSTALL_PREFIX'] = str(session)
+
+
 def telemetry_port(env):
     router = env.get('PX4_MAVLINK_ROUTER') == '1'
     port = int(env.get('XOVIUM_ROUTER_PX4_PORT' if router else 'XOVIUM_AP_GCS_PORT', '14550'))
@@ -222,6 +246,7 @@ def main():
     session = Path(os.environ['XOVIUM_SESSION_LOG_DIR'])
     if args.simulator != 'ardupilot':
         distro = args.simulator.split('-')[-1]
+        gazebo_messages(session, distro)
         major, physics, renderer = ('8', 7, 'gz-rendering8') if distro == 'harmonic' else ('10', 9, 'gz-rendering')
         system = '/usr/lib/x86_64-linux-gnu'
         engines = f'{system}/gz-rendering-{major}/engine-plugins'
@@ -240,17 +265,18 @@ def main():
     # Persistent parameters are isolated per vehicle and physics engine.
     directory = PREFIX / 'runtime/ardupilot' / simulator / key
     if os.environ.get('XOVIUM_AP_EPHEMERAL') == '1':
-        # Flight regressions upload a mission. Keep all SITL state in the log directory.
+        # Keep test parameters, missions and logs separate from normal sessions.
         directory = session / 'sitl'
     directory.mkdir(parents=True, exist_ok=True)
     os.chdir(directory)
     executable = str(source / 'build/sitl/bin' / binary)
     params = ','.join(str(source / 'Tools/autotest' / file) for file in defaults)
-    if key == 'r1_rover' and not gazebo:
-        params += ',' + str(PREFIX / 'scripts/lib/ardupilot-rover.parm')
+    if key == 'r1_rover':
+        rover = 'ardupilot-gazebo-rover.parm' if gazebo else 'ardupilot-rover.parm'
+        params += ',' + str(PREFIX / 'scripts/lib' / rover)
     if gazebo and key == 'rc_cessna':
         params += ',' + str(PREFIX / 'scripts/lib/ardupilot-gazebo-cessna.parm')
-    if not gazebo and key in ('iris', 'rc_cessna'):
+    if not gazebo:
         # Session defaults preserve saved parameters and COMPASS_AUTODEC.
         compass = session / f'{key}.parm'
         compass.write_text(f"COMPASS_DEC {home_declination(source, config['home']):.10f}\n")

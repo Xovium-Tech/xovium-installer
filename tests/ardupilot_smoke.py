@@ -25,7 +25,7 @@ def smoke(prefix, simulator, model, port, timeout):
         heartbeat, position, version, first, last = None, None, None, None, None
         request = 0
         fix = False
-        check_yaw = simulator == 'ardupilot' and model in ('iris', 'cessna')
+        check_yaw = simulator == 'ardupilot'
         true_heading = None
         while time.monotonic() < until:
             if proc.poll() is not None:
@@ -57,6 +57,12 @@ def smoke(prefix, simulator, model, port, timeout):
                 fix = message.fix_type >= 3
             if kind == 'GLOBAL_POSITION_INT' and fix:
                 position = message
+                # Rover's uncorrected compass can settle by 25 s, hiding a startup offset.
+                if (check_yaw and model == 'rover' and true_heading is not None
+                        and 8000 <= position.time_boot_ms < 11000
+                        and (position.hdg == 65535 or heading_error(position.hdg / 100, true_heading) > 2)):
+                    raise RuntimeError(f'Rover initial heading mismatch at {position.time_boot_ms} ms. '
+                                       f'SIMSTATE {true_heading}, estimate {position.hdg / 100}')
             # Sample after the GPS update that used to disturb initial EKF yaw.
             if check_yaw and (not position or position.time_boot_ms < 25000 or true_heading is None):
                 continue
