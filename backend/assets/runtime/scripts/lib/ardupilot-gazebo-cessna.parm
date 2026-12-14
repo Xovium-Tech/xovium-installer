@@ -1,0 +1,12 @@
+# Gazebo Cessna only. Match pitch gains to the increased elevator travel
+# (0.416 / 0.78) to retain the small-signal response of plane.parm.
+PTCH_RATE_FF 0.318
+PTCH_RATE_P 0.08
+PTCH_RATE_I 0.059
+PTCH_RATE_D 0.0039
+
+# Limit the descent angle and raise the nose before the nose wheel touches.
+TECS_PITCH_MIN -10
+LAND_FLARE_SEC 1.5
+LAND_FLARE_ALT 2
+LAND_PITCH_DEG 9

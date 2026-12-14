@@ -70,8 +70,8 @@ def world_settings(path):
     return root, f'{lat:.8f},{lon:.8f},{alt:.3f},{heading:.4f}', pose[5]
 
 
-def iris_declination(source, home):
-    """Seed native Iris yaw alignment before GPS supplies the automatic declination."""
+def home_declination(source, home):
+    """Seed native yaw alignment before GPS supplies the automatic declination."""
     lat, lon = map(float, home.split(',')[:2])
     # Use the magnetic tables bundled with this SITL build. The lookup excludes
     # the upper grid edges, which are valid coordinates in the world editor.
@@ -97,6 +97,20 @@ def bridge(model, document, key):
                    and (not selected or s['id'] == selected)), None)
     if not sensor:
         raise ValueError('Select an enabled IMU in Vehicle settings before using Gazebo')
+    # ArduPilotPlugin transforms the link pose, but forwards accelerometer
+    # and gyro readings unchanged. Rotate only the selected FLU sensor into
+    # forward-right-down axes in this session's export.
+    imu = next((node for link in model.findall('link') if link.get('name') == sensor['parent']
+                for node in link.findall('sensor') if node.get('type') == 'imu'
+                and node.get('name') == sensor['name']), None)
+    if imu is None:
+        raise ValueError('Selected IMU missing from the Gazebo export')
+    pose = list(sensor['pose'])
+    pose[3] += math.pi
+    imu_pose = imu.find('pose')
+    if imu_pose is None:
+        imu_pose = ET.SubElement(imu, 'pose')
+    imu_pose.text = ' '.join(map(str, pose))
     for plugin in list(model.findall('plugin')):
         name = plugin.get('name', '').split('::')[-1]
         if name in ('JointController', 'JointPositionController', 'MulticopterMotorModel', 'ArduPilotPlugin'):
@@ -108,12 +122,12 @@ def bridge(model, document, key):
         ET.SubElement(ap, tag, degrees='true').text = f'0 0 0 180 0 {yaw}'
     joints = {joint.get('name') for joint in model.findall('joint')}
 
-    def control(joint, channel, kind, scale, offset=-.5, **kwargs):
+    def control(joint, channel, kind, scale, offset=-.5, servo_min=1000, servo_max=2000, **kwargs):
         if joint not in joints:
             raise ValueError('Missing ArduPilot adapter joint ' + joint)
         node = ET.SubElement(ap, 'control', channel=str(channel))
         fields(node, jointName=joint, type=kind, multiplier=scale, offset=offset,
-               servo_min=1000, servo_max=2000, useForce=int(kind == 'POSITION'), **kwargs)
+               servo_min=servo_min, servo_max=servo_max, useForce=int(kind == 'POSITION'), **kwargs)
 
     if key == 'r1_rover':
         # Skid steering uses SERVO1 on the left and SERVO3 on the right.
@@ -122,9 +136,13 @@ def bridge(model, document, key):
             left = index < 2
             control(f'motor_{index}', 0 if left else 2, 'VELOCITY', 120 if left else -120)
     else:
-        for joint, channel, scale in [('servo_0', 0, -1.04), ('servo_1', 0, 1.04),
-                                       ('servo_2', 1, 1.04), ('rudder_joint', 3, 1.04)]:
-            control(joint, channel, 'POSITION', scale, p_gain=10, cmd_max=2.5, cmd_min=-2.5)
+        position = dict(p_gain=10, cmd_max=2.5, cmd_min=-2.5)
+        control('servo_0', 0, 'POSITION', -1.04, **position)
+        control('servo_1', 0, 'POSITION', 1.04, **position)
+        # Map ArduPlane's elevator PWM endpoints to the Cessna joint's
+        # full +/-0.78 rad travel so it can flare at low airspeed.
+        control('servo_2', 1, 'POSITION', 1.56, servo_min=1100, servo_max=1900, **position)
+        control('rudder_joint', 3, 'POSITION', 1.04, **position)
         # ArduPilot publishes a scalar. Use the stock Gazebo axial thruster
         # on the Cessna's propeller joint, matching its 12 N peak thrust.
         joint = 'rotor_puller_joint'
@@ -221,21 +239,26 @@ def main():
         defaults = [defaults[0], 'default_params/gazebo-iris.parm']
     # Persistent parameters are isolated per vehicle and physics engine.
     directory = PREFIX / 'runtime/ardupilot' / simulator / key
+    if os.environ.get('XOVIUM_AP_EPHEMERAL') == '1':
+        # Flight regressions upload a mission. Keep all SITL state in the log directory.
+        directory = session / 'sitl'
     directory.mkdir(parents=True, exist_ok=True)
     os.chdir(directory)
     executable = str(source / 'build/sitl/bin' / binary)
     params = ','.join(str(source / 'Tools/autotest' / file) for file in defaults)
     if key == 'r1_rover' and not gazebo:
         params += ',' + str(PREFIX / 'scripts/lib/ardupilot-rover.parm')
-    if key == 'iris':
+    if gazebo and key == 'rc_cessna':
+        params += ',' + str(PREFIX / 'scripts/lib/ardupilot-gazebo-cessna.parm')
+    if not gazebo and key in ('iris', 'rc_cessna'):
         # Session defaults preserve saved parameters and COMPASS_AUTODEC.
+        compass = session / f'{key}.parm'
+        compass.write_text(f"COMPASS_DEC {home_declination(source, config['home']):.10f}\n")
+        params += ',' + str(compass)
+    if gazebo and key == 'iris':
+        # The supplied model has no IR-LOCK sensor. Use standard LAND.
         iris = session / 'iris.parm'
-        if gazebo:
-            # gazebo-iris.parm assumes an IR-LOCK beacon. The bundled Iris has
-            # no such sensor, so use a normal LAND without a precision retry.
-            iris.write_text('PLND_ENABLED 0\n')
-        else:
-            iris.write_text(f"COMPASS_DEC {iris_declination(source, config['home']):.10f}\n")
+        iris.write_text('PLND_ENABLED 0\n')
         params += ',' + str(iris)
     os.execv(executable, [executable, '-S', '--model', 'JSON' if gazebo else frame,
                          '--defaults', params, '--home', config['home'], '--sysid', str(config['sysid']),

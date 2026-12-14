@@ -25,7 +25,7 @@ def smoke(prefix, simulator, model, port, timeout):
         heartbeat, position, version, first, last = None, None, None, None, None
         request = 0
         fix = False
-        native_iris = simulator == 'ardupilot' and model == 'iris'
+        check_yaw = simulator == 'ardupilot' and model in ('iris', 'cessna')
         true_heading = None
         while time.monotonic() < until:
             if proc.poll() is not None:
@@ -42,7 +42,7 @@ def smoke(prefix, simulator, model, port, timeout):
                 link.mav.command_long_send(heartbeat.get_srcSystem(), 1, mavutil.mavlink.MAV_CMD_REQUEST_MESSAGE,
                                            0, mavutil.mavlink.MAVLINK_MSG_ID_AUTOPILOT_VERSION, 0, 0, 0, 0, 0, 0)
                 link.mav.request_data_stream_send(heartbeat.get_srcSystem(), 1, mavutil.mavlink.MAV_DATA_STREAM_ALL, 5, 1)
-                if native_iris and true_heading is None:
+                if check_yaw and true_heading is None:
                     link.mav.command_long_send(heartbeat.get_srcSystem(), 1, mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL,
                                                0, mavutil.mavlink.MAVLINK_MSG_ID_SIMSTATE, 100000, 0, 0, 0, 0, 0)
                 request = time.monotonic() + 2
@@ -58,7 +58,7 @@ def smoke(prefix, simulator, model, port, timeout):
             if kind == 'GLOBAL_POSITION_INT' and fix:
                 position = message
             # Sample after the GPS update that used to disturb initial EKF yaw.
-            if native_iris and (not position or position.time_boot_ms < 25000 or true_heading is None):
+            if check_yaw and (not position or position.time_boot_ms < 25000 or true_heading is None):
                 continue
             if heartbeat and position and version and first is not None and last - first >= 2000:
                 log = next((prefix / 'runtime/sessions' / (simulator + '-0')).glob(f'*-{proc.pid}/sitl.json'))
@@ -66,9 +66,9 @@ def smoke(prefix, simulator, model, port, timeout):
                 lat, lon, alt, heading = map(float, config['home'].split(','))
                 assert version == (4, 6, 3), version
                 assert heartbeat.get_srcSystem() == config['sysid']
-                if native_iris and not (heading_error(true_heading, heading) <= .5 and position.hdg != 65535
-                                        and heading_error(position.hdg / 100, true_heading) <= 1):
-                    raise RuntimeError(f'Iris heading mismatch at {position.time_boot_ms} ms. '
+                if check_yaw and not (heading_error(true_heading, heading) <= .5 and position.hdg != 65535
+                                      and heading_error(position.hdg / 100, true_heading) <= 1):
+                    raise RuntimeError(f'{model} heading mismatch at {position.time_boot_ms} ms. '
                                        f'World {heading}, SIMSTATE {true_heading}, estimate {position.hdg / 100}')
                 if (abs(position.lat / 1e7 - lat) >= .0002 or abs(position.lon / 1e7 - lon) >= .0002
                         or abs(position.alt / 1000 - alt) >= 5 or abs(position.relative_alt) >= 5000

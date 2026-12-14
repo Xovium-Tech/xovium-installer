@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -104,21 +104,21 @@ class ArduPilotIntegration(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runtime.world_settings(path)
 
-    def test_iris_declination_uses_bundled_tables_and_handles_grid_edges(self):
+    def test_home_declination_uses_bundled_tables_and_handles_grid_edges(self):
         source = self.prefix / 'ardupilot/source'
         module = source / 'modules/mavlink/pymavlink/mavextra.py'
         with self.assertRaisesRegex(ValueError, 'magnetic tables'):
-            runtime.iris_declination(source, '0,0,0,0')
+            runtime.home_declination(source, '0,0,0,0')
         module.parent.mkdir(parents=True)
         module.write_text(
             'def get_mag_field_ef(lat, lon):\n'
             '    assert -90 <= lat < 90 and -180 <= lon < 180\n'
             '    return [lat + lon / 2, 0, 0] if lat else None\n')
         for lat, lon in [(37.42, -121.97), (42.36, -71.06), (90, 180), (-90, -180)]:
-            angle = runtime.iris_declination(source, f'{lat},{lon},62,45')
+            angle = runtime.home_declination(source, f'{lat},{lon},62,45')
             self.assertAlmostEqual(angle, math.radians(lat + lon / 2))
         with self.assertRaisesRegex(ValueError, 'declination'):
-            runtime.iris_declination(source, '0,0,0,0')
+            runtime.home_declination(source, '0,0,0,0')
 
     def test_iris_launch_uses_session_defaults(self):
         home = '37.42000000,-121.97000000,62.000,45.0000'
@@ -134,7 +134,7 @@ class ArduPilotIntegration(unittest.TestCase):
             with patch.dict(os.environ, env), patch.object(runtime, 'PREFIX', self.prefix), \
                     patch.object(sys, 'argv', ['ardupilot.py', 'run', 'ardupilot']), \
                     patch.object(os, 'chdir'), patch.object(os, 'execv') as launch, \
-                    patch.object(runtime, 'iris_declination', return_value=-.2475) as lookup:
+                    patch.object(runtime, 'home_declination', return_value=-.2475) as lookup:
                 runtime.main()
             args = launch.call_args.args[1]
             defaults = args[args.index('--defaults') + 1].split(',')
@@ -151,6 +151,34 @@ class ArduPilotIntegration(unittest.TestCase):
                 self.assertEqual(Path(defaults[-2]).name, 'gazebo-iris.parm')
                 self.assertEqual(params, ['PLND_ENABLED', '0'])
 
+    def test_cessna_flight_storage_and_defaults(self):
+        home = '42.36000000,-71.06000000,20.000,73.0000'
+        for simulator in runtime.SIMULATORS:
+            session = self.kit / simulator
+            session.mkdir()
+            (session / 'sitl.json').write_text(json.dumps(dict(home=home, port=14550, sysid=11)))
+            env = dict(XOVIUM_SESSION_MODEL='rc_cessna', XOVIUM_SESSION_SIMULATOR=simulator,
+                       XOVIUM_AP_EPHEMERAL='1', XOVIUM_SESSION_LOG_DIR=str(session))
+            with patch.dict(os.environ, env), patch.object(runtime, 'PREFIX', self.prefix), \
+                    patch.object(sys, 'argv', ['ardupilot.py', 'run', 'ardupilot']), \
+                    patch.object(os, 'chdir') as chdir, patch.object(os, 'execv') as launch, \
+                    patch.object(runtime, 'home_declination', return_value=-.2475) as lookup:
+                runtime.main()
+            args = launch.call_args.args[1]
+            chdir.assert_called_once_with(session / 'sitl')
+            self.assertTrue((session / 'sitl').is_dir())
+            self.assertFalse((self.prefix / 'runtime/ardupilot').exists())
+            self.assertEqual(args[args.index('--sysid') + 1], '11')
+            defaults = args[args.index('--defaults') + 1].split(',')
+            self.assertEqual(Path(defaults[0]).name, 'plane.parm')
+            if simulator == 'ardupilot':
+                lookup.assert_called_once_with(self.prefix / 'ardupilot/source', home)
+                self.assertEqual(Path(defaults[1]).read_text().split(), ['COMPASS_DEC', '-0.2475000000'])
+            else:
+                lookup.assert_not_called()
+                self.assertEqual(Path(defaults[1]).name, 'ardupilot-gazebo-cessna.parm')
+                self.assertTrue((ASSETS / 'runtime/scripts/lib' / Path(defaults[1]).name).is_file())
+
     def test_bridge_follows_renamed_imu_and_requires_adapter(self):
         for folder, key, channels in [('cessna', 'rc_cessna', ['0', '0', '1', '3', '2']),
                                       ('rover', 'r1_rover', ['0', '0', '2', '2'])]:
@@ -160,15 +188,35 @@ class ArduPilotIntegration(unittest.TestCase):
             imu = next(s for s in doc['sensors'] if s['type'] == 'imu')
             doc['ardupilot'] = dict(system_id=11, imu_id=imu['id'])
             imu['name'] = 'main_imu'
+            imu['pose'] = [.12, 0, -.01, .1, -.2, .3]
+            link = model.find("link[@name='base_link']")
+            selected = link.find("sensor[@type='imu']")
+            selected.set('name', 'main_imu')
+            other = ET.SubElement(link, 'sensor', type='imu', name='other')
+            ET.SubElement(other, 'pose').text = '0 0 0 0 0 0'
             runtime.bridge(model, doc, key)
+            self.assertEqual(list(map(float, selected.findtext('pose').split())),
+                             [.12, 0, -.01, math.pi + .1, -.2, .3])
+            self.assertEqual(imu['pose'][3], .1)
+            self.assertEqual(other.findtext('pose'), '0 0 0 0 0 0')
             plugin = model.find("plugin[@name='ArduPilotPlugin']")
             self.assertEqual(plugin.findtext('imuName'), 'base_link::main_imu')
             self.assertEqual([control.get('channel') for control in plugin.findall('control')], channels)
             self.assertEqual(runtime.system_id(doc), 11)
+            if key == 'rc_cessna':
+                elevator = plugin.find("control[@channel='1']")
+                self.assertEqual(elevator.findtext('jointName'), 'servo_2')
+                self.assertEqual(elevator.findtext('servo_min'), '1100')
+                self.assertEqual(elevator.findtext('servo_max'), '1900')
+                self.assertEqual(float(elevator.findtext('multiplier')) / 2, .78)
             imu['enabled'] = False
             with self.assertRaisesRegex(ValueError, 'enabled IMU'):
                 runtime.bridge(model, doc, key)
             imu['enabled'] = True
+            selected.set('name', 'missing')
+            with self.assertRaisesRegex(ValueError, 'IMU missing'):
+                runtime.bridge(model, doc, key)
+            selected.set('name', 'main_imu')
             for joint in model.findall('joint'):
                 model.remove(joint)
             with self.assertRaisesRegex(ValueError, 'adapter joint'):
