@@ -120,11 +120,12 @@ simulator and default vehicle choices.
   Meshes and scene objects affect Gazebo. Vehicle parameters persist separately
   under `runtime/ardupilot` for each model and simulator. Use one local instance
   at a time. Gazebo uses UDP 9002 for the physics link.
-- Native Cessna and Iris sessions start with magnetic declination from the
+- Native SITL sessions start with magnetic declination from the
   selected home coordinates. Automatic compass correction stays enabled.
   Gazebo Cessna uses the elevator's full travel with pitch and landing defaults
   tuned for the supplied model. Gazebo Iris defaults to standard landing
-  because it lacks an IR-LOCK sensor. Saved parameters take precedence.
+  because it lacks an IR-LOCK sensor. Gazebo R1 uses steering rate gains
+  tuned for its skid-steer wheel spacing. Saved parameters take precedence.
 - Direct MAVLink uses loopback UDP 14550. Set `XOVIUM_AP_GCS_PORT` to change it
   for a session without the router. With the router enabled, ArduPilot sends
   to the configured router input. Add `--qgc` at install time for QGroundControl.
@@ -449,8 +450,9 @@ python3 -B tests/ardupilot_smoke.py "$XOVIUM_PREFIX" --simulator ardupilot-gazeb
 python3 -B tests/ardupilot_smoke.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-jetty
 ```
 
-For native Cessna and Iris, the smoke test compares the world heading, simulated
-yaw and estimated heading at 25 seconds. The separate **armed Gazebo flight tests**
+For all three native models, the smoke test compares the world heading, simulated
+yaw and estimated heading at 25 seconds. It also checks the rover's initial
+heading after GPS lock. The separate **armed Gazebo tests**
 use the standard open SITL world and starter models. Align the Cessna spawn
 with the runway if you edit the world. Run one command at a time with the
 corresponding Gazebo release installed.
@@ -460,17 +462,24 @@ python3 -B tests/ardupilot_cessna_flight.py "$XOVIUM_PREFIX" --simulator ardupil
 python3 -B tests/ardupilot_cessna_flight.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-jetty
 python3 -B tests/ardupilot_iris_flight.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-harmonic
 python3 -B tests/ardupilot_iris_flight.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-jetty
+python3 -B tests/ardupilot_rover_drive.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-harmonic
+python3 -B tests/ardupilot_rover_drive.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-jetty
 ```
 
-Each test launches headless SITL on loopback with routing, ROS and QGroundControl
-off. It uses separate mission and parameter storage under the session log
-directory, checks Gazebo's pose against MAVLink and waits for normal pre-arm
-checks. Both tests verify automatic disarming and print the path to `flight.jsonl`.
+Each armed test launches headless SITL on loopback with routing, ROS and
+QGroundControl off. It uses separate mission and parameter storage under the
+session log directory, compares MAVLink with Gazebo's pose, waits for normal
+pre-arm checks and prints the path to `flight.jsonl`. The two aircraft tests
+verify automatic disarming after landing.
 
 - Cessna takes off from the ground, flies a right-hand circuit at 32 m and
   lands along the starting heading. The test checks heading on both straight
   legs, touchdown position, rebound, attitude and a complete stop on the runway.
 - Iris climbs to 5 m, flies 8 m north and 4 m east, then returns and lands.
+- R1 arms in Hold, drives forward in Manual and turns right and left in
+  Steering. It stops in Hold, reverses in Manual, stops again and disarms.
+  The test checks signed travel, steering rate, heading, left and right motor
+  outputs and two seconds of standstill at each stop.
 
 Simulator integration requires the corresponding installed runtimes and is not part of CI. A successful installer build does not establish compatibility with every GPU, driver or simulator combination.
 
