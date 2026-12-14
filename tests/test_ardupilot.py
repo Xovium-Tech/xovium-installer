@@ -225,6 +225,20 @@ class ArduPilotIntegration(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runtime.system_id({'ardupilot': {'system_id': value}})
 
+    def test_flight_observer_uses_gazebo_pose_and_wraps_heading(self):
+        # CI exercises geometry and landing checks without a live MAVLink endpoint.
+        with patch.dict(sys.modules, pymavlink=Mock()):
+            from ardupilot_gazebo import error_degrees, gazebo_pose
+        yaw = math.radians(91)
+        pose = dict(name='rc_cessna', position=dict(x=7, y=12, z=20),
+                    orientation=dict(z=math.sin(yaw / 2), w=math.cos(yaw / 2)))
+        message = dict(pose=[dict(name='base_link'), pose])
+        actual = gazebo_pose(message, 'rc_cessna')
+        self.assertEqual(actual[:3], (12, 7, 20))
+        self.assertAlmostEqual(actual.heading, 359)
+        self.assertAlmostEqual(error_degrees(actual.heading, 1), 2)
+        self.assertIsNone(gazebo_pose(message, 'iris_with_ardupilot'))
+
     def test_staged_world_and_session_previews(self):
         ctx = self.context('--ardupilot', '--ardupilot-model', 'iris', '--gazebo-harmonic')
         cli.configure(ctx, cli.selection(ctx.options))
