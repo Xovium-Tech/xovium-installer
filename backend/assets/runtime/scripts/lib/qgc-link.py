@@ -44,6 +44,47 @@ def update_group(text, group, changes):
     return ''.join(lines)
 
 
+def fly_view_defaults(wing):
+    """QGC 5 Fly View stores its telemetry bar as a nested QSettings array."""
+    columns = [
+        [('AltitudeRelative', 'Altitude', 'arrow-thick-up.svg'),
+         ('DistanceToHome', 'Distance to home', 'arrow-thick-right.svg')],
+        [('ClimbRate', 'Climb rate', 'arrow-simple-up.svg'),
+         ('GroundSpeed', 'Speed', 'arrow-simple-right.svg')],
+        [('FlightTime', 'Flight time', 'timer.svg'),
+         ('FlightDistance', 'Flight distance', 'travel-walk.svg')],
+    ]
+    battery = [('Voltage', 'Voltage', ''), ('Current', 'Current', ''), ('PercentRemaining', 'Remaining', '')]
+    if wing:
+        # Keep the airspeed and throttle column on fixed-wing and VTOL aircraft.
+        columns.insert(2, [('AirSpeed', 'AirSpd', ''), ('ThrottlePct', 'Thr', '')])
+        battery.append(('MahConsumed', 'Used', ''))
+
+    settings = {'version': '1', 'fontSize': '3', 'rowCount': '3', r'columns\size': str(len(columns))}
+    for index, (flight, reading) in enumerate(zip(columns, battery), 1):
+        column = f'columns\\{index}\\rows'
+        settings[column + r'\size'] = '3'
+        for row, (name, label, icon) in enumerate([*flight, reading], 1):
+            cell = f'{column}\\{row}\\'
+            settings[cell + 'factGroupName'] = 'Battery0' if row == 3 else 'Vehicle'
+            settings[cell + 'factName'] = name
+            settings[cell + 'text'] = label
+            settings[cell + 'icon'] = icon
+            settings[cell + 'rangeType'] = '0'
+            settings[cell + 'showUnits'] = 'false' if name == 'FlightTime' else 'true'
+    return settings
+
+
+def seed_fly_view(text):
+    # QGC keys its grids by MAVLink vehicle class. A saved grid belongs to
+    # the user, including any decision to remove or rearrange the battery row.
+    for vehicle in (1, 2, 10, 20):  # Fixed wing, multirotor, rover/boat, VTOL
+        group = f'TelemetryBarUserSettings-{vehicle}'
+        if f'[{group}]' not in text.splitlines():
+            text = update_group(text, group, fly_view_defaults(wing=vehicle in (1, 20)))
+    return text
+
+
 def configured_text(text, router, port=14552):
     if type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError('Router QGC port must be 1024..65535.')
@@ -76,7 +117,7 @@ def configured_text(text, router, port=14552):
     text = update_group(text, 'AutoConnect', routing)
     if '[LinkManager]' in text.splitlines():
         text = update_group(text, 'LinkManager', routing)
-    return text
+    return seed_fly_view(text)
 
 
 def running_qgc(proc=Path('/proc')):
