@@ -290,6 +290,22 @@ class ArduPilotIntegration(unittest.TestCase):
         self.assertAlmostEqual(error_degrees(actual.heading, 1), 2)
         self.assertIsNone(gazebo_pose(message, 'iris_with_ardupilot'))
 
+    def test_rover_reverse_uses_body_heading_and_stop_needs_neutral_motors(self):
+        with patch.dict(sys.modules, pymavlink=Mock()):
+            from ardupilot_rover_drive import Rover, project
+        self.assertAlmostEqual(project(0, -4, 90)[0], -4)
+        self.assertAlmostEqual(project(1, -1, 45)[1], -math.sqrt(2))
+        rover = Rover(None, None, None, dict(sysid=1, home='37,-121,62,90'), None)
+        pos = Mock(vx=0, vy=-188, hdg=9000)
+        motors = Mock(servo1_raw=1500, servo3_raw=1500)
+        rover.msg.update(GLOBAL_POSITION_INT=pos, SERVO_OUTPUT_RAW=motors, ATTITUDE=Mock(yawspeed=0))
+        self.assertAlmostEqual(rover.measurements()['forward'], -1.88)
+        self.assertFalse(rover.at_rest())
+        pos.vy = 0
+        self.assertTrue(rover.at_rest())
+        motors.servo3_raw = 1271
+        self.assertFalse(rover.at_rest())
+
     def test_cessna_rejects_bad_landings_even_when_disarmed(self):
         with patch.dict(sys.modules, pymavlink=Mock()):
             from ardupilot_cessna_flight import Cessna
