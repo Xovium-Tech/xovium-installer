@@ -1,0 +1,5 @@
+# R1 skid steering in Gazebo. The short track needs little differential
+# wheel speed to turn. Keep rate feedback below the onset of oscillation.
+ATC_STR_RAT_FF 0.06
+ATC_STR_RAT_P 0.04
+ATC_STR_RAT_I 0.06

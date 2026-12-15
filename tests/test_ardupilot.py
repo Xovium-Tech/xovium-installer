@@ -179,6 +179,49 @@ class ArduPilotIntegration(unittest.TestCase):
                 self.assertEqual(Path(defaults[1]).name, 'ardupilot-gazebo-cessna.parm')
                 self.assertTrue((ASSETS / 'runtime/scripts/lib' / Path(defaults[1]).name).is_file())
 
+    def test_gazebo_messages_isolate_coinstalled_versions(self):
+        protos = self.kit / 'protos'
+        protos.mkdir()
+        for version in (10, 12):
+            (protos / f'gz-msgs{version}.gz_desc').write_text(str(version))
+        for distro, version in (('harmonic', 10), ('jetty', 12)):
+            session = self.kit / distro
+            with patch.dict(os.environ, GZ_MSGS_INSTALL_PREFIX=''):
+                runtime.gazebo_messages(session, distro, protos)
+                self.assertEqual(os.environ['GZ_MSGS_INSTALL_PREFIX'], str(session))
+                found = list((session / 'share/gz/protos').glob('*.gz_desc'))
+                self.assertEqual([p.read_text() for p in found], [str(version)])
+        with patch.dict(os.environ, GZ_MSGS_INSTALL_PREFIX='/custom'):
+            runtime.gazebo_messages(self.kit, 'jetty', protos)
+            self.assertEqual(os.environ['GZ_MSGS_INSTALL_PREFIX'], '/custom')
+
+    def test_rover_defaults_keep_gazebo_steering_separate_from_native_compass(self):
+        home = '37.42000000,-121.97000000,62.000,45.0000'
+        for simulator in runtime.SIMULATORS:
+            session = self.kit / simulator
+            session.mkdir()
+            (session / 'sitl.json').write_text(json.dumps(dict(home=home, port=14550, sysid=1)))
+            env = dict(XOVIUM_SESSION_MODEL='r1_rover', XOVIUM_SESSION_SIMULATOR=simulator,
+                       XOVIUM_AP_EPHEMERAL='1', XOVIUM_SESSION_LOG_DIR=str(session))
+            with patch.dict(os.environ, env), patch.object(runtime, 'PREFIX', self.prefix), \
+                    patch.object(sys, 'argv', ['ardupilot.py', 'run', 'ardupilot']), \
+                    patch.object(os, 'chdir'), patch.object(os, 'execv') as launch, \
+                    patch.object(runtime, 'home_declination', return_value=.2251) as lookup:
+                runtime.main()
+            args = launch.call_args.args[1]
+            defaults = [Path(p) for p in args[args.index('--defaults') + 1].split(',')]
+            self.assertEqual([p.name for p in defaults[:2]], ['rover.parm', 'rover-skid.parm'])
+            if simulator == 'ardupilot':
+                lookup.assert_called_once_with(self.prefix / 'ardupilot/source', home)
+                self.assertEqual(defaults[2].name, 'ardupilot-rover.parm')
+                self.assertEqual(defaults[3].read_text().split(), ['COMPASS_DEC', '0.2251000000'])
+            else:
+                lookup.assert_not_called()
+                self.assertEqual([p.name for p in defaults[2:]], ['ardupilot-gazebo-rover.parm'])
+                params = (ASSETS / 'runtime/scripts/lib' / defaults[2].name).read_text().splitlines()
+                self.assertEqual({line.split()[0] for line in params if line and not line.startswith('#')},
+                                 {'ATC_STR_RAT_FF', 'ATC_STR_RAT_P', 'ATC_STR_RAT_I'})
+
     def test_bridge_follows_renamed_imu_and_requires_adapter(self):
         for folder, key, channels in [('cessna', 'rc_cessna', ['0', '0', '1', '3', '2']),
                                       ('rover', 'r1_rover', ['0', '0', '2', '2'])]:
@@ -209,6 +252,14 @@ class ArduPilotIntegration(unittest.TestCase):
                 self.assertEqual(elevator.findtext('servo_min'), '1100')
                 self.assertEqual(elevator.findtext('servo_max'), '1900')
                 self.assertEqual(float(elevator.findtext('multiplier')) / 2, .78)
+            else:
+                controls = plugin.findall('control')
+                self.assertFalse(model.findall('joint/axis/use_parent_model_frame'))
+                self.assertEqual([xyz.get('expressed_in') for xyz in model.findall('joint/axis/xyz')],
+                                 ['__model__'] * 4)
+                self.assertEqual([c.findtext('jointName') for c in controls], [f'motor_{i}' for i in range(4)])
+                self.assertEqual([float(c.findtext('multiplier')) for c in controls], [120, 120, -120, -120])
+                self.assertTrue(all(float(c.findtext('offset')) == -.5 for c in controls))
             imu['enabled'] = False
             with self.assertRaisesRegex(ValueError, 'enabled IMU'):
                 runtime.bridge(model, doc, key)
