@@ -2,16 +2,16 @@
 """Fly the installed Iris in an isolated Gazebo SITL session. Requires pymavlink."""
 import math
 
-from ardupilot_gazebo import Flight, M, main
+from ardupilot_gazebo import M, VehicleTest, main
 
 
-class Iris(Flight):
+class Iris(VehicleTest):
     """Fly a guided out-and-back leg in a headless Gazebo Iris simulation."""
     model = 'iris'
     gz_model = 'iris_with_ardupilot'
     vehicle_type = M.MAV_TYPE_QUADROTOR
 
-    def fly(self):
+    def exercise(self):
         north, east, ground = self.origin[:3]
         origin = self.msg['LOCAL_POSITION_NED']
         self.mode('GUIDED')

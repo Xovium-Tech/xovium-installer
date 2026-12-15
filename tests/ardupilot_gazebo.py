@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared loopback-only harness for opt-in Gazebo flight tests. Requires pymavlink."""
+"""Shared loopback-only harness for opt-in Gazebo vehicle tests. Requires pymavlink."""
 import argparse
 import contextlib
 import json
@@ -77,7 +77,7 @@ class Gazebo:
         self.process.stdout.close()
 
 
-class Flight:
+class VehicleTest:
     extra_messages = ()
 
     def __init__(self, session, link, gz, settings, trace):
@@ -154,12 +154,16 @@ class Flight:
             data['speed'] = round(self.msg['VFR_HUD'].groundspeed, 3)
         if 'MISSION_CURRENT' in self.msg:
             data['waypoint'] = self.msg['MISSION_CURRENT'].seq
+        data.update(self.measurements())
         print(json.dumps(data), file=self.trace, flush=True)
         self.check_sample(data)
         return data
 
+    def measurements(self):
+        return {}
+
     def check_sample(self, data):
-        """Check model-specific flight limits across all stages."""
+        """Check model-specific limits across all stages."""
 
     def wait(self, stage, condition, timeout=90, hold=0):
         self.stage = stage
@@ -184,19 +188,23 @@ class Flight:
         self.command(M.MAV_CMD_DO_SET_MODE, M.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, self.modes[name])
         self.wait(name, lambda: self.msg['HEARTBEAT'].custom_mode == self.modes[name], timeout=10)
 
+    def at_rest(self):
+        return self.msg['EXTENDED_SYS_STATE'].landed_state == M.MAV_LANDED_STATE_ON_GROUND
+
     def preflight(self):
         def ready():
             needed = {'SIMSTATE', 'LOCAL_POSITION_NED', 'EXTENDED_SYS_STATE', 'GPS_RAW_INT', 'SYS_STATUS'}
             needed.update(self.extra_messages)
             return (needed <= self.msg.keys() and self.boot >= 25 and self.msg['GPS_RAW_INT'].fix_type >= 3
-                    and self.msg['EXTENDED_SYS_STATE'].landed_state == M.MAV_LANDED_STATE_ON_GROUND
+                    and self.at_rest()
                     and self.msg['SYS_STATUS'].onboard_control_sensors_health & M.MAV_SYS_STATUS_PREARM_CHECK)
 
         self.wait('ready', ready, timeout=180)
         self.origin = self.gz.pose
         true_heading = self.origin.heading
         estimate = self.msg['GLOBAL_POSITION_INT'].hdg / 100
-        if not (error_degrees(true_heading, self.heading) <= .5 and error_degrees(estimate, true_heading) <= 1):
+        if not (estimate < 360 and error_degrees(true_heading, self.heading) <= .5
+                and error_degrees(estimate, true_heading) <= 1):
             raise RuntimeError(f'Heading mismatch: requested {self.heading}, Gazebo {true_heading}, autopilot {estimate}')
 
     def arm(self):
@@ -238,7 +246,7 @@ def run(prefix, simulator, profile):
         trace = stack.enter_context((config.parent / 'flight.jsonl').open('x'))
         test = profile(session, link, gz, settings, trace)
         test.preflight()
-        test.fly()
+        test.exercise()
         print(f'PASS {simulator} {profile.model} | trace {trace.name}', flush=True)
 
 

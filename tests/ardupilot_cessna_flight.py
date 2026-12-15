@@ -2,10 +2,10 @@
 """Fly the installed Cessna around a runway circuit in Gazebo SITL. Requires pymavlink."""
 import math
 
-from ardupilot_gazebo import Flight, M, error_degrees, main
+from ardupilot_gazebo import M, VehicleTest, error_degrees, main
 
 
-class Cessna(Flight):
+class Cessna(VehicleTest):
     """Check heading, takeoff, a right-hand circuit, landing and automatic disarm in Gazebo."""
     model = 'cessna'
     gz_model = 'rc_cessna'
@@ -69,7 +69,7 @@ class Cessna(Flight):
         return (error_degrees(actual, heading) <= tolerance and estimate < 360
                 and error_degrees(estimate, actual) <= 1)
 
-    def fly(self):
+    def exercise(self):
         angle = math.radians(self.heading)
         self.cos, self.sin = math.cos(angle), math.sin(angle)
         self.upload()
