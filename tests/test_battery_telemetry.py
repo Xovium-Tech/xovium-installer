@@ -50,5 +50,61 @@ class FlyView(unittest.TestCase):
             self.assertFalse(QGC['configure'](path, True))
 
 
+class BatteryUpgrade(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        base = Path(folder.name)
+        (base / 'kit').mkdir()
+        opts = cli.parser().parse_args(['--prefix', str(base / 'sim'), '--gazebo-jetty', '--gazebo-battery'])
+        self.ctx = Context(base / 'kit', opts)
+        self.ctx.assets = ROOT / 'backend/assets'
+        self.ctx.say = lambda msg: None
+        self.plan = cli.configure(self.ctx, cli.selection(opts))
+
+    def test_only_mark_upgrade_after_successful_rebuild(self):
+        ctx = self.ctx
+        ctx.state['components']['px4'] = {'status': 'installed'}
+        with patch.object(px4, 'apply_patch') as apply, patch.object(px4, 'build_sitl') as build:
+            build.side_effect = Error('incomplete')
+            with self.assertRaisesRegex(Error, 'incomplete'):
+                px4.update_battery(ctx)
+            self.assertTrue(px4.needs_battery_update(ctx))
+            build.side_effect = None
+            px4.update_battery(ctx)
+            px4.update_battery(ctx)
+            self.assertEqual(build.call_count, 2)
+            self.assertEqual([c.args[2] for c in apply.call_args_list[-2:]],
+                             ['px4-sitl-battery.patch', 'px4-sitl-battery-current.patch'])
+            self.assertFalse(px4.needs_battery_update(ctx))
+
+    def test_disabled_pack_leaves_old_binary_alone(self):
+        self.ctx.state['components']['px4'] = {'status': 'installed'}
+        self.ctx.config['wizard']['battery']['enabled'] = False
+        with patch.object(px4, 'build_sitl') as build:
+            px4.update_battery(self.ctx)
+            build.assert_not_called()
+
+    def test_gazebo_repository_only_if_packages_missing(self):
+        ctx = self.ctx
+        with patch.object(cli, 'recipe_hash', return_value='test'), patch.object(cli, 'preflight'), \
+                patch.object(cli, 'ensure_layout'), \
+                patch.object(gazebo, 'check_battery_access'), patch.object(ctx, 'start_log'), \
+                patch.object(cli, 'packages_for', return_value=['gz-jetty', 'libgz-sim10-dev']), \
+                patch.object(ctx, 'installed_packages') as installed, patch.object(ctx, 'gazebo_repository') as repo, \
+                patch.object(ctx, 'ensure_packages') as packages, \
+                patch.object(px4, 'install', side_effect=Error('reached build')):
+            installed.return_value = {'gz-jetty', 'libgz-sim10-dev:amd64'}
+            with self.assertRaisesRegex(Error, 'reached build'):
+                cli.install_plan(ctx, self.plan)
+            repo.assert_not_called()
+            packages.assert_not_called()
+            installed.return_value = {'gz-jetty'}
+            with self.assertRaisesRegex(Error, 'reached build'):
+                cli.install_plan(ctx, self.plan)
+            repo.assert_called_once()
+            packages.assert_called_with(['libgz-sim10-dev'])
+
+
 if __name__ == '__main__':
     unittest.main()
