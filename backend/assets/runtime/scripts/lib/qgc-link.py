@@ -85,9 +85,17 @@ def seed_fly_view(text):
     return text
 
 
-def configured_text(text, router, port=14552):
+def session_direct_port(router, env):
+    if not router and env.get('XOVIUM_SESSION_SIMULATOR', '').startswith('ardupilot'):
+        return int(env.get('XOVIUM_AP_GCS_PORT', '14550'))
+    return 14550
+
+
+def configured_text(text, router, port=14552, direct_port=14550):
     if type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError('Router QGC port must be 1024..65535.')
+    if type(direct_port) is not int or not 1024 <= direct_port <= 65535:
+        raise ValueError('Direct QGC port must be 1024..65535.')
     links = values(text, 'LinkConfigurations')
     count = int(links.get('count', '0'))
     if not 0 <= count <= 1000:
@@ -113,7 +121,7 @@ def configured_text(text, router, port=14552):
                f'Link{index}\\auto': 'true' if router else 'false', f'Link{index}\\high_latency': 'false',
                f'Link{index}\\port': str(port), f'Link{index}\\hostCount': '0', 'count': str(count)}
     text = update_group(text, 'LinkConfigurations', changes)
-    routing = {'autoConnectUDP': 'false' if router else 'true', 'udpListenPort': '14550'}
+    routing = {'autoConnectUDP': 'false' if router else 'true', 'udpListenPort': str(direct_port)}
     text = update_group(text, 'AutoConnect', routing)
     if '[LinkManager]' in text.splitlines():
         text = update_group(text, 'LinkManager', routing)
@@ -133,12 +141,12 @@ def running_qgc(proc=Path('/proc')):
     return None
 
 
-def configure(path, router, port=14552):
+def configure(path, router, port=14552, direct_port=14550):
     path = Path(path)
     if path.is_symlink():
         raise ValueError('QGC settings must not be a symlink.')
     old = path.read_bytes() if path.exists() else b''
-    new = configured_text(old.decode('utf-8'), router, port).encode('utf-8')
+    new = configured_text(old.decode('utf-8'), router, port, direct_port).encode('utf-8')
     if new == old:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,6 +172,7 @@ if __name__ == '__main__':
         if running_qgc():
             print('QGC is already running; automatic link settings will be applied on its next launch.')
         else:
-            configure(options.path, options.router == '1', options.port)
+            router = options.router == '1'
+            configure(options.path, router, options.port, session_direct_port(router, os.environ))
     except (OSError, ValueError) as exc:
         parser.exit(1, f'QGC communication setup: {exc}\n')
