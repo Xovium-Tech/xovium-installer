@@ -258,7 +258,10 @@ def install_plan(ctx, plan):
     signatures = fingerprints(ctx, plan)
     if pack_only:
         # Keep dependency fingerprints, but build only the optional plugin.
-        ctx.say('Battery settings only. Reusing the installed PX4 and Gazebo builds.')
+        if px4.needs_battery_update(ctx):
+            ctx.say('Battery settings only. PX4 SITL needs a one-time battery update.')
+        else:
+            ctx.say('Battery settings only. Reusing the installed PX4 and Gazebo builds.')
         plan = [name for name in plan if name == 'gazebo-battery']
     else:
         for distro in ('harmonic', 'jetty'):
@@ -305,15 +308,16 @@ def install_plan(ctx, plan):
     ctx.start_log()
     if pack_only:
         # session-model imports the ArduPilot inventory on dual-autopilot kits.
-        for name in ('ardupilot.py', 'gazebo_model.py', 'session-model.py', 'battery-session.py', 'px4-console.sh'):
+        for name in ('ardupilot.py', 'gazebo_model.py', 'session-model.py', 'battery-session.py', 'px4-console.sh', 'qgc-link.py'):
             ctx.copy_asset(f'runtime/scripts/lib/{name}', f'scripts/lib/{name}')
     else:
         ensure_layout(ctx)
     ctx.recover_apt()
-    if pack_only and packages:
+    gazebo_packages = any(n.startswith(("gazebo-", "ardupilot-gazebo-")) for n in plan)
+    if packages and (pack_only or gazebo_packages):
         installed = {name.split(':')[0] for name in ctx.installed_packages()}
         packages = sorted(set(packages) - installed)
-    if packages and any(n.startswith(("gazebo-", "ardupilot-gazebo-")) for n in plan):
+    if packages and gazebo_packages:
         ctx.ensure_packages(["ca-certificates", "curl"])
         ctx.gazebo_repository()
     if "ros" in plan:
@@ -355,6 +359,9 @@ def install_plan(ctx, plan):
         ctx.save()
     if pack_only:
         from xovium.profiles import apply_gazebo, write_installer_profile
+        from xovium.qgc_link import setup as setup_qgc_link
+        px4.update_battery(ctx)
+        setup_qgc_link(ctx)
         apply_gazebo(ctx, ctx.config['wizard'])
         write_installer_profile(ctx, ctx.config['wizard'])
         ctx.save()

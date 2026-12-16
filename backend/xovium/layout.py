@@ -80,6 +80,7 @@ def refresh(ctx):
     from xovium.router_config import configure as configure_router
     configure_router(ctx)
     installed = ctx.state["components"]
+    px4.update_battery(ctx)
     if installed.get("ros", {}).get("status") == "installed":
         from installers import ros
         ros.launchers(ctx)

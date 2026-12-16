@@ -1,0 +1,18 @@
+diff --git a/src/modules/mavlink/mavlink_receiver.cpp b/src/modules/mavlink/mavlink_receiver.cpp
+index 48d0b57..59a511e 100644
+--- a/src/modules/mavlink/mavlink_receiver.cpp
++++ b/src/modules/mavlink/mavlink_receiver.cpp
+@@ -1811,7 +1811,12 @@ MavlinkReceiver::handle_message_battery_status(mavlink_message_t *msg)
+ 	battery_status.remaining = (float)battery_mavlink.battery_remaining / 100.0f;
+ 	battery_status.discharged_mah = (float)battery_mavlink.current_consumed;
+ 	battery_status.cell_count = cell_count;
+-	battery_status.temperature = (float)battery_mavlink.temperature;
++	// MAVLink uses zero for unknown endurance. A finite zero in uORB
++	// means the battery is empty and causes an immediate return on arming.
++	battery_status.time_remaining_s = battery_mavlink.time_remaining > 0 ? (float)battery_mavlink.time_remaining : NAN;
++	battery_status.temperature = battery_mavlink.temperature == INT16_MAX ? NAN : battery_mavlink.temperature / 100.f;
++	battery_status.id = battery_mavlink.id == UINT8_MAX ? 1 : battery_mavlink.id + 1;
++	battery_status.source = battery_status_s::SOURCE_EXTERNAL;
+ 	battery_status.connected = true;
+ 
+ 	// Set the battery warning based on remaining charge.

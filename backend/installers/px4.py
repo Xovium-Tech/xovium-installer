@@ -48,6 +48,30 @@ fi'''
     template.write_text(text.replace(old, new))
 
 
+def adapt_battery(ctx, source):
+    apply_patch(ctx, source, 'px4-sitl-battery.patch')
+    # The 1.15 stream still reads the filtered current field.
+    legacy = release(ctx.config['px4_version'])['legacy_models']
+    apply_patch(ctx, source, 'px4-1.15-sitl-battery-current.patch' if legacy else 'px4-sitl-battery-current.patch')
+
+
+def needs_battery_update(ctx):
+    component = ctx.state['components'].get('px4', {})
+    return (ctx.config.get('wizard', {}).get('battery', {}).get('enabled', False)
+            and component.get('status') == 'installed' and not component.get('external_battery_fix'))
+
+
+def update_battery(ctx):
+    """Upgrade an older SITL binary once on the lightweight settings and refresh paths."""
+    if needs_battery_update(ctx):
+        ctx.say('Updating PX4 SITL to handle external battery readings.')
+        source, _ = paths(ctx)
+        adapt_battery(ctx, source)
+        build_sitl(ctx, source, 'px4_sitl_default')
+        ctx.state['components']['px4']['external_battery_fix'] = True
+        ctx.save()
+
+
 def adapt_source(ctx, source):
     adapt_runtime_paths(source)
     version = ctx.config['px4_version']
@@ -55,6 +79,7 @@ def adapt_source(ctx, source):
     if ctx.config.get('gazebo_enabled'):
         validate(version, ['gazebo-' + ctx.config['backend']])
         ctx.say(notice(version, ctx.config['backend']))
+        adapt_battery(ctx, source)
     if info['jetty'] == 'adapter' and ctx.config['backend'] == 'jetty' and ctx.config.get('gazebo_enabled'):
         apply_patch(ctx, source, "px4-v1.16.0-gazebo-jetty.patch")
     template = source / 'src/modules/simulation/gz_bridge/gz_env.sh.in'
@@ -116,6 +141,8 @@ def install(ctx):
         raise Error("PX4 SITL build did not produce its executable.")
     if ctx.config["gazebo_enabled"] and not (build / "bin/px4-gz_bridge").is_file():
         raise Error("PX4 built without its Gazebo bridge. Check the selected Gazebo development packages and repair the installation.")
+    if ctx.config['gazebo_enabled']:
+        ctx.state['components']['px4']['external_battery_fix'] = True
     return [executable, venv / "bin/python", build / "etc/init.d-posix/airframes/10041_sihsim_airplane"]
 
 
