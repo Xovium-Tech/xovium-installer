@@ -193,8 +193,9 @@ Rovers and models without compatible motors keep the standard PX4 battery.
 The CLI accepts `--gazebo-battery` for the default or saved pack. A JSON file
 passed with `--battery-config` enables the pack and overrides the defaults.
 The dialog displays percentages. JSON uses fractions for charge and efficiency.
-If PX4 and Gazebo are already installed, changing just the battery reuses
-their builds. Run `./install.sh --cli --gazebo-battery --dry-run` to check the plan.
+Older installations need a one-time PX4 SITL rebuild to handle external
+battery readings. Subsequent pack changes reuse the PX4 and Gazebo builds.
+Run `./install.sh --cli --gazebo-battery --dry-run` to check the plan.
 
 ```bash
 cat > pack.json <<'JSON'
@@ -224,6 +225,25 @@ entries in the session's `px4-gazebo.log`. PX4's built-in battery simulator is
 skipped only in that session. Clearing the checkbox and applying the selection
 or running `./install.sh --cli --no-gazebo-battery` restores the stock behavior
 and keeps the installed plugin and pack settings for reuse.
+
+#### Battery readings in QGroundControl
+
+Xovium's QGroundControl 5 Fly View shows **Voltage** (V), **Current** (A)
+and **Remaining** (%) in the bottom-right telemetry bar when the vehicle
+reports its first battery. The percentage is the charge left in the pack.
+PX4 leaves predicted flight time and temperature blank when they are unknown.
+This keeps the return-to-launch check from interpreting missing endurance
+as an empty pack.
+
+New multirotor, fixed-wing, VTOL and rover layouts include the battery row.
+Xovium preserves saved layouts for each vehicle class. To add the readings
+to a customized grid, edit the Fly View telemetry bar and select **Battery0**
+with **Voltage**, **Current** and **PercentRemaining**. These defaults apply
+only to QGroundControl launched through Xovium.
+
+To update an existing installation with the plugin enabled, rerun the
+installer or use `./install.sh --cli --refresh-launchers`. Restart Xovium's
+QGroundControl if it was open during the update.
 
 ### ROS 2 and MAVLink
 
