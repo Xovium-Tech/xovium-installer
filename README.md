@@ -124,7 +124,10 @@ simulator and default vehicle choices.
   selected home coordinates. Automatic compass correction stays enabled.
   Gazebo Cessna uses the elevator's full travel with pitch and landing defaults
   tuned for the supplied model. Gazebo Iris defaults to standard landing
-  because it lacks an IR-LOCK sensor. Gazebo R1 uses steering rate gains
+  because it lacks an IR-LOCK sensor. Its simulated sonar measures height
+  above the launch surface so terrain tiles from QGroundControl cannot
+  block takeoff at an edited elevation. Its battery current is estimated
+  from the four motor outputs. Gazebo R1 uses steering rate gains
   tuned for its skid-steer wheel spacing. Saved parameters take precedence.
 - Direct MAVLink uses loopback UDP 14550. Set `XOVIUM_AP_GCS_PORT` to change it
   for a session without the router. With the router enabled, ArduPilot sends
@@ -505,6 +508,8 @@ verify automatic disarming after landing.
   lands along the starting heading. The test checks heading on both straight
   legs, touchdown position, rebound, attitude and a complete stop on the runway.
 - Iris climbs to 5 m, flies 8 m north and 4 m east, then returns and lands.
+  The direct test supplies terrain 60 m below home to reproduce an edited
+  runway with ground station terrain data. It also checks current in hover.
 - R1 arms in Hold, drives forward in Manual and turns right and left in
   Steering. It stops in Hold, reverses in Manual, stops again and disarms.
   The test checks signed travel, steering rate, heading, left and right motor
