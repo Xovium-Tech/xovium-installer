@@ -24,7 +24,10 @@ class Rover(VehicleTest):
 
     def send_controls(self, steering, throttle):
         # Only RC1 and RC3. ArduRover mixes these into left and right motor outputs.
-        self.link.mav.rc_channels_override_send(self.system, 1, steering, 65535, throttle, *([65535] * 5))
+        if self.ros:
+            self.ros.override(steering, throttle)
+        else:
+            self.link.mav.rc_channels_override_send(self.system, 1, steering, 65535, throttle, *([65535] * 5))
 
     def on_message(self, kind, message):
         if kind == 'GLOBAL_POSITION_INT' and self.controls:

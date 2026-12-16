@@ -79,6 +79,7 @@ class Gazebo:
 
 class VehicleTest:
     extra_messages = ()
+    ros = None
 
     def __init__(self, session, link, gz, settings, trace):
         self.session, self.link, self.gz = session, link, gz
@@ -91,14 +92,22 @@ class VehicleTest:
         self.stage = 'boot'
         self.boot = 0
 
-    def command(self, cmd, *args):
-        self.link.mav.command_long_send(self.system, 1, cmd, 0, *args, *([0] * (7 - len(args))))
+    def command(self, cmd, *args, link=None):
+        output = self.link if link is None else link
+        output.mav.command_long_send(self.system, 1, cmd, 0, *args, *([0] * (7 - len(args))))
+
+    def request_intervals(self):
+        streams = ('SIMSTATE', 'LOCAL_POSITION_NED', 'GLOBAL_POSITION_INT', 'EXTENDED_SYS_STATE')
+        for name in streams + self.extra_messages:
+            self.command(M.MAV_CMD_SET_MESSAGE_INTERVAL, getattr(M, 'MAVLINK_MSG_ID_' + name), 100000)
 
     def poll(self):
         if self.gz.error:
             raise RuntimeError('Invalid Gazebo dynamic pose') from self.gz.error
         if self.session.poll() is not None or self.gz.process.poll() is not None:
             raise RuntimeError('Simulator or Gazebo observer exited early')
+        if self.ros:
+            self.ros.poll(self.system)
         m = self.link.recv_match(blocking=True, timeout=.2)
         if not m:
             return
@@ -113,10 +122,9 @@ class VehicleTest:
             if 'HEARTBEAT' not in self.msg:
                 if m.base_mode & M.MAV_MODE_FLAG_SAFETY_ARMED:
                     raise RuntimeError('Expected a disarmed simulation')
-                self.link.mav.request_data_stream_send(self.system, 1, M.MAV_DATA_STREAM_ALL, 5, 1)
-                streams = ('SIMSTATE', 'LOCAL_POSITION_NED', 'GLOBAL_POSITION_INT', 'EXTENDED_SYS_STATE')
-                for name in streams + self.extra_messages:
-                    self.command(M.MAV_CMD_SET_MESSAGE_INTERVAL, getattr(M, 'MAVLINK_MSG_ID_' + name), 100000)
+                if not self.ros:
+                    self.link.mav.request_data_stream_send(self.system, 1, M.MAV_DATA_STREAM_ALL, 5, 1)
+                    self.request_intervals()
         if kind == 'STATUSTEXT':
             print(f'  {m.text}', flush=True)
             if self.model == 'iris' and m.text.startswith('PrecLand: Failsafe'):
@@ -155,6 +163,8 @@ class VehicleTest:
         if 'MISSION_CURRENT' in self.msg:
             data['waypoint'] = self.msg['MISSION_CURRENT'].seq
         data.update(self.measurements())
+        if self.ros:
+            data.update(self.ros.sample())
         print(json.dumps(data), file=self.trace, flush=True)
         self.check_sample(data)
         return data
@@ -185,13 +195,24 @@ class VehicleTest:
         raise RuntimeError(f'{stage} timed out. Gazebo pose {self.gz.pose}, telemetry {sorted(self.msg)}')
 
     def mode(self, name):
-        self.command(M.MAV_CMD_DO_SET_MODE, M.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, self.modes[name])
-        self.wait(name, lambda: self.msg['HEARTBEAT'].custom_mode == self.modes[name], timeout=10)
+        if self.ros and name in ('LAND', 'AUTO', 'STEERING'):
+            self.ros.mode(name)
+        else:
+            self.command(M.MAV_CMD_DO_SET_MODE, M.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, self.modes[name],
+                         link=self.ros.commands if self.ros else self.link)
+        self.wait(name, lambda: self.msg['HEARTBEAT'].custom_mode == self.modes[name]
+                  and (not self.ros or self.ros.rx['state'].mode == name), timeout=10)
 
     def at_rest(self):
         return self.msg['EXTENDED_SYS_STATE'].landed_state == M.MAV_LANDED_STATE_ON_GROUND
 
     def preflight(self):
+        if self.ros:
+            # Prove both bridges work before any client requests sensor streams.
+            required = {'ATTITUDE', 'GPS_RAW_INT', 'LOCAL_POSITION_NED'}
+            self.wait('telemetry', lambda: self.ros.ready(self) and required <= self.msg.keys())
+            self.request_intervals()
+
         def ready():
             needed = {'SIMSTATE', 'LOCAL_POSITION_NED', 'EXTENDED_SYS_STATE', 'GPS_RAW_INT', 'SYS_STATUS'}
             needed.update(self.extra_messages)
@@ -208,18 +229,28 @@ class VehicleTest:
             raise RuntimeError(f'Heading mismatch: requested {self.heading}, Gazebo {true_heading}, autopilot {estimate}')
 
     def arm(self):
-        self.command(M.MAV_CMD_COMPONENT_ARM_DISARM, 1)
-        self.wait('armed', lambda: self.armed, timeout=20)
+        if self.ros:
+            self.ros.arm()
+        else:
+            self.command(M.MAV_CMD_COMPONENT_ARM_DISARM, 1)
+        self.wait('armed', lambda: self.armed and (not self.ros or self.ros.rx['state'].armed), timeout=20)
 
 
-def run(prefix, simulator, profile):
+def run(prefix, simulator, profile, ros=False):
     with contextlib.ExitStack() as stack:
-        # Bind a fresh loopback port. No external FCU connection or manual arming override.
-        link = stack.enter_context(contextlib.closing(mavutil.mavlink_connection('udpin:127.0.0.1:0')))
-        env = dict(os.environ, XOVIUM_AP_EPHEMERAL='1',
-                   XOVIUM_AP_GCS_PORT=str(link.port.getsockname()[1]), GZ_IP='127.0.0.1')
+        env = dict(os.environ, XOVIUM_AP_EPHEMERAL='1', GZ_IP='127.0.0.1')
+        bridge = None
+        if ros:
+            from ardupilot_ros import RosBridge
+            bridge = RosBridge(stack, prefix, env)
+        port = bridge.app_port if bridge else 0
+        link = stack.enter_context(contextlib.closing(mavutil.mavlink_connection(
+            f'udpin:127.0.0.1:{port}', source_component=190 if bridge else 0)))
+        input_port = bridge.input_port if bridge else link.port.getsockname()[1]
+        env['XOVIUM_AP_GCS_PORT'] = str(input_port)
+        flags = ['--ros'] if bridge else ['--no-router', '--no-ros']
         session = subprocess.Popen([prefix / 'scripts/run.sh', simulator, '--model', profile.model, '--headless',
-                                    '--no-router', '--no-ros', '--no-qgc', '--output', 'files'], env=env)
+                                    *flags, '--no-qgc', '--output', 'files'], env=env)
 
         def stop():
             if session.poll() is None:
@@ -237,7 +268,7 @@ def run(prefix, simulator, profile):
                 raise RuntimeError('Expected isolated SITL storage. Refresh the installed launchers.')
             time.sleep(.1)
         settings = json.loads(config.read_text())
-        if settings['port'] != link.port.getsockname()[1]:
+        if settings['port'] != input_port:
             raise RuntimeError('Expected the dedicated telemetry port')
         world = ET.parse(config.parent / 'world.sdf').find('world')
         partition = f'xovium-ardupilot-{os.getuid()}-{session.pid}'
@@ -245,8 +276,11 @@ def run(prefix, simulator, profile):
         gz = stack.enter_context(contextlib.closing(observer))
         trace = stack.enter_context((config.parent / 'flight.jsonl').open('x'))
         test = profile(session, link, gz, settings, trace)
+        test.ros = bridge
         test.preflight()
         test.exercise()
+        if bridge:
+            bridge.finish(test)
         print(f'PASS {simulator} {profile.model} | trace {trace.name}', flush=True)
 
 
@@ -254,5 +288,6 @@ def main(profile):
     parser = argparse.ArgumentParser(description=profile.__doc__)
     parser.add_argument('prefix', type=Path)
     parser.add_argument('--simulator', choices=TRANSPORT, default='ardupilot-gazebo-harmonic')
+    parser.add_argument('--ros', action='store_true', help='Exercise MAVROS and routed MAVLink together')
     args = parser.parse_args()
-    run(args.prefix.resolve(), args.simulator, profile)
+    run(args.prefix.resolve(), args.simulator, profile, args.ros)
