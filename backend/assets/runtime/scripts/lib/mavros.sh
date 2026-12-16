@@ -11,8 +11,20 @@ export GEOGRAPHICLIB_GEOID_PATH="$prefix/tools/ros/geoids"
 export ROS_HOME="$prefix/runtime/ros"
 export ROS_LOG_DIR="$XOVIUM_SESSION_LOG_DIR/ros"
 export ROS_AUTOMATIC_DISCOVERY_RANGE="${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}"
+source_args=()
 case "$XOVIUM_SESSION_SIMULATOR" in
-    ardupilot*) profile=apm; target=${XOVIUM_AP_SYSID:-1} ;;
+    ardupilot*)
+        profile=apm
+        target=${XOVIUM_AP_SYSID:-1}
+        # ArduPilot only accepts RC overrides from SYSID_MYGCS. MAVROS
+        # otherwise uses the vehicle's own ID as its sender system ID.
+        gcs=${XOVIUM_AP_GCS_SYSID:-255}
+        [[ $gcs =~ ^[1-9][0-9]{0,2}$ ]] && (( gcs <= 255 )) || {
+            printf 'MAVROS ground station system must be 1..255.\n' >&2
+            exit 1
+        }
+        source_args=(-p "system_id:=$gcs")
+        ;;
     *) profile=px4; target=$((PX4_INSTANCE + 1)) ;;
 esac
 [[ $target =~ ^[1-9][0-9]{0,2}$ ]] && (( target <= 255 )) || {
@@ -25,4 +37,4 @@ printf 'ROS 2 Jazzy / MAVROS %s, target %s, local UDP %s\n' "$profile" "$target"
 # remote address lets libmavconn learn the router's return port on first contact.
 exec "$root/lib/mavros/mavros_node" --ros-args \
     -p "fcu_url:=udp://127.0.0.1:$XOVIUM_ROS_PORT@" -p "tgt_system:=$target" -p tgt_component:=1 \
-    --params-file "$config/${profile}_pluginlists.yaml" --params-file "$config/${profile}_config.yaml"
+    "${source_args[@]}" --params-file "$config/${profile}_pluginlists.yaml" --params-file "$config/${profile}_config.yaml"
