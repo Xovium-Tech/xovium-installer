@@ -281,6 +281,15 @@ MAVROS uses the autopilot-specific configuration and the selected vehicle's
 system ID. The session manages both processes and saves `ros.log` and
 `ros-router.log` beside the simulator logs.
 
+ArduPilot SITL starts sensor, position and status streams on SERIAL0 even
+when no ground station requests them. These defaults also apply to direct
+MAVLink sessions. Saved stream parameters and live requests take precedence.
+MAVROS targets the vehicle's system ID and sends commands as system 255,
+component 191. If you have changed ArduPilot's `SYSID_MYGCS`, set
+`XOVIUM_AP_GCS_SYSID` to that value before launch so RC overrides reach
+the vehicle. To update an existing ROS installation after pulling the
+changes, run `./install.sh --cli --refresh-launchers`.
+
 - Use `--no-ros` to keep MAVLink and skip MAVROS for one session.
 - Use `--no-router` to go directly to QGroundControl and skip MAVROS.
 - Use `--router` to reuse a manually started router. Restart it after installation
@@ -487,7 +496,7 @@ python3 -B tests/ardupilot_rover_drive.py "$XOVIUM_PREFIX" --simulator ardupilot
 ```
 
 Each armed test launches headless SITL on loopback with routing, ROS and
-QGroundControl off. It uses separate mission and parameter storage under the
+QGroundControl off by default. It uses separate mission and parameter storage under the
 session log directory, compares MAVLink with Gazebo's pose, waits for normal
 pre-arm checks and prints the path to `flight.jsonl`. The two aircraft tests
 verify automatic disarming after landing.
@@ -500,6 +509,28 @@ verify automatic disarming after landing.
   Steering. It stops in Hold, reverses in Manual, stops again and disarms.
   The test checks signed travel, steering rate, heading, left and right motor
   outputs and two seconds of standstill at each stop.
+
+For **simultaneous ROS 2 and MAVLink control**, install the ROS option and
+add `--ros` to any of the armed tests. Close QGroundControl and other clients
+on the configured QGC and primary app ports first. For example, run all
+three on Harmonic with the following commands. Substitute
+`ardupilot-gazebo-jetty` for Jetty.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+python3 -B tests/ardupilot_iris_flight.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-harmonic --ros
+python3 -B tests/ardupilot_cessna_flight.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-harmonic --ros
+python3 -B tests/ardupilot_rover_drive.py "$XOVIUM_PREFIX" --simulator ardupilot-gazebo-harmonic --ros
+```
+
+The test starts the local router and MAVROS in a separate ROS domain. It checks
+state, IMU, GPS, local position, compass heading and relative altitude before
+requesting extra MAVLink messages. It monitors the QGC feed independently.
+MAVLink commands select the initial mode and ROS arms each vehicle. Iris
+follows MAVLink position targets and lands on a ROS mode command. Cessna
+receives a MAVLink mission and enters Auto through ROS. R1 uses ROS RC
+overrides and switches to Hold through the MAVLink command port. Each run
+checks movement in Gazebo and confirms disarming on both interfaces.
 
 Simulator integration requires the corresponding installed runtimes and is not part of CI. A successful installer build does not establish compatibility with every GPU, driver or simulator combination.
 
