@@ -39,3 +39,14 @@ class QGroundControl(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Direct QGC port'):
                     QGC['configure'](path, False, direct_port=port)
                 self.assertEqual(path.read_text(), text)
+
+    def test_appimage_without_mount_privileges(self):
+        with tempfile.TemporaryDirectory() as root:
+            app = Path(root) / 'QGroundControl.AppImage'
+            app.write_text('#!/bin/sh\necho "${APPIMAGE_EXTRACT_AND_RUN-unset} $1"\n')
+            app.chmod(0o755)
+            args = ['setpriv', '--no-new-privs', 'bash', LIB / 'qgc.sh', app, 'argument']
+            env = {'PATH': os.environ['PATH']}
+            self.assertEqual(subprocess.check_output(args, env=env, text=True), '1 argument\n')
+            env['APPIMAGE_EXTRACT_AND_RUN'] = 'explicit'
+            self.assertEqual(subprocess.check_output(args, env=env, text=True), 'explicit argument\n')
