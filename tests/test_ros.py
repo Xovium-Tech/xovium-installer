@@ -150,9 +150,27 @@ class RosIntegration(unittest.TestCase):
             output = subprocess.check_output(cmd, env=env, text=True)
             self.assertIn(f'{profile}_config.yaml', output)
             self.assertIn(f'tgt_system:={system_id}', output)
+            if profile == 'apm':
+                self.assertIn('system_id:=255', output.splitlines())
+                custom = subprocess.check_output(cmd, env=dict(env, XOVIUM_AP_GCS_SYSID='253'), text=True)
+                self.assertIn('system_id:=253', custom.splitlines())
+                self.assertIn('tgt_system:=11', custom.splitlines())
+                for bad in ('0', '256', '1.2', 'invalid'):
+                    result = subprocess.run(cmd, env=dict(env, XOVIUM_AP_GCS_SYSID=bad), capture_output=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b'ground station', result.stderr)
+            else:
+                self.assertNotIn('system_id:=', output)
             self.assertIn('fcu_url:=udp://127.0.0.1:14750@', output)
             self.assertIn(str(self.prefix / 'tools/ros/geoids'), output)
             self.assertIn('LOCALHOST', output)
+
+    def test_sitl_streams_start_without_an_external_ground_station(self):
+        rates = self.ctx.assets / 'runtime/scripts/lib/ardupilot-telemetry.parm'
+        params = dict(line.split() for line in rates.read_text().splitlines() if line and not line.startswith('#'))
+        self.assertEqual(set(params), {'SR0_RAW_SENS', 'SR0_EXT_STAT', 'SR0_RC_CHAN', 'SR0_POSITION',
+                                       'SR0_EXTRA1', 'SR0_EXTRA2', 'SR0_EXTRA3'})
+        self.assertTrue(all(1 <= int(rate) <= 10 for rate in params.values()))
 
 
 if __name__ == '__main__':
