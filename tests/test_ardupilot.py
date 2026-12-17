@@ -138,6 +138,7 @@ class ArduPilotIntegration(unittest.TestCase):
                 runtime.main()
             args = launch.call_args.args[1]
             defaults = args[args.index('--defaults') + 1].split(',')
+            self.assertEqual(Path(defaults.pop()).name, 'ardupilot-telemetry.parm')
             self.assertEqual(args[args.index('--home') + 1], home)
             self.assertEqual(defaults[-1], str(session / 'iris.parm'))
             self.assertEqual(storage.read_bytes(), b'custom settings')
@@ -170,6 +171,7 @@ class ArduPilotIntegration(unittest.TestCase):
             self.assertFalse((self.prefix / 'runtime/ardupilot').exists())
             self.assertEqual(args[args.index('--sysid') + 1], '11')
             defaults = args[args.index('--defaults') + 1].split(',')
+            self.assertEqual(Path(defaults.pop()).name, 'ardupilot-telemetry.parm')
             self.assertEqual(Path(defaults[0]).name, 'plane.parm')
             if simulator == 'ardupilot':
                 lookup.assert_called_once_with(self.prefix / 'ardupilot/source', home)
@@ -210,6 +212,7 @@ class ArduPilotIntegration(unittest.TestCase):
                 runtime.main()
             args = launch.call_args.args[1]
             defaults = [Path(p) for p in args[args.index('--defaults') + 1].split(',')]
+            self.assertEqual(defaults.pop().name, 'ardupilot-telemetry.parm')
             self.assertEqual([p.name for p in defaults[:2]], ['rover.parm', 'rover-skid.parm'])
             if simulator == 'ardupilot':
                 lookup.assert_called_once_with(self.prefix / 'ardupilot/source', home)

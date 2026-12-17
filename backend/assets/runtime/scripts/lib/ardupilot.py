@@ -286,6 +286,9 @@ def main():
         iris = session / 'iris.parm'
         iris.write_text('PLND_ENABLED 0\n')
         params += ',' + str(iris)
+    # SERIAL0 is the single telemetry link, both direct and through the router.
+    # ArduCopter otherwise sends heartbeats but no sensor data until a GCS asks.
+    params += ',' + str(PREFIX / 'scripts/lib/ardupilot-telemetry.parm')
     os.execv(executable, [executable, '-S', '--model', 'JSON' if gazebo else frame,
                          '--defaults', params, '--home', config['home'], '--sysid', str(config['sysid']),
                          '--serial0', f"udpclient:127.0.0.1:{config['port']}", '--serial1', 'none', '--serial2', 'none'])
