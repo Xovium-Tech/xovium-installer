@@ -11,7 +11,20 @@ class Iris(VehicleTest):
     gz_model = 'iris_with_ardupilot'
     vehicle_type = M.MAV_TYPE_QUADROTOR
 
+    def on_message(self, kind, message):
+        # Reproduce a GCS supplying terrain below an edited Gazebo runway.
+        # Only answer the isolated direct SITL session's own grid requests.
+        if not self.ros and kind == 'TERRAIN_REQUEST':
+            for bit in range(56):
+                if message.mask & (1 << bit):
+                    self.link.mav.terrain_data_send(message.lat, message.lon, message.grid_spacing,
+                                                    bit, [round(self.alt) - 60] * 16)
+
     def exercise(self):
+        if not self.ros:
+            self.wait('terrain', lambda: 'TERRAIN_REPORT' in self.msg
+                      and self.msg['TERRAIN_REPORT'].loaded > 0
+                      and abs(self.msg['TERRAIN_REPORT'].terrain_height - (round(self.alt) - 60)) < 1)
         north, east, ground = self.origin[:3]
         origin = self.msg['LOCAL_POSITION_NED']
         self.mode('GUIDED')
@@ -25,6 +38,8 @@ class Iris(VehicleTest):
                     and abs(self.msg['GLOBAL_POSITION_INT'].relative_alt / 1000 - 5) < .7)
 
         self.wait('takeoff', airborne, hold=1)
+        if self.msg['SYS_STATUS'].current_battery <= 0:
+            raise RuntimeError('Expected simulated battery current while hovering')
         for stage, dn, de in [('outbound', 8, 4), ('return', 0, 0)]:
             # Position only, relative to the measured local origin before takeoff.
             self.link.mav.set_position_target_local_ned_send(
