@@ -282,9 +282,13 @@ def main():
         compass.write_text(f"COMPASS_DEC {home_declination(source, config['home']):.10f}\n")
         params += ',' + str(compass)
     if gazebo and key == 'iris':
-        # The supplied model has no IR-LOCK sensor. Use standard LAND.
+        # No IR-LOCK sensor. Keep the synthetic sonar relative to the Gazebo
+        # launch surface. Terrain tiles sent by a GCS can be tens of metres
+        # below an edited world and make Guided takeoff look like a descent.
         iris = session / 'iris.parm'
-        iris.write_text('PLND_ENABLED 0\n')
+        # The JSON backend has no motor mask. Mark outputs 1-4 so SITL's
+        # battery model computes current and voltage sag from motor demand.
+        iris.write_text('PLND_ENABLED 0\nSIM_TERRAIN 0\nSIM_VIB_MOT_MASK 15\n')
         params += ',' + str(iris)
     # SERIAL0 is the single telemetry link, both direct and through the router.
     # ArduCopter otherwise sends heartbeats but no sensor data until a GCS asks.

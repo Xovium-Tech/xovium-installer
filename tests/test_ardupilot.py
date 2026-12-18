@@ -150,7 +150,7 @@ class ArduPilotIntegration(unittest.TestCase):
             else:
                 lookup.assert_not_called()
                 self.assertEqual(Path(defaults[-2]).name, 'gazebo-iris.parm')
-                self.assertEqual(params, ['PLND_ENABLED', '0'])
+                self.assertEqual(params, ['PLND_ENABLED', '0', 'SIM_TERRAIN', '0', 'SIM_VIB_MOT_MASK', '15'])
 
     def test_cessna_flight_storage_and_defaults(self):
         home = '42.36000000,-71.06000000,20.000,73.0000'
