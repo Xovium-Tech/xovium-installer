@@ -132,6 +132,13 @@ simulator and default vehicle choices.
 - Direct MAVLink uses loopback UDP 14550. Set `XOVIUM_AP_GCS_PORT` to change it
   for a session without the router. With the router enabled, ArduPilot sends
   to the configured router input. Add `--qgc` at install time for QGroundControl.
+  Close any running QGroundControl before changing links. For example, run
+  `XOVIUM_AP_GCS_PORT=14660 ./scripts/run.sh ardupilot-gazebo-harmonic --model iris --no-router --qgc`
+  to start both ends on UDP 14660. The managed launcher uses temporary AppImage
+  extraction if FUSE is unavailable or the system blocks privilege escalation.
+- QGroundControl 5.0.8 drops fractional degrees on the compass. For example,
+  a 44.99° reading displays as 44° on a runway set to 45°. Compare the
+  MAVLink heading with the Gazebo heading across the 359° to 0° boundary.
 
 See the upstream [SITL guide](https://ardupilot.org/dev/docs/using-sitl-for-ardupilot-testing.html)
 and [Gazebo integration](https://ardupilot.org/dev/docs/sitl-with-gazebo.html).
