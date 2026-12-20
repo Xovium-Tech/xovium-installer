@@ -9,8 +9,8 @@ import re
 import shutil
 import sys
 
-from installers import apps, gazebo, px4
-from xovium.catalog import PUBLIC, PX4_VERSION, QGC_VERSION, dependencies, packages_for, resolve
+from installers import apps, ardupilot, gazebo, px4
+from xovium.catalog import ARDUPILOT_VERSION, PUBLIC, PX4_VERSION, QGC_VERSION, dependencies, packages_for, resolve
 from xovium.core import Context, Error, uninstall, validate_zip
 from xovium.layout import check_layout, ensure_layout, refresh
 from xovium.relocate import relocate
@@ -24,6 +24,9 @@ def parser():
                                   epilog="Example: ./install.sh -PX4 1.16.0 -QGC -gazebo-harmonic -gazebo-plugins")
     cli.add_argument("action", nargs="?", choices=["install", "uninstall", "status"], default="install")
     cli.add_argument("-PX4", "-px4", "--px4", nargs="?", const=PX4_VERSION, metavar="VERSION")
+    cli.add_argument("--ardupilot", nargs="?", const=ARDUPILOT_VERSION, choices=[ARDUPILOT_VERSION],
+                     help="Build ArduPlane, Rover and Copter SITL. Add --gazebo-harmonic or --gazebo-jetty for 3D.")
+    cli.add_argument("--ardupilot-model", choices=["cessna", "rover", "iris"], help="Default ArduPilot vehicle")
     cli.add_argument("--px4-version", metavar="VERSION")
     cli.add_argument("-QGC", "-qgc", "--qgc", nargs="?", const=QGC_VERSION, metavar="VERSION")
     cli.add_argument("--qgc-version", metavar="VERSION")
@@ -61,6 +64,13 @@ def selection(options):
         selected.append("unreal-engine")
     selected += [name for name in PUBLIC if name not in {"px4", "qgc", "unreal-engine"}
                  and getattr(options, name.replace("-", "_"))]
+    if options.ardupilot_model and not options.ardupilot:
+        raise Error("--ardupilot-model requires --ardupilot.")
+    if options.ardupilot:
+        unsupported = set(selected) - {"gazebo-harmonic", "gazebo-jetty", "qgc", "mavlink-router"}
+        if unsupported or options.gazebo_backend:
+            raise Error("Choose ArduPilot with native SITL or Gazebo Harmonic/Jetty. Install PX4 sections separately.")
+        selected = ["ardupilot"] + ["ardupilot-" + n if n.startswith("gazebo-") else n for n in selected]
     return list(dict.fromkeys(selected))
 
 
@@ -94,6 +104,11 @@ def configure(ctx, selected):
     config = {"requested": requested, "backend": backend, "px4_version": pv, "qgc_version": qv,
               "plugins": "gazebo-plugins" in requested,
               "gazebo_enabled": any(n.startswith("gazebo-") for n in requested)}
+    if "ardupilot" in requested:
+        config["ardupilot_version"] = ARDUPILOT_VERSION
+        key = ctx.options.ardupilot_model
+        config["ardupilot_model"] = {"cessna": "rc_cessna", "rover": "r1_rover", "iris": "iris"}.get(
+            key, old.get("ardupilot_model", "rc_cessna"))
     archive = ctx.options.unreal_engine or old.get("unreal_archive")
     if archive:
         config["unreal_archive"] = str(Path(archive).expanduser().resolve())
@@ -127,6 +142,8 @@ def fingerprints(ctx, plan):
         config = {}
         if name == "px4":
             config = {key: ctx.config[key] for key in ["px4_version", "backend", "gazebo_enabled"]}
+        elif name == "ardupilot":
+            config = {"version": ctx.config["ardupilot_version"]}
         elif name == "qgc":
             config = {"version": ctx.config["qgc_version"]}
         elif name.startswith("gazebo"):
@@ -172,16 +189,32 @@ def preflight(ctx, plan):
         validate_zip(archive)
 
 
+def software(config, components):
+    entries = []
+    if 'ardupilot' in components:
+        entries.append('ArduPilot ' + config['ardupilot_version'] + ' (' + config['ardupilot_model'] + ')')
+    if 'px4' in components:
+        entries.append('PX4 ' + config['px4_version'] + ' (' + config['backend'] + ')')
+    if 'qgc' in components:
+        entries.append('QGC ' + config['qgc_version'])
+    return ', '.join(entries)
+
+
 def install_plan(ctx, plan):
     from xovium.simulation_profiles import migrate_shared, configure_shared
     migrate_shared(ctx)
     plan = configure_shared(ctx.config)
+    # An ArduPilot addition must not rebuild retained PX4 bridges or require their
+    # installation media. The saved plan still records the entire workspace.
+    ap_only = bool(ctx.options.ardupilot)
+    if ap_only:
+        plan = [n for n in plan if n.startswith('ardupilot') or n in ('qgc', 'mavlink-router')]
     compatibility.validate(ctx.config['px4_version'], ctx.config['requested'])
     if ctx.config.get('wizard'): compatibility.validate_profile(ctx.config['wizard'])
     for distro in ('harmonic', 'jetty'):
-        if 'gazebo-' + distro in ctx.config['requested']: ctx.say(compatibility.notice(ctx.config['px4_version'], distro))
+        if 'gazebo-' + distro in plan: ctx.say(compatibility.notice(ctx.config['px4_version'], distro))
     signatures = fingerprints(ctx, plan)
-    ctx.say(f"PX4 {ctx.config['px4_version']}; QGC {ctx.config['qgc_version']}; Gazebo backend {ctx.config['backend']}")
+    ctx.say(software(ctx.config, plan))
     ctx.say("Shared install directory: " + str(ctx.storage))
     ctx.say("Order: " + " -> ".join(plan))
     for name in plan:
@@ -206,11 +239,14 @@ def install_plan(ctx, plan):
     ctx.start_log()
     ensure_layout(ctx)
     ctx.recover_apt()
-    if any(n.startswith("gazebo-") for n in plan):
+    if any(n.startswith(("gazebo-", "ardupilot-gazebo-")) for n in plan):
         ctx.ensure_packages(["ca-certificates", "curl"])
         ctx.gazebo_repository()
     ctx.ensure_packages(packages)
-    handlers = {"px4": px4.install, "qgc": apps.qgc, "flightgear": px4.flightgear,
+    handlers = {"ardupilot": ardupilot.install,
+                "ardupilot-gazebo-harmonic": lambda c: ardupilot.gazebo(c, "harmonic"),
+                "ardupilot-gazebo-jetty": lambda c: ardupilot.gazebo(c, "jetty"),
+                "px4": px4.install, "qgc": apps.qgc, "flightgear": px4.flightgear,
                 "isaac-runtime": apps.isaac_runtime, "isaac": apps.isaac, "sih": apps.sih, "sih-core": apps.sih_core,
                 "unreal-engine": apps.unreal, "mavlink-router": apps.router,
                 "gazebo-plugins": gazebo.plugins,
@@ -244,8 +280,11 @@ def install_plan(ctx, plan):
     if "qgc" in ctx.config["requested"]: apps.qgc_launcher(ctx)
     setup_qgc_link(ctx)
     from xovium.shared_assets import refresh as refresh_shared
-    refresh_shared(ctx)
-    if ctx.config.get("wizard"):
+    if ap_only:
+        ardupilot.refresh(ctx)
+    else:
+        refresh_shared(ctx)
+    if not ap_only and ctx.config.get("wizard"):
         from xovium.profiles import apply
         apply(ctx, ctx.config["wizard"])
         ctx.save()
@@ -317,7 +356,7 @@ def main(argv=None):
             if ctx.prefix != ctx.storage:
                 print("Compatibility build path: " + str(ctx.prefix))
             config = ctx.state["config"]
-            print(f"PX4 {config.get('px4_version', '?')}; QGC {config.get('qgc_version', '?')}; backend {config.get('backend', '?')}")
+            print(software(config, ctx.state["components"]))
             for name, entry in ctx.state["components"].items():
                 print(f"{name}: {entry['status']} ({'artifacts present' if ready(ctx, name) else 'incomplete'})")
         return 0

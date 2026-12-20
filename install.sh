@@ -18,7 +18,7 @@ First GUI build needs git, cmake, g++, Python 3.12, X11/OpenGL development packa
 GUI libraries use pinned upstream versions; source archives are cached locally.
 HELP
     exit ;;
-  --all|-PX4|--px4|-QGC|--qgc|--gazebo-*|--prefix|--status|--dry-run|--relocate|--refresh-launchers|--refresh-unreal|--refresh-assets|--print-prefix|-unreal-engine|--unreal-engine|--flightgear|--isaac|--sih|--mavlink-router|--jobs)
+  --all|--ardupilot|--ardupilot-model|-PX4|--px4|-QGC|--qgc|--gazebo-*|--prefix|--status|--dry-run|--relocate|--refresh-launchers|--refresh-unreal|--refresh-assets|--print-prefix|-unreal-engine|--unreal-engine|--flightgear|--isaac|--sih|--mavlink-router|--jobs)
     exec python3 -B "$KIT/backend/xovium_installer.py" "$@" ;;
 esac
 command -v python3 >/dev/null || { printf 'Python 3 is required. Install python3 first.\n' >&2; exit 1; }

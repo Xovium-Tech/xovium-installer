@@ -1,0 +1,3 @@
+# DCM initializes before the EKF origin. Use simulated GPS height while
+# disarmed so the first reported home elevation matches the chosen world.
+AHRS_GPS_USE 2

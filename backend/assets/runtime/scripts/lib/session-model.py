@@ -8,9 +8,10 @@ from pathlib import Path
 import sys
 import zipfile
 
+from ardupilot import SIMULATORS as ARDUPILOT_SIMULATORS
 from gazebo_model import native_models, prepare as prepare_gazebo
 
-SIMULATORS = ('gazebo-jetty', 'gazebo-harmonic', 'flightgear', 'isaac', 'sih', 'unreal-engine')
+SIMULATORS = ('gazebo-jetty', 'gazebo-harmonic', 'flightgear', 'isaac', 'sih', 'unreal-engine', *ARDUPILOT_SIMULATORS)
 PREFIX = Path(__file__).resolve().parents[2]
 LABELS = {'rc_cessna': 'Cessna', 'r1_rover': 'Rover'}
 ALIASES = {'cessna': 'rc_cessna', 'rover': 'r1_rover'}
@@ -44,6 +45,9 @@ def shared_models(prefix):
 
 
 def inventory(prefix, simulator):
+    if simulator in ARDUPILOT_SIMULATORS:
+        return {'rc_cessna': {'label': 'ArduPlane / Cessna'}, 'r1_rover': {'label': 'Rover / R1'},
+                'iris': {'label': 'ArduCopter / Iris X'}}
     entries = shared_models(prefix)
     if simulator.startswith('gazebo-'):
         native = native_models(prefix, simulator)
@@ -58,6 +62,8 @@ def inventory(prefix, simulator):
 
 def saved_model(prefix, simulator):
     state = json.loads((prefix / 'state.json').read_text())
+    if simulator in ARDUPILOT_SIMULATORS:
+        return state.get('config', {}).get('ardupilot_model', 'rc_cessna')
     wizard = state.get('config', {}).get('wizard', {})
     selected = wizard.get('shared_selection', wizard.get('simulations', {}).get(simulator, {}))
     key = selected.get('model', 'rc_cessna')
