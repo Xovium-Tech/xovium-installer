@@ -384,6 +384,8 @@ def install_xovium_sim(ctx):
     ctx.recover_apt()
     ctx.ensure_packages(packages)
     sim.sync_scripts(ctx)
+    if not existing_px4 or not ready(ctx, sim.CORE, signatures[sim.CORE]):
+        sim.stage_sources(ctx, pins)
     install_components(ctx, plan, signatures, {'px4': px4.install, sim.CORE: sim.install, sim.VIEW: sim.viewer})
     ctx.say(f"Run: {ctx.storage}/scripts/run.sh xovium-sim --headless")
     if visual:

@@ -23,7 +23,7 @@ FLIGHTGEAR_CAMERAS = BUILD + GST + (
 PACKAGES = {
     "ardupilot": MODEL_EDITOR_PACKAGES + ["zlib1g-dev"],
     "px4": BUILD + ["bc"],
-    "xovium-sim": "build-essential cmake pkg-config python3 libeigen3-dev libpng-dev libjpeg-dev libjson-c-dev libcurl4-openssl-dev".split(),
+    "xovium-sim": "build-essential cmake git pkg-config python3 libeigen3-dev libpng-dev libjpeg-dev libjson-c-dev libcurl4-openssl-dev".split(),
     "qgc": "libfuse2t64 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-render-util0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-shape0 libxcb-xkb1 libopengl0 libpulse0".split() + GST,
     "flightgear": ["flightgear", "xdotool", "libeigen3-dev", "libpng-dev"] + FLIGHTGEAR_CAMERAS,
     "isaac-runtime": "python3.12 python3.12-venv libegl1 libgl1 libvulkan1 libxt6t64 libxrandr2 libxi6 libxrender1 libxkbcommon0 libnss3 libasound2t64".split(),

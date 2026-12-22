@@ -1,10 +1,10 @@
 {
-  "xovium-sim": {
-    "commit": "d2403fb522a301dab22551408242816455df46e6",
-    "sha256": "6d4c728084c3b6d45a37c91548e49d56f674eaf3049894939c78886ad8f08c2e"
-  },
   "dynamic-terrain-headless": {
-    "commit": "030f57128f1ad4e39dee773461f28ac57c687067",
-    "sha256": "9f75499fe9b7b6ddaf452589cda21cd2c5fa05da0e6b7be30dd8f02f334e4b5e"
+    "commit": "519bb7b55b9a61c0f301e3f6cd3a31d76f9bd015",
+    "repository": "https://github.com/Xovium-Tech/dynamic-terrain-headless.git"
+  },
+  "xovium-sim": {
+    "commit": "2d41cae6bcf46cd6b83d3cb0e058fba8758cc9b2",
+    "repository": "https://github.com/Xovium-Tech/xovium-sim.git"
   }
 }

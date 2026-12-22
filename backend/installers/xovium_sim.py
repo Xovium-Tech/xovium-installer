@@ -2,17 +2,23 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 from pathlib import Path
-import tarfile
 import tempfile
 
 from xovium.core import Error, digest, validate_zip
+from xovium.paths import read_json
 from xovium.shared_assets import seed
 
 CORE = 'xovium-sim'
+TERRAIN = 'dynamic-terrain-headless'
 VIEW = 'xovium-sim-unreal'
 BASE = 'simulation/xovium-sim'
+SOURCE_PATHS = {
+    CORE: ('CMakeLists.txt', 'THIRD_PARTY.md', 'include', 'models', 'px4', 'src', 'tools', 'viewer'),
+    TERRAIN: ('CMakeLists.txt', 'LICENSE', 'include', 'src', 'vendor'),
+}
 PX4 = 'px4/source/build/px4_sitl_default'
 ENGINE = 'simulation/unreal-engine/engine'
 EDITOR = ENGINE + '/Engine/Binaries/Linux/UnrealEditor'
@@ -20,13 +26,19 @@ WORLD = 'shared/worlds/dynamic_terrain/terrain.json'
 SCRIPTS = ('run.sh', 'xovium-sim/run.sh', 'models.sh', 'lib/common.sh', 'lib/session-output.py', 'lib/xovium-sim.sh')
 
 
+def repository(name):
+    return f'https://github.com/Xovium-Tech/{name}.git'
+
+
 def sources(ctx):
-    bundles = ctx.assets / CORE
-    pins = json.loads((bundles / 'sources.json').read_text())
-    for name in (CORE, 'dynamic-terrain-headless'):
-        archive = bundles / (name + '.tar.xz')
-        if not archive.is_file() or digest(archive) != pins[name]['sha256']:
-            raise Error(f'Missing or damaged Xovium Sim source archive: {archive}')
+    manifest = ctx.assets / CORE / 'sources.json'
+    pins = read_json(manifest)
+    if pins.keys() != SOURCE_PATHS.keys():
+        raise Error(f'Expected both Xovium Sim repositories in {manifest}')
+    for name, pin in pins.items():
+        if (not isinstance(pin, dict) or pin.get('repository') != repository(name)
+                or not isinstance(pin.get('commit'), str) or not re.fullmatch('[0-9a-f]{40}', pin['commit'])):
+            raise Error(f'Invalid GitHub repository or commit for {name} in {manifest}')
     return pins
 
 
@@ -58,17 +70,27 @@ def signature(ctx, pins):
     return sha.hexdigest()
 
 
-def stage_sources(ctx):
-    pins = sources(ctx)
+def stage_sources(ctx, pins):
+    # Prepare both commits before touching the installed sources or build products.
     with tempfile.TemporaryDirectory() as staging:
-        for name in (CORE, 'dynamic-terrain-headless'):
+        for name, paths in SOURCE_PATHS.items():
+            url, commit = pins[name]['repository'], pins[name]['commit']
+            cache = f'cache/xovium-sim/sources/{name}-{commit}'
+            checkout = ctx.managed(cache)
+            if (checkout / '.git').exists():
+                origin = ctx.run('git', '-C', checkout, 'config', '--get', 'remote.origin.url', capture=True)
+                if origin.strip() != url:
+                    raise Error(f'Unexpected Git origin in {checkout}. Move the cached checkout aside and retry.')
+            checkout = ctx.clone(url, commit, cache, commit=commit)
             target = Path(staging) / ('core' if name == CORE else name)
-            with tarfile.open(ctx.assets / CORE / (name + '.tar.xz'), 'r:xz') as bundle:
-                if any(not (m.isfile() or m.isdir()) for m in bundle):
-                    raise Error(f'Unsupported entry in {name} source archive')
-                bundle.extractall(target, filter='data')
+            target.mkdir()
+            # Export tracked build inputs directly from the commit, ignoring edits in the cache.
+            ctx.run('git', '-C', checkout, f'--work-tree={target}', 'restore', f'--source={commit}',
+                    '--worktree', '--', *paths)
+            if any(path.is_symlink() for path in target.rglob('*')):
+                raise Error(f'Unsupported symbolic link in {name} at {commit}')
         ctx.copy_tree(Path(staging), BASE)
-    ctx.state['components'][CORE]['sources'] = pins
+    ctx.state['components'].setdefault(CORE, {})['sources'] = pins
 
 
 def sync_scripts(ctx):
@@ -89,9 +111,8 @@ def sync_scripts(ctx):
 
 def install(ctx):
     px4 = check_px4(ctx)
-    stage_sources(ctx)
     core = ctx.managed(BASE + '/core')
-    terrain = ctx.managed(BASE + '/dynamic-terrain-headless')
+    terrain = ctx.managed(BASE + '/' + TERRAIN)
     build = ctx.managed(BASE + '/core/build')
     ctx.run('cmake', '-S', core, '-B', build, '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF',
             '-DXOVIUM_TERRAIN=ON', f'-DDYNAMIC_TERRAIN_ROOT={terrain}', '-DXOVIUM_PX4=ON',

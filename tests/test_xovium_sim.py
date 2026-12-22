@@ -4,11 +4,12 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'backend'))
@@ -23,16 +24,59 @@ class XoviumSim(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.kit = Path(tmp.name) / 'kit'
-        self.kit.mkdir()
-        (self.kit / 'backend').symlink_to(ROOT / 'backend', target_is_directory=True)
+        self.manifest = self.kit / 'backend/assets/xovium-sim/sources.json'
+        self.manifest.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / self.manifest.relative_to(self.kit), self.manifest)
+        for path in ('xovium_installer.py', 'xovium', 'installers', 'assets/runtime', 'assets/shared'):
+            (self.kit / 'backend' / path).symlink_to(ROOT / 'backend' / path)
         self.prefix = self.kit.parent / 'xovium'
+        self.remote = self.kit.parent / 'remotes'
+        self.enterContext(patch.dict(os.environ, {
+            'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_ALLOW_PROTOCOL': 'file',
+            'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': f'url.{self.remote.as_uri()}/.insteadOf',
+            'GIT_CONFIG_VALUE_0': 'https://github.com/Xovium-Tech/',
+        }))
         self.enterContext(patch.object(cli, 'ROOT', self.kit))
         self.enterContext(patch.object(cli, 'preflight'))
         self.enterContext(patch('xovium.core.assert_idle'))
         self.enterContext(patch.object(Context, 'ensure_packages'))
         self.enterContext(patch.object(Context, 'start_log', Context.save))
         self.px4 = self.enterContext(patch.object(cli.px4, 'install', side_effect=self.build_px4))
-        self.build = self.enterContext(patch.object(Context, 'run', side_effect=self.build_project))
+        self.build = Mock(side_effect=self.build_project)
+        run = Context.run
+
+        def run_or_build(ctx, tool, *args, **kwargs):
+            if tool == 'git':
+                return run(ctx, tool, *args, capture=True)
+            return self.build(tool, *args, **kwargs)
+
+        self.enterContext(patch.object(Context, 'run', run_or_build))
+
+    def commit(self, name):
+        git = ['git', '-C', self.remote / (name + '.git')]
+        subprocess.run([*git, 'add', '.'], check=True)
+        subprocess.run([*git, '-c', 'user.name=Tests', '-c', 'user.email=test@example.org',
+                        'commit', '-qm', 'Test sources'], check=True)
+        return subprocess.check_output([*git, 'rev-parse', 'HEAD'], text=True).strip()
+
+    def git_sources(self):
+        # Exercise the actual Git fetch and export using two local repositories.
+        pins = json.loads(self.manifest.read_text())
+        files = {
+            sim.CORE: ('THIRD_PARTY.md', 'include/core.hpp', 'models/cessna.xovmodel', 'px4/airframe.sh',
+                       'src/px4.cpp', 'tools/run.py', 'tools/model.py', 'tools/build-view.sh',
+                       'viewer/XoviumView.uproject', 'viewer/Content/M_Terrain.uasset'),
+            sim.TERRAIN: ('LICENSE', 'include/terrain.hpp', 'src/stream.cpp', 'vendor/cache.cpp'),
+        }
+        for name, paths in files.items():
+            repo = self.remote / (name + '.git')
+            subprocess.run(['git', 'init', '-q', '-b', 'main', repo], check=True)
+            for path in ('CMakeLists.txt', 'tests/skipped.cpp', *paths):
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                (repo / path).write_text('tracked')
+            pins[name]['commit'] = self.commit(name)
+        self.manifest.write_text(json.dumps(pins))
+        return pins
 
     def put(self, name, data='test', executable=False):
         path = self.prefix / name
@@ -94,8 +138,12 @@ class XoviumSim(unittest.TestCase):
         self.build.assert_not_called()
 
     def test_fresh_core_session_and_repair(self):
+        pins = self.git_sources()
         self.install('--xovium-sim')
         self.assertEqual(set(self.state()['components']), {'px4', sim.CORE})
+        self.assertEqual(self.state()['components'][sim.CORE]['sources'], pins)
+        self.assertFalse((self.prefix / sim.BASE / 'core/.git').exists())
+        self.assertFalse((self.prefix / sim.BASE / 'core/tests').exists())
         self.assertTrue(json.loads((self.prefix / sim.WORLD).read_text())['elevation_url'])
         self.assertFalse((self.prefix / sim.ENGINE).exists())
         command = (self.prefix / 'scripts/.commands/xovium-sim').read_text()
@@ -124,6 +172,7 @@ class XoviumSim(unittest.TestCase):
         self.px4.assert_called_once()
 
     def test_existing_workspace_and_optional_viewer(self):
+        self.git_sources()
         ctx = Context(self.kit, cli.parser().parse_args([]))
         paths = self.build_px4(ctx)
         config = dict(px4_version='1.16.0', backend='jetty', requested=['px4', 'gazebo-jetty', 'unreal-engine'],
@@ -154,15 +203,15 @@ class XoviumSim(unittest.TestCase):
         self.assertEqual(path.read_text(), 'my local command')
         self.assertFalse((self.prefix / 'scripts/run.sh').exists())
 
-    def test_bundle_integrity(self):
-        ctx = Context(self.kit, cli.parser().parse_args([]))
-        ctx.assets = self.kit / 'assets'
-        assets = ctx.assets / sim.CORE
-        assets.mkdir(parents=True)
-        (assets / 'sources.json').write_bytes((ROOT / 'backend/assets/xovium-sim/sources.json').read_bytes())
-        (assets / 'xovium-sim.tar.xz').write_bytes(b'incomplete')
-        with self.assertRaisesRegex(Error, 'damaged'):
-            sim.sources(ctx)
+    def test_invalid_source_manifest(self):
+        pins = json.loads(self.manifest.read_text())
+        for invalid in ({sim.CORE: pins[sim.CORE]},
+                        {**pins, sim.CORE: dict(pins[sim.CORE], commit='main')},
+                        {**pins, sim.TERRAIN: dict(pins[sim.TERRAIN], repository='https://example.org/repo')}):
+            self.manifest.write_text(json.dumps(invalid))
+            with self.assertRaisesRegex(Error, 'sources.json'):
+                self.install('--xovium-sim', '--dry-run')
+        self.assertFalse(self.prefix.exists())
 
 
 if __name__ == '__main__':
