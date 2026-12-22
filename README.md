@@ -121,6 +121,13 @@ Add `--dry-run` to preview an install or a launch. For flight history, pass
 `--csv flight.csv` with a new filename. The launcher prints the session log
 directory, and `xovium-sim.log` points to the detailed PX4, core and viewer logs.
 
+If the PX4 connection drops, the core pauses the simulation clock and the
+launcher restarts its own SITL process. If PX4 restarts disarmed during an
+armed flight, the aircraft stays in `PX4 HOLD airborne` until PX4 sends armed
+controls. The launcher never rearms PX4 or repeats a takeoff request.
+See the [numerical regression report](https://github.com/Xovium-Tech/xovium-sim/tree/main/docs/physics)
+for test conditions and the limits of the Cessna model.
+
 The C++ core handles flight dynamics and terrain contact in both modes.
 It reads the origin and tile sources from `shared/worlds/dynamic_terrain/terrain.json`.
 Missing elevations download during flight. Only the Unreal modes request satellite

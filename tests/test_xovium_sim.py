@@ -63,7 +63,7 @@ class XoviumSim(unittest.TestCase):
         # Exercise the actual Git fetch and export using two local repositories.
         pins = json.loads(self.manifest.read_text())
         files = {
-            sim.CORE: ('THIRD_PARTY.md', 'include/core.hpp', 'models/cessna.xovmodel', 'px4/airframe.sh',
+            sim.CORE: ('LICENSE', 'THIRD_PARTY.md', 'include/core.hpp', 'models/cessna.xovmodel', 'px4/airframe.sh',
                        'src/px4.cpp', 'tools/run.py', 'tools/model.py', 'tools/build-view.sh',
                        'viewer/XoviumView.uproject', 'viewer/Content/M_Terrain.uasset'),
             sim.TERRAIN: ('LICENSE', 'include/terrain.hpp', 'src/stream.cpp', 'vendor/cache.cpp'),
@@ -146,6 +146,8 @@ class XoviumSim(unittest.TestCase):
         self.assertEqual(self.state()['components'][sim.CORE]['sources'], pins)
         self.assertFalse((self.prefix / sim.BASE / 'core/.git').exists())
         self.assertFalse((self.prefix / sim.BASE / 'core/tests').exists())
+        license_file = self.prefix / sim.BASE / 'core/LICENSE'
+        self.assertEqual(license_file.read_text(), 'tracked')
         self.assertTrue(json.loads((self.prefix / sim.WORLD).read_text())['elevation_url'])
         self.assertFalse((self.prefix / sim.ENGINE).exists())
         command = (self.prefix / 'scripts/.commands/xovium-sim').read_text()
@@ -169,6 +171,10 @@ class XoviumSim(unittest.TestCase):
             self.launch(sim.CORE, '--dry-run', *bad, ok=False)
         self.remote.rename(self.kit.parent / 'offline')
         self.assertIn('[reuse] xovium-sim', self.install('--xovium-sim'))
+        self.assertEqual(self.build.call_count, 2)
+        license_file.unlink()
+        self.install('--xovium-sim')
+        self.assertEqual(license_file.read_text(), 'tracked')
         self.assertEqual(self.build.call_count, 2)
         cache = self.prefix / 'cache/xovium-sim/sources' / (sim.CORE + '-' + pins[sim.CORE]['commit'])
         (cache / 'src/px4.cpp').write_text('changed in cache')

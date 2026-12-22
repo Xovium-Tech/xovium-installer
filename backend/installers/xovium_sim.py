@@ -16,7 +16,7 @@ TERRAIN = 'dynamic-terrain-headless'
 VIEW = 'xovium-sim-unreal'
 BASE = 'simulation/xovium-sim'
 SOURCE_PATHS = {
-    CORE: ('CMakeLists.txt', 'THIRD_PARTY.md', 'include', 'models', 'px4', 'src', 'tools', 'viewer'),
+    CORE: ('CMakeLists.txt', 'LICENSE', 'THIRD_PARTY.md', 'include', 'models', 'px4', 'src', 'tools', 'viewer'),
     TERRAIN: ('CMakeLists.txt', 'LICENSE', 'include', 'src', 'vendor'),
 }
 PX4 = 'px4/source/build/px4_sitl_default'
@@ -125,7 +125,7 @@ def install(ctx):
     launcher = ctx.launcher(CORE, ['python3', '-B', core / 'tools/run.py', '--px4', '--terrain',
                                   ctx.prefix / WORLD, '--terrain-cache', cache],
                             env={'PX4_BUILD': px4, 'UE_ROOT': ctx.prefix / ENGINE})
-    return [build / CORE, core / 'tools/run.py', core / 'px4/airframe.sh', core / 'models/cessna.xovmodel',
+    return [build / CORE, core / 'LICENSE', core / 'tools/run.py', core / 'px4/airframe.sh', core / 'models/cessna.xovmodel',
             core / 'tools/build-view.sh', core / 'tools/model.py', core / 'viewer/XoviumView.uproject',
             ctx.prefix / WORLD, launcher, *(ctx.prefix / 'scripts' / name for name in SCRIPTS)]
 

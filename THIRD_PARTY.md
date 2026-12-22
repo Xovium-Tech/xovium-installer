@@ -6,8 +6,9 @@ files retain their own notices:
 - The Xovium Sim installer fetches [xovium-sim](https://github.com/Xovium-Tech/xovium-sim)
   and [dynamic-terrain-headless](https://github.com/Xovium-Tech/dynamic-terrain-headless)
   at the revisions in [sources.json](backend/assets/xovium-sim/sources.json).
-  Installed sources retain `models/LICENSE`, `px4/LICENSE`, `THIRD_PARTY.md` and
-  the terrain library's `LICENSE`.
+  The installer includes Xovium Sim's BSD 3-Clause `core/LICENSE` alongside
+  `core/models/LICENSE`, `core/px4/LICENSE`, `core/THIRD_PARTY.md` and the
+  terrain library's `LICENSE`.
   PX4 SITL, Unreal Engine and map tiles are supplied separately.
 
 - `backend/assets/flightgear/vehicle_state.cpp`: copyright 2020 ThunderFly s.r.o.,

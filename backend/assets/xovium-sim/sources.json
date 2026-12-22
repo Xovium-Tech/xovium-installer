@@ -1,10 +1,10 @@
 {
   "dynamic-terrain-headless": {
-    "commit": "519bb7b55b9a61c0f301e3f6cd3a31d76f9bd015",
+    "commit": "84e37e15ec606e9b75869ce2ca7b5f90fd37bb1d",
     "repository": "https://github.com/Xovium-Tech/dynamic-terrain-headless.git"
   },
   "xovium-sim": {
-    "commit": "2d41cae6bcf46cd6b83d3cb0e058fba8758cc9b2",
+    "commit": "8b6ce1413b48591ecfbafbebba4cb5632e7cd2cd",
     "repository": "https://github.com/Xovium-Tech/xovium-sim.git"
   }
 }
