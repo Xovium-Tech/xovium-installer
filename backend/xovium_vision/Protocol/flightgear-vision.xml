@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PropertyList>
+  <generic>
+    <!-- Headerless CSV. Keep the vehicle properties in FGtoPX4 order. -->
+    <output>
+      <binary_mode>false</binary_mode>
+      <var_separator>,</var_separator>
+      <line_separator>newline</line_separator>
+      <chunk>
+        <name>elapsed_sec</name>
+        <node>/sim/time/elapsed-sec</node>
+        <type>double</type>
+        <format>%.9f</format>
+      </chunk>
+      <chunk>
+        <name>latitude_deg</name>
+        <node>/position/latitude-deg</node>
+        <type>double</type>
+        <format>%.12f</format>
+      </chunk>
+      <chunk>
+        <name>longitude_deg</name>
+        <node>/position/longitude-deg</node>
+        <type>double</type>
+        <format>%.12f</format>
+      </chunk>
+      <chunk>
+        <name>altitude_ft</name>
+        <node>/position/altitude-ft</node>
+        <type>double</type>
+        <format>%.6f</format>
+      </chunk>
+      <chunk>
+        <name>roll_deg</name>
+        <node>/orientation/roll-deg</node>
+        <type>double</type>
+        <format>%.9f</format>
+      </chunk>
+      <chunk>
+        <name>pitch_deg</name>
+        <node>/orientation/pitch-deg</node>
+        <type>double</type>
+        <format>%.9f</format>
+      </chunk>
+      <chunk>
+        <name>heading_deg</name>
+        <node>/orientation/heading-deg</node>
+        <type>double</type>
+        <format>%.9f</format>
+      </chunk>
+    </output>
+  </generic>
+</PropertyList>
