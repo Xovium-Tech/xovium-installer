@@ -21,6 +21,7 @@ def _camera_index(path):
             or not isinstance(profile.get("cameras"), list) or not profile["cameras"]):
         raise VisionError("Expected a non-empty nominal xovium.camera.v1 profile")
     index = {}
+    ids = set()
     for camera in profile["cameras"]:
         if not isinstance(camera, dict) or camera.get("format") != "RGB8" or camera.get("projection") != "pinhole":
             raise VisionError("Expected an RGB8 pinhole camera")
@@ -34,9 +35,13 @@ def _camera_index(path):
         for field in ("sensor_id", "name"):
             alias = camera.get(field)
             frame_key(alias, 0)
-            if alias in index and index[alias] is not camera:
-                raise VisionError(f"Ambiguous camera identifier {alias!r}")
-            index[alias] = camera
+            if field == "sensor_id":
+                if alias in ids:
+                    raise VisionError(f"Duplicate model camera ID {alias!r}")
+                ids.add(alias)
+            # Names may repeat on separate links. Allow an exact UUID match
+            # elsewhere in the profile, but never guess a link from its name.
+            index[alias] = camera if index.get(alias, camera) is camera else None
     return index
 
 
@@ -48,6 +53,8 @@ def check(frames, path, *, focal_tolerance_px=0.5):
     checked = {}
     for frame in frames:
         camera = index.get(frame.sensor_id)
+        if frame.sensor_id in index and camera is None:
+            raise VisionError(f"Ambiguous camera identifier {frame.sensor_id!r}")
         if not camera:
             raise VisionError(f"No matching camera for {frame.key}")
         if (frame.width, frame.height) != (camera["width"], camera["height"]):

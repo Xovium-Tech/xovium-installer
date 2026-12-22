@@ -56,6 +56,8 @@ jobs:
           subprocess.run(['git', 'archive', '--format=zip', '--prefix=' + name + '/', '-o', str(archive), 'HEAD'], check=True)
           destination = Path(os.environ['RUNNER_TEMP']) / 'source-archive'
           required = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app/bootstrap.py', 'backend/xovium_installer.py', '.gitmodules', 'backend/editor-source.json'}
+          required.update({'tools/vision.py', 'backend/xovium_vision/Protocol/flightgear-vision.xml'})
+          required.update(p.as_posix() for p in Path('backend/xovium_vision').glob('*.py'))
           development_dirs = {'docs', 'documentation', 'tests', 'test', 'testdata', 'examples', 'screenshots', 'videos'}
           resources = {'.sdf', '.usd', '.usda', '.usdc', '.xml', '.dae', '.ac', '.obj', '.fbx', '.mtl', '.png', '.jpg', '.jpeg', '.tga', '.dds', '.webp', '.exr', '.hdr', '.xovmodel', '.uplugin', '.uasset'}
           tracked = subprocess.check_output(['git', 'ls-files', '-z', 'backend/assets']).decode().split('\0')
@@ -115,6 +117,7 @@ jobs:
               checked += 1
           print(f'Validated {checked} scripts and resource configurations without importing simulator dependencies')
           PY
+          python3 -B tools/vision.py --help
           ./install.sh --cli --help
 
       - name: Build the extracted installer

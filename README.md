@@ -5,6 +5,22 @@
 
 Set up PX4 or ArduPilot SITL, simulators, shared models and worlds, QGroundControl, MAVLink Router and ROS 2 in one workspace on Ubuntu 24.04 x86-64. The desktop wizard downloads and builds the components you select. Releases contain source code; the installer builds its interface on first run.
 
+## Computer vision
+
+[Xovium Vision](backend/xovium_vision/README.md) provides an offline workflow for
+Unreal RGB and RGBD recordings, synchronized runway segmentation, optional Gazebo
+RGB8 captures and FlightGear trajectories. Run it from this source directory with
+Python 3.10 or later. Each output directory must be new.
+
+```bash
+python3 -B tools/vision.py --help
+python3 -B tools/vision.py unreal flight.xovrec -o frames
+python3 -B tools/vision.py inspect frames
+```
+
+The optional camera effects library and Model Editor camera profile require their
+corresponding development branches. Existing installer pins remain unchanged.
+
 ## Supported versions
 
 | Component | Supported target |

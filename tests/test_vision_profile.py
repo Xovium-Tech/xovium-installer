@@ -31,6 +31,14 @@ class Profile(unittest.TestCase):
         with self.assertRaises(VisionError):
             check([a], self.path, focal_tolerance_px=0.1)
 
+    def test_duplicate_names_on_distinct_links(self):
+        self.write([self.camera, {**self.camera, "sensor_id": "uuid-43"}])
+        a = Frame("uuid-42", 0, 4, 2, bytes(24), metadata={"focal_px": 2})
+        self.assertEqual(check([a], self.path)["cameras"][0]["model_sensor_id"], "uuid-42")
+        ambiguous = Frame("front", 0, 4, 2, bytes(24), metadata={"focal_px": 2})
+        with self.assertRaisesRegex(VisionError, "Ambiguous"):
+            check([ambiguous], self.path)
+
     def test_missing_or_mismatched_cameras(self):
         for frame in [Frame("front", 0, 4, 2, bytes(24)),
                       Frame("front", 0, 4, 2, bytes(24), metadata={"focal_px": 3.0}),
