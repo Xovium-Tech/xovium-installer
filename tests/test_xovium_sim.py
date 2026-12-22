@@ -213,6 +213,40 @@ class XoviumSim(unittest.TestCase):
                 self.install('--xovium-sim', '--dry-run')
         self.assertFalse(self.prefix.exists())
 
+    def test_pin_update_and_failed_fetch_preserve_installed_pair(self):
+        pins = self.git_sources()
+        self.install('--xovium-sim')
+        before = self.state()['components']
+        source = self.prefix / sim.BASE / 'core/src/px4.cpp'
+        (self.remote / 'xovium-sim.git/src/px4.cpp').write_text('new')
+        pins[sim.CORE]['commit'] = self.commit(sim.CORE)
+        broken = {**pins, sim.TERRAIN: dict(pins[sim.TERRAIN], commit='0' * 40)}
+        self.manifest.write_text(json.dumps(broken))
+        with self.assertRaisesRegex(Error, 'fetch'):
+            self.install('--xovium-sim')
+        self.assertEqual(self.state()['components'], before)
+        self.assertEqual(source.read_text(), 'tracked')
+        self.manifest.write_text(json.dumps(pins))
+        self.assertIn('[install] xovium-sim', self.install('--xovium-sim'))
+        self.assertEqual(source.read_text(), 'new')
+        self.assertEqual(self.state()['components'][sim.CORE]['sources'], pins)
+        self.px4.assert_called_once()
+
+    def test_update_pins_from_both_main_branches(self):
+        pins = self.git_sources()
+        script = self.kit / 'tools/sync_xovium_sim.py'
+        script.parent.mkdir()
+        shutil.copyfile(ROOT / 'tools' / script.name, script)
+        command = [sys.executable, '-B', script]
+        subprocess.run([*command, '--check'], capture_output=True, check=True)
+        (self.remote / 'dynamic-terrain-headless.git/src/stream.cpp').write_text('new')
+        commit = self.commit(sim.TERRAIN)
+        self.assertNotEqual(subprocess.run([*command, '--check'], capture_output=True).returncode, 0)
+        self.assertEqual(json.loads(self.manifest.read_text()), pins)
+        subprocess.run(command, capture_output=True, check=True)
+        pins[sim.TERRAIN]['commit'] = commit
+        self.assertEqual(json.loads(self.manifest.read_text()), pins)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -3,10 +3,11 @@
 The root [LICENSE](LICENSE) covers Xovium's original code. Bundled third-party
 files retain their own notices:
 
-- `backend/assets/xovium-sim` includes the C++ core, standalone Dynamic Terrain
-  library, RC Cessna model and the Unreal viewer's terrain material. The archives
-  retain `models/LICENSE`, `px4/LICENSE`, `THIRD_PARTY.md` and the terrain library's
-  `LICENSE`. The pinned source revisions and SHA-256 digests are in `sources.json`.
+- The Xovium Sim installer fetches [xovium-sim](https://github.com/Xovium-Tech/xovium-sim)
+  and [dynamic-terrain-headless](https://github.com/Xovium-Tech/dynamic-terrain-headless)
+  at the revisions in [sources.json](backend/assets/xovium-sim/sources.json).
+  Installed sources retain `models/LICENSE`, `px4/LICENSE`, `THIRD_PARTY.md` and
+  the terrain library's `LICENSE`.
   PX4 SITL, Unreal Engine and map tiles are supplied separately.
 
 - `backend/assets/flightgear/vehicle_state.cpp`: copyright 2020 ThunderFly s.r.o.,
