@@ -49,7 +49,7 @@ def _export_records(path):
             yield json.loads(line.decode("utf-8"), object_pairs_hook=_object)
 
 
-def _measurements(records):
+def _measurements(records, kinds=(_IMAGE, _RGBD)):
     # xovrec.records validates CRCs and CBOR. Check the same envelope as
     # xovrec.inspect for either representation in one streaming pass.
     count = 0
@@ -77,7 +77,7 @@ def _measurements(records):
                 or event == "session" or type(row.get("time_us")) is not int
                 or not isinstance(row.get("data"), dict)):
             raise VisionError(f"Invalid typed record or sequence at Unreal record {count}")
-        if event == "measurement" and row["type"] in (_IMAGE, _RGBD):
+        if event == "measurement" and row["type"] in kinds:
             yield row
     if not complete:
         raise VisionError("Missing Unreal recording footer")
