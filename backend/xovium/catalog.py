@@ -15,11 +15,17 @@ BUILD = "build-essential ccache cmake file git libssl-dev libxml2-dev libxml2-ut
 MODEL_EDITOR_PACKAGES = BUILD + "libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev".split()
 GST = "libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav".split()
 GAZEBO_BUILD = ["libopencv-dev", "libeigen3-dev"] + GST
+FLIGHTGEAR_CAMERAS = BUILD + GST + (
+    "libopenscenegraph-dev libplib-dev libopenal-dev libboost-dev libcurl4-openssl-dev "
+    "liblzma-dev zlib1g-dev libexpat1-dev libsqlite3-dev libudev-dev libevent-dev "
+    "libx11-dev libxi-dev libxmu-dev libgl1-mesa-dev libglu1-mesa-dev"
+).split()
 PACKAGES = {
     "ardupilot": MODEL_EDITOR_PACKAGES + ["zlib1g-dev"],
     "px4": BUILD + ["bc"],
+    "xovium-sim": "build-essential cmake pkg-config python3 libeigen3-dev libpng-dev libjpeg-dev libjson-c-dev libcurl4-openssl-dev".split(),
     "qgc": "libfuse2t64 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-render-util0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-shape0 libxcb-xkb1 libopengl0 libpulse0".split() + GST,
-    "flightgear": ["flightgear", "xdotool", "libeigen3-dev", "libcurl4-openssl-dev", "libpng-dev"] + BUILD,
+    "flightgear": ["flightgear", "xdotool", "libeigen3-dev", "libpng-dev"] + FLIGHTGEAR_CAMERAS,
     "isaac-runtime": "python3.12 python3.12-venv libegl1 libgl1 libvulkan1 libxt6t64 libxrandr2 libxi6 libxrender1 libxkbcommon0 libnss3 libasound2t64".split(),
     "isaac": BUILD + GST + "7zip curl libcurl4-openssl-dev libpng-dev libjpeg-dev python3.12-dev".split(),
     "sih": [], "sih-core": ["libcurl4-openssl-dev", "libpng-dev"],
@@ -34,6 +40,9 @@ PACKAGES = {
     "mavlink-router": "git meson ninja-build pkg-config gcc g++ libsystemd-dev".split(),
 }
 
+# The viewer only needs the engine runtime and toolchain, without the other Unreal project's import pipeline.
+PACKAGES['xovium-sim-unreal'] = PACKAGES['unreal-engine']
+
 for distro in ('harmonic', 'jetty'):
     PACKAGES['ardupilot-gazebo-' + distro] = PACKAGES['gazebo-' + distro] + ['rapidjson-dev']
 
@@ -43,6 +52,7 @@ def dependencies(name, backend):
         return ['ardupilot']
     return {
         "ros": ["mavlink-router"],
+        "xovium-sim": ["px4"], "xovium-sim-unreal": ["xovium-sim"],
         "flightgear": ["px4"], "isaac": ["px4", "isaac-runtime"],
         "sih": ["sih-core", "isaac-runtime"], "sih-core": ["px4"], "unreal-engine": ["px4"],
         "gazebo-plugins": [f"gazebo-{backend}", "px4"],
@@ -69,8 +79,11 @@ def packages_for(plan, backend):
     packages = {"ca-certificates", "curl"}
     for name in plan:
         packages.update(PACKAGES[name])
-    if set(plan) & {'px4', 'flightgear', 'isaac', 'sih', 'sih-core', 'unreal-engine',
-                    'gazebo-harmonic', 'gazebo-jetty', 'gazebo-plugins'}:
+    editor = {'px4', 'flightgear', 'isaac', 'sih', 'sih-core', 'unreal-engine',
+              'gazebo-harmonic', 'gazebo-jetty', 'gazebo-plugins'}
+    if 'xovium-sim' in plan:
+        editor.discard('px4')  # The fixed Cessna stack builds without the graphical model editor.
+    if editor.intersection(plan):
         packages.update(MODEL_EDITOR_PACKAGES)
     if 'unreal-engine' in plan:
         packages.update(['blender', 'libcurl4-openssl-dev', 'libopencv-dev', 'libjpeg-dev'])

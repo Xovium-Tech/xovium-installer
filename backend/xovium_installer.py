@@ -52,6 +52,10 @@ def parser():
     cli.add_argument('--cloud-quality', choices=['balanced', 'lite'], help='Gazebo and Unreal cloud rendering preset')
     cli.add_argument("-unreal-engine", "--unreal-engine", nargs="?", const="", metavar="UE_ZIP",
                      help="Official Linux UE 5.6 ZIP; omit path only when already installed")
+    cli.add_argument("--xovium-sim", action="store_true",
+                     help="Install only Xovium Sim with Cessna, PX4 1.16.x and Dynamic Terrain")
+    cli.add_argument("--xovium-sim-unreal", nargs="?", const="", metavar="UE_ZIP",
+                     help="Include Xovium Sim and its separate Unreal viewer. Reuse UE 5.6 or supply the Linux ZIP.")
     cli.add_argument("--all", action="store_true", help="PX4 sections and shared tools including ROS 2. Supply the Unreal archive initially. Clouds, battery simulation and catapult launch are opt-in.")
     cli.add_argument("--gazebo-backend", choices=["harmonic", "jetty"], help="PX4/plugin ABI; remembered between runs")
     cli.add_argument("--gazebo-camera", choices=GAZEBO_CAMERAS,
@@ -71,6 +75,8 @@ def parser():
     cli.add_argument("--status", action="store_true")
     cli.add_argument("--refresh-launchers", action="store_true", help="Refresh scripts, rebuild installed native bridges and regenerate shared assets; no apt changes")
     cli.add_argument("--refresh-assets", action="store_true", help="Regenerate installed simulator formats from the editable shared library")
+    cli.add_argument("--refresh-flightgear-cameras", action="store_true",
+                     help="Add or refresh native FlightGear video without rebuilding PX4 or other simulators")
     cli.add_argument("--refresh-unreal", action="store_true", help="Rebuild only the installed Unreal integration and bundled sensor plugin; no apt changes")
     cli.add_argument("--unreal-rt-lidar", nargs="?", const="", metavar="CHECKOUT",
                      help="Add hardware ray-traced LiDAR to Unreal from private GitHub or a local checkout")
@@ -287,6 +293,104 @@ def software(config, components):
     return ', '.join(entries)
 
 
+def install_components(ctx, plan, signatures, handlers):
+    rebuilt = set()
+    for name in plan:
+        dependency_rebuilt = rebuilt.intersection(dependencies(name, ctx.config["backend"]))
+        if ready(ctx, name, signatures[name]) and not dependency_rebuilt:
+            ctx.say(f"[reuse] {name}")
+            continue
+        ctx.say(f"[install] {name}")
+        entry = ctx.state["components"].setdefault(name, {})
+        entry.update({"status": "installing", "fingerprint": signatures[name]})
+        ctx.save()
+        try:
+            artifacts = handlers[name](ctx)
+            if not all(p.is_file() and p.stat().st_size for p in artifacts):
+                raise Error(f"{name} did not produce all required artifacts: {artifacts}")
+            entry.update({"status": "installed", "artifacts": [str(p.relative_to(ctx.prefix)) for p in artifacts],
+                          "backend": ctx.config["backend"]})
+            rebuilt.add(name)
+        except BaseException:
+            entry["status"] = "failed"
+            ctx.save()
+            raise
+        ctx.save()
+    return rebuilt
+
+
+def install_xovium_sim(ctx):
+    """Keep the saved simulator selection, PX4 backend and generated exports intact."""
+    from installers import xovium_sim as sim
+    from xovium.build_paths import prepare
+    from xovium.core import assert_idle
+    from xovium.layout import LAYOUT_VERSION
+
+    check_layout(ctx)
+    old = ctx.state['config']
+    opts = ctx.options
+    version = (opts.px4_version or opts.px4 or old.get('px4_version', PX4_VERSION)).removeprefix('v')
+    compatibility.release(version)
+    if not version.startswith('1.16.'):
+        raise Error('Xovium Sim needs PX4 1.16.x for its lockstep startup script.')
+    visual = opts.xovium_sim_unreal is not None
+    existing_px4 = ctx.state['components'].get('px4', {}).get('status') == 'installed'
+    if existing_px4:
+        if old['px4_version'] != version:
+            raise Error(f"Reuse the installed PX4 {old['px4_version']} for Xovium Sim.")
+        ctx.config = old
+        sim.check_px4(ctx)
+    elif old:
+        # A QGC or ArduPilot workspace can acquire PX4 without rewriting any saved profiles.
+        if set(old.get('requested', [])) & {'gazebo-jetty', 'gazebo-harmonic', 'flightgear', 'isaac',
+                                           'sih', 'sih-core', 'unreal-engine'}:
+            raise Error('The shared PX4 build is incomplete. Repair it before adding Xovium Sim.')
+        if (ctx.prefix / 'px4/source').exists() and old['px4_version'] != version:
+            raise Error(f"Reuse the existing PX4 {old['px4_version']} checkout.")
+        requested = list(dict.fromkeys([*old['requested'], 'px4']))
+        ctx.config = dict(old, requested=requested, px4_version=version)
+    else:
+        configure(ctx, ['px4'])
+
+    pins = sim.sources(ctx)
+    plan = resolve([sim.VIEW if visual else sim.CORE], ctx.config['backend'])
+    if existing_px4:
+        plan.remove('px4')
+    signatures = fingerprints(ctx, ['px4']) if not existing_px4 else {}
+    signatures[sim.CORE] = signatures[sim.VIEW] = sim.signature(ctx, pins)
+    ctx.say(f'Xovium Sim / RC Cessna / PX4 {version} SITL / Dynamic Terrain')
+    ctx.say(f'Installation: {ctx.storage}')
+    if existing_px4:
+        ctx.say('  reuse: px4 (existing lockstep build)')
+    if visual:
+        archive = sim.engine_archive(ctx)
+        ctx.say(f'  Unreal Engine: {archive or "reuse installed UE 5.6"}')
+    ctx.say('  Tiles: elevation' + (' and satellite imagery in Unreal' if visual else ' only (headless)'))
+    for name in plan:
+        ctx.say(f"  {'reuse' if ready(ctx, name, signatures[name]) else 'install/repair'}: {name}")
+    packages = packages_for(plan, ctx.config['backend'])
+    ctx.say('APT checks once, installs only missing packages: ' + ' '.join(packages))
+    if ctx.dry:
+        prepare(ctx, plan)
+        ctx.say('Dry run complete; no downloads, builds, package changes or state writes.')
+        return
+
+    preflight(ctx, plan)
+    assert_idle([ctx.storage, ctx.prefix])
+    prepare(ctx, plan)
+    ctx.state['config'] = ctx.config
+    ctx.state['layout_version'] = LAYOUT_VERSION
+    ctx.start_log()
+    ctx.recover_apt()
+    ctx.ensure_packages(packages)
+    sim.sync_scripts(ctx)
+    install_components(ctx, plan, signatures, {'px4': px4.install, sim.CORE: sim.install, sim.VIEW: sim.viewer})
+    ctx.say(f"Run: {ctx.storage}/scripts/run.sh xovium-sim --headless")
+    if visual:
+        ctx.say(f"Run: {ctx.storage}/scripts/run.sh xovium-sim --unreal")
+    ctx.say("Add --takeoff for an automatic PX4 takeoff.")
+
+
 def install_plan(ctx, plan):
     from xovium.simulation_profiles import migrate_shared, configure_shared
     migrate_shared(ctx)
@@ -434,28 +538,7 @@ def install_plan(ctx, plan):
                 "gazebo-real-gps": real_gps.px4,
                 "gazebo-harmonic": lambda c: gazebo.install(c, "harmonic"),
                 "gazebo-jetty": lambda c: gazebo.install(c, "jetty")}
-    rebuilt = set()
-    for name in plan:
-        dependency_rebuilt = rebuilt.intersection(dependencies(name, ctx.config["backend"]))
-        if ready(ctx, name, signatures[name]) and not dependency_rebuilt:
-            ctx.say(f"[reuse] {name}")
-            continue
-        ctx.say(f"[install] {name}")
-        entry = ctx.state["components"].setdefault(name, {})
-        entry.update({"status": "installing", "fingerprint": signatures[name]})
-        ctx.save()
-        try:
-            artifacts = handlers[name](ctx)
-            if not all(p.is_file() and p.stat().st_size for p in artifacts):
-                raise Error(f"{name} did not produce all required artifacts: {artifacts}")
-            entry.update({"status": "installed", "artifacts": [str(p.relative_to(ctx.prefix)) for p in artifacts],
-                          "backend": ctx.config["backend"]})
-            rebuilt.add(name)
-        except BaseException:
-            entry["status"] = "failed"
-            ctx.save()
-            raise
-        ctx.save()
+    rebuilt = install_components(ctx, plan, signatures, handlers)
     cloud_plan.finish(rebuilt)
     if gps_only:
         from xovium.profiles import apply_gazebo, write_installer_profile
@@ -518,6 +601,34 @@ def main(argv=None):
         cli.error("--no-gazebo-battery is an installation option")
     if options.jobs < 1 or options.jobs > 128:
         cli.error("--jobs must be from 1 to 128")
+    if options.refresh_flightgear_cameras:
+        from installers import flightgear_cameras
+        defaults = cli.parse_args([])
+        allowed = {'refresh_flightgear_cameras', 'jobs', 'prefix', 'dry_run'}
+        if any(value != getattr(defaults, key) for key, value in vars(options).items() if key not in allowed):
+            cli.error('Use --refresh-flightgear-cameras on its own with optional --jobs, --prefix or --dry-run.')
+        ctx = Context(ROOT, options)
+        if ctx.dry:
+            flightgear_cameras.refresh(ctx)
+        else:
+            with ctx.locked():
+                preflight(ctx, ['flightgear'])
+                flightgear_cameras.refresh(ctx)
+        return 0
+    if options.xovium_sim or options.xovium_sim_unreal is not None:
+        if (options.action != 'install' or set(selection(options)) - {'px4'} or options.status
+                or options.print_prefix or options.relocate or options.refresh_launchers or options.refresh_assets
+                or options.refresh_unreal or options.keep_system_packages or options.gazebo_backend
+                or options.gazebo_camera or options.gazebo_real_gps is not None or options.no_gazebo_battery
+                or options.catapult is not None or clouds.requested(options)):
+            cli.error('Install Xovium Sim separately. Use --xovium-sim [--xovium-sim-unreal [ZIP]] with optional --px4, --prefix, --jobs or --dry-run.')
+        ctx = Context(ROOT, options)
+        if options.dry_run:
+            install_xovium_sim(ctx)
+        else:
+            with ctx.locked():
+                install_xovium_sim(ctx)
+        return 0
     if options.relocate:
         if (options.action != "install" or selection(options) or options.prefix or options.status
                 or options.refresh_launchers or options.refresh_unreal or options.refresh_assets or options.gazebo_backend or options.keep_system_packages or options.print_prefix):

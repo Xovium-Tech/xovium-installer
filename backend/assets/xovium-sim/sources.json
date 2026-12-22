@@ -1,0 +1,10 @@
+{
+  "xovium-sim": {
+    "commit": "d2403fb522a301dab22551408242816455df46e6",
+    "sha256": "6d4c728084c3b6d45a37c91548e49d56f674eaf3049894939c78886ad8f08c2e"
+  },
+  "dynamic-terrain-headless": {
+    "commit": "030f57128f1ad4e39dee773461f28ac57c687067",
+    "sha256": "9f75499fe9b7b6ddaf452589cda21cd2c5fa05da0e6b7be30dd8f02f334e4b5e"
+  }
+}

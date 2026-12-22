@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!-- GT 22 aircraft-mounted streams. The interactive view remains a separate camera. -->
+<PropertyList>
+  <sim>
+    <rendering>
+      <graphics-window-qt type="bool">false</graphics-window-qt>
+      <camera-group>
+        <window>
+          <name>flightgear_main</name>
+          <width>960</width>
+          <height>540</height>
+          <decoration>true</decoration>
+          <fullscreen>false</fullscreen>
+        </window>
+        <camera>
+          <name>main-view</name>
+          <window>
+            <name>flightgear_main</name>
+          </window>
+        </camera>
+        <camera n="1">
+          <name type="string">middlecamera</name>
+          <window>
+            <name>flightgear_main</name>
+          </window>
+          <view>
+            <aircraft-relative type="bool">true</aircraft-relative>
+            <forward-m type="double">0.0</forward-m>
+            <right-m type="double">0.0</right-m>
+            <down-m type="double">0.0</down-m>
+            <heading-deg type="double">0.0</heading-deg>
+          </view>
+          <frustum>
+            <top>0.133</top>
+            <bottom>-0.133</bottom>
+            <left>-.1668</left>
+            <right>.1668</right>
+            <near>0.4</near>
+            <far>120000.0</far>
+          </frustum>
+          <viewport>
+            <x>0</x>
+            <y>0</y>
+            <width>1920</width>
+            <height>1080</height>
+          </viewport>
+          <texture>
+            <name>middlecamera-rgb</name>
+            <width>1920</width>
+            <height>1080</height>
+          </texture>
+          <stream>
+            <enabled>true</enabled>
+            <fps>30</fps>
+            <udp-host>127.0.0.1</udp-host>
+            <udp-port>5606</udp-port>
+            <bitrate-kbps>12000</bitrate-kbps>
+          </stream>
+        </camera>
+        <camera n="2">
+          <name type="string">bottomcamera</name>
+          <window>
+            <name>flightgear_main</name>
+          </window>
+          <view>
+            <aircraft-relative type="bool">true</aircraft-relative>
+            <forward-m type="double">0.0</forward-m>
+            <right-m type="double">0.0</right-m>
+            <down-m type="double">0.0</down-m>
+            <heading-deg type="double">0.0</heading-deg>
+            <pitch-deg type="double">-90.0</pitch-deg>
+          </view>
+          <frustum>
+            <top>0.133</top>
+            <bottom>-0.133</bottom>
+            <left>-.1668</left>
+            <right>.1668</right>
+            <near>0.2</near>
+            <far>120000.0</far>
+          </frustum>
+          <viewport>
+            <x>0</x>
+            <y>0</y>
+            <width>1920</width>
+            <height>1080</height>
+          </viewport>
+          <texture>
+            <name>bottomcamera-rgb</name>
+            <width>1920</width>
+            <height>1080</height>
+          </texture>
+          <stream>
+            <enabled>true</enabled>
+            <fps>30</fps>
+            <udp-host>127.0.0.1</udp-host>
+            <udp-port>5604</udp-port>
+            <bitrate-kbps>12000</bitrate-kbps>
+          </stream>
+        </camera>
+        <gui>
+          <window>
+            <name type="string">flightgear_main</name>
+          </window>
+        </gui>
+      </camera-group>
+    </rendering>
+  </sim>
+</PropertyList>

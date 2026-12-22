@@ -3,8 +3,21 @@
 The root [LICENSE](LICENSE) covers Xovium's original code. Bundled third-party
 files retain their own notices:
 
+- `backend/assets/xovium-sim` includes the C++ core, standalone Dynamic Terrain
+  library, RC Cessna model and the Unreal viewer's terrain material. The archives
+  retain `models/LICENSE`, `px4/LICENSE`, `THIRD_PARTY.md` and the terrain library's
+  `LICENSE`. The pinned source revisions and SHA-256 digests are in `sources.json`.
+  PX4 SITL, Unreal Engine and map tiles are supplied separately.
+
 - `backend/assets/flightgear/vehicle_state.cpp`: copyright 2020 ThunderFly s.r.o.,
   BSD 3-Clause. The full notice is retained in the file.
+- `backend/assets/flightgear/native-camera` contains the aircraft camera and
+  GStreamer capture sources (GPL-2.0-or-later) and patch script from the GT 22
+  install kit's `FlightGearSimulator/native-camera`. The camera settings come
+  from the kit's Rascal aircraft. The installer fetches FlightGear and SimGear
+  2020.3.18 sources using SHA-256 digests in `backend/installers/flightgear_cameras.py`
+  and builds the modified executable locally. The directory includes
+  `COPYING.flightgear` and `COPYING.simgear`.
 - `backend/assets/unreal/native/vendor/terrain`: Xovium Tech dynamic terrain
   core, BSD 3-Clause; its full license is retained in that directory.
 - `backend/assets/model-library`: portable RC Cessna and R1 rover editing

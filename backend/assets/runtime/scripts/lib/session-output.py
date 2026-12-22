@@ -120,6 +120,8 @@ def panels(simulator, main, qgc, headless, config=None):
         if not headless:
             gazebo_logs.append('gazebo-gui.log')
         result += [(px4, ['px4-gazebo.log']), (gazebo, gazebo_logs)]
+    elif simulator == 'xovium-sim':
+        result.append((f'Xovium Sim / {px4}', ['xovium-sim.log']))
     elif simulator == 'flightgear':
         result += [(px4, ['flightgear-px4.log']), ('FlightGear', ['flightgear.log'])]
     elif simulator == 'unreal-engine':

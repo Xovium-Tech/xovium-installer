@@ -181,8 +181,10 @@ def flightgear(ctx):
                             ('${build_path}/build_flightgear_bridge/flightgear_bridge', '${XOVIUM_FG_BRIDGE}/build/flightgear_bridge')])
     from installers.apps import rover_bridge
     rover_native = rover_bridge(ctx)
+    from installers import flightgear_cameras
+    cameras = flightgear_cameras.install(ctx)
     launch = flightgear_launcher(ctx)
-    return [launch, build / "bin/px4", bridge / "build/flightgear_bridge", rover_native / "build/xovium_rover"]
+    return [launch, build / "bin/px4", bridge / "build/flightgear_bridge", rover_native / "build/xovium_rover", *cameras]
 
 
 def flightgear_launcher(ctx):

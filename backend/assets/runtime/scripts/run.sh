@@ -7,9 +7,14 @@ Usage: scripts/run.sh SIMULATOR_OR_NUMBER [--no-qgc | --qgc] [--headless] [--dry
                       [--model MODEL] [--list-models] [--router | --no-router] [--ros | --no-ros]
                       [--output auto|tabs|console|files] [--list] [--models] [-- SIMULATOR_ARGUMENTS...]
 Simulators: 1 gazebo-jetty, 2 gazebo-harmonic, 3 flightgear, 4 isaac, 5 sih, 6 unreal-engine
-            7 ardupilot, 8 ardupilot-gazebo-harmonic, 9 ardupilot-gazebo-jetty
+            7 ardupilot, 8 ardupilot-gazebo-harmonic, 9 ardupilot-gazebo-jetty, 10 xovium-sim
+Xovium Sim: Cessna with PX4 and Dynamic Terrain. Choose --headless or --unreal.
+            --takeoff starts an automatic climb. --qgc enables local QGC (default off).
+            --terrain-offline uses cached tiles only. Pass extra flight options after --.
 ArduPilot models: cessna, rover, iris
 Examples: ./run.sh gazebo-jetty --qgc
+          ./run.sh xovium-sim --headless --takeoff --seconds 75
+          ./run.sh xovium-sim --unreal --takeoff
           ./qgc/run.sh                 (QGC on its own)
 Names and numbers work both as command arguments and in the interactive menu.
 After choosing a simulator, choose a model for this session (Enter uses the saved default).
@@ -35,7 +40,7 @@ The installed QGC launcher selects its saved router/direct link automatically.
 scripts/local.env can supply PX4_INSTANCE, SIM_LAT/LON/ALT and other launch settings.
 EOF
 }
-choices=(gazebo-jetty gazebo-harmonic flightgear isaac sih unreal-engine ardupilot ardupilot-gazebo-harmonic ardupilot-gazebo-jetty)
+choices=(gazebo-jetty gazebo-harmonic flightgear isaac sih unreal-engine ardupilot ardupilot-gazebo-harmonic ardupilot-gazebo-jetty xovium-sim)
 show_menu() {
     local i name command status built
     built=$(python3 -B -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("components",{}).get("px4",{}).get("backend",""))' "$XOVIUM_PREFIX/state.json")
@@ -43,7 +48,7 @@ show_menu() {
         name=${choices[$i]}
         case "$name" in
             ardupilot*|gazebo-*) command=$name ;;
-            flightgear|isaac) command=$name ;;
+            flightgear|isaac|xovium-sim) command=$name ;;
             sih) command=sih-px4 ;;
             unreal-engine) command=unreal ;;
         esac
@@ -60,18 +65,22 @@ show_menu() {
     done
 }
 simulator='' qgc=auto headless=0 dry=0 router='' ros='' output='' model='' list_models=0
-extra=()
+extra=() sim_args=()
 while (( $# )); do
     case "$1" in
-        [1-9])
+        [1-9]|10)
             [[ -z $simulator ]] || xovium_fail 'Choose one simulator per session.'
             simulator=${choices[$(( $1 - 1 ))]}; shift ;;
-        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|ardupilot|ardupilot-gazebo-harmonic|ardupilot-gazebo-jetty)
+        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|ardupilot|ardupilot-gazebo-harmonic|ardupilot-gazebo-jetty|xovium-sim)
             [[ -z $simulator ]] || xovium_fail 'Choose one simulator per session.'
             simulator=$1; shift ;;
         --no-qgc) qgc=no; shift ;;
         --qgc) qgc=yes; shift ;;
         --headless) headless=1; shift ;;
+        --unreal|--offscreen|--nullrhi|--takeoff|--terrain-offline) sim_args+=("$1"); shift ;;
+        --seconds|--speed|--hz|--csv|--fps|--screenshot|--shot-at)
+            if (( $# < 2 )) || [[ -z $2 || $2 == --* ]]; then xovium_fail "$1 needs a value."; fi
+            sim_args+=("$1" "$2"); shift 2 ;;
         --dry-run) dry=1; shift ;;
         --model)
             (( $# >= 2 )) && [[ -n $2 && $2 != --* ]] || xovium_fail '--model needs cessna, rover or a model key.'
@@ -96,16 +105,17 @@ if [[ -z $simulator ]]; then
         usage
         xovium_fail 'Choose a simulator, for example: ./run.sh gazebo-jetty --qgc. QGC alone: ./qgc/run.sh'
     fi
-    printf 'Choose a simulator (QGC starts too when installed):\n'
+    printf 'Choose a simulator (Xovium Sim starts QGC only with --qgc):\n'
     show_menu
     read -r -p 'Number or simulator name (Enter cancels): ' choice || exit 0
     [[ -n $choice ]] || exit 0
-    if [[ $choice =~ ^[1-9]$ ]]; then simulator=${choices[$((choice - 1))]}; else simulator=$choice; fi
+    if [[ $choice =~ ^([1-9]|10)$ ]]; then simulator=${choices[$((choice - 1))]}; else simulator=$choice; fi
     case "$simulator" in
-        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|ardupilot|ardupilot-gazebo-harmonic|ardupilot-gazebo-jetty) ;;
+        gazebo-jetty|gazebo-harmonic|flightgear|isaac|sih|unreal-engine|ardupilot|ardupilot-gazebo-harmonic|ardupilot-gazebo-jetty|xovium-sim) ;;
         *) xovium_fail "Unknown simulator: $simulator" ;;
     esac
 fi
+[[ $simulator == xovium-sim || ${#sim_args[@]} == 0 ]] || xovium_fail 'Pass simulator options after --.'
 xovium_configure
 output=${output:-${XOVIUM_OUTPUT:-auto}}
 case "$output" in auto|tabs|console|files) ;; *) xovium_fail '--output needs auto, tabs, console or files.' ;; esac
@@ -116,6 +126,10 @@ case "${PX4_MAVLINK_ROUTER:-0}" in
 esac
 (( ! headless )) || [[ $qgc != auto ]] || qgc=no
 case "$simulator" in
+    xovium-sim)
+        source "$XOVIUM_ROOT/scripts/lib/xovium-sim.sh"
+        xovium_sim_session "$list_models" "$dry" "$router" "${sim_args[@]}" "${extra[@]}"
+        ;;
     ardupilot*)
         main=ardupilot
         xovium_require "$simulator"
@@ -147,16 +161,18 @@ case "$simulator" in
 esac
 xovium_require "$main"
 case "$simulator" in isaac) xovium_require isaac-px4 ;; sih) xovium_require sih-px4 ;; esac
-model_options=(select --simulator "$simulator")
-if (( list_models )); then
-    exec python3 -B "$XOVIUM_ROOT/scripts/lib/session-model.py" list --simulator "$simulator"
-elif [[ -n $model ]]; then
-    model_options+=(--model "$model")
-elif [[ -t 0 ]]; then
-    model_options+=(--interactive)
+if [[ $simulator != xovium-sim ]]; then
+    model_options=(select --simulator "$simulator")
+    if (( list_models )); then
+        exec python3 -B "$XOVIUM_ROOT/scripts/lib/session-model.py" list --simulator "$simulator"
+    elif [[ -n $model ]]; then
+        model_options+=(--model "$model")
+    elif [[ -t 0 ]]; then
+        model_options+=(--interactive)
+    fi
+    model=$(python3 -B "$XOVIUM_ROOT/scripts/lib/session-model.py" "${model_options[@]}")
+    [[ -n $model ]] || exit 0
 fi
-model=$(python3 -B "$XOVIUM_ROOT/scripts/lib/session-model.py" "${model_options[@]}")
-[[ -n $model ]] || exit 0
 export XOVIUM_SESSION_MODEL=$model XOVIUM_SESSION_SIMULATOR=$simulator
 printf 'Model: %s (this session)\n' "$model"
 if [[ $ros == 1 ]]; then
@@ -247,7 +263,7 @@ if (( ! dry )); then
     if [[ $main == ardupilot ]]; then
         XOVIUM_AP_SYSID=$(python3 -B "$XOVIUM_ROOT/scripts/lib/ardupilot.py" prepare "$simulator")
         export XOVIUM_AP_SYSID
-    else
+    elif [[ $simulator != xovium-sim ]]; then
         xovium_prepare_models "$simulator"
     fi
     case "$simulator" in

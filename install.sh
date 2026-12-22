@@ -12,6 +12,9 @@ Xovium Installer 0.4.0 — Ubuntu 24.04 x86-64
   ./install.sh --build-only             Build the wizard only
   ./install.sh --cli --help             Scriptable installer commands
   ./install.sh --cli --status           Show managed installation
+  ./install.sh --refresh-flightgear-cameras  Update only the two FlightGear video streams
+  ./install.sh --xovium-sim             Install Cessna, PX4 and Dynamic Terrain
+  ./install.sh --xovium-sim-unreal [ZIP]  Include the optional UE 5.6 viewer
   ./install.sh --cli --catapult         Enable launch for installed PX4 simulators
   ./install.sh --cli --no-catapult      Disable launch for PX4 simulators
   ./install.sh --cli --clouds           Add private clouds to installed 3D simulators
@@ -24,7 +27,7 @@ First GUI build needs git, cmake, g++, Python 3.12, X11/OpenGL development packa
 GUI libraries use pinned upstream versions; source archives are cached locally.
 HELP
     exit ;;
-  --all|--ros|--ardupilot|--ardupilot-model|-PX4|--px4|-QGC|--qgc|--gazebo-*|--no-gazebo-real-gps|--no-gazebo-battery|--catapult|--no-catapult|--cloud*|--no-clouds|--prefix|--status|--dry-run|--relocate|--refresh-launchers|--refresh-unreal|--unreal-scene|--refresh-assets|--print-prefix|-unreal-engine|--unreal-engine|--flightgear|--isaac|--sih|--sih-core|--mavlink-router|--jobs)
+  --all|--xovium-sim|--xovium-sim-unreal|--ros|--ardupilot|--ardupilot-model|-PX4|--px4|-QGC|--qgc|--gazebo-*|--no-gazebo-real-gps|--no-gazebo-battery|--catapult|--no-catapult|--cloud*|--no-clouds|--prefix|--status|--dry-run|--relocate|--refresh-launchers|--refresh-unreal|--refresh-flightgear-cameras|--unreal-scene|--refresh-assets|--print-prefix|-unreal-engine|--unreal-engine|--flightgear|--isaac|--sih|--sih-core|--mavlink-router|--jobs)
     exec python3 -B "$KIT/backend/xovium_installer.py" "$@" ;;
 esac
 command -v python3 >/dev/null || { printf 'Python 3 is required. Install python3 first.\n' >&2; exit 1; }

@@ -137,7 +137,7 @@ baseparameters = [
     "--timeofday=noon",
     "--generic=socket,out,100,127.0.0.1," + str(15200 + px4id) + ",udp,FGtoPX4",
     "--generic=socket,in,100,," + str(15300 + px4id) + ",udp,PX4toFG",
-    "--model-hz=100",
+    "--model-hz=500",
     "--enable-random-objects",
     "--enable-ai-traffic",
     "--enable-clouds",

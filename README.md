@@ -15,8 +15,9 @@ Set up PX4 or ArduPilot SITL, simulators, shared models and worlds, QGroundContr
 | PX4 SITL | **1.15.0–1.15.4**, **1.16.0–1.16.2**, **1.17.0**; default **1.16.0** |
 | Gazebo Harmonic | All PX4 versions listed above |
 | Gazebo Jetty | PX4 1.16.x with the installer compatibility adapter; 1.17.0 natively |
+| Xovium Sim | RC Cessna with PX4 1.16.x and Dynamic Terrain in C++20. Headless or Unreal Engine 5.6 viewer |
 | Lightweight simulation | PX4's built-in airplane physics (SIH), or Xovium's native rover ground physics; optional Isaac viewer |
-| FlightGear | Ubuntu 24.04 package with the PX4 bridge |
+| FlightGear | PX4 bridge, Ubuntu 2020.3 data and a private 2020.3.18 renderer for Cessna video |
 | Unreal Engine | 5.6.1, from a user-supplied Epic Linux ZIP |
 | Isaac Sim | NVIDIA Isaac Sim with Xovium's native PhysX/PX4 bridge; see [known limitations](#known-limitations) |
 | QGroundControl | 5.0.6, 5.0.7, **5.0.8**; default **5.0.8** |
@@ -52,7 +53,7 @@ Open the wizard:
 ```
 
 1. Select [ArduPilot](#ardupilot-sitl) or PX4. The default PX4 version is **1.16.0**.
-2. Choose your simulators. For PX4, the **Recommended** tab contains Gazebo and Unreal Engine. Add QGroundControl, MAVLink Router or ROS 2 in **Shared tools**.
+2. Choose your simulators. For [Xovium Sim](#xovium-sim), open its own tab and go directly to review. For PX4, the **Recommended** tab contains Gazebo and Unreal Engine. Add QGroundControl, MAVLink Router or ROS 2 in **Shared tools**.
 3. Choose the world and default model for your autopilot.
 4. On **Sensors**, inspect the Cessna and rover cards. Each lists the sensors and plugins attached to that model. **Change model** opens it in the editor; save and close the editor to refresh the card.
 5. Review the installation folder and disk requirements, then click **Start downloading**.
@@ -66,7 +67,7 @@ XOVIUM_PREFIX=$(./install.sh --cli --print-prefix)
 "$XOVIUM_PREFIX/scripts/run.sh"
 ```
 
-After selecting the simulator, choose a model for that session. Enter keeps the installed default and `q` cancels. For PX4 the menu includes Cessna, rover, and your `.xovmodel` files from `shared/models`. Gazebo also lists installed PX4 models with matching airframes and a local SDF model. A standalone Fuel link such as PX4 1.16.0's `spacecraft_2d` needs a local model before it can appear.
+Xovium Sim uses the RC Cessna and prompts for the display mode. For the other simulators, choose a model for that session. Enter keeps the installed default and `q` cancels. For PX4 the menu includes Cessna, rover, and your `.xovmodel` files from `shared/models`. Gazebo also lists installed PX4 models with matching airframes and a local SDF model. A standalone Fuel link such as PX4 1.16.0's `spacecraft_2d` needs a local model before it can appear.
 
 Or choose both directly:
 
@@ -82,6 +83,57 @@ FlightGear uses the shared world's starting position for the Cessna unless
 you supply a location in `FG_ARGS_EX` or `FG_ARGS_ADD`. The launcher also
 supports a pre-extracted Ubuntu FlightGear distribution with its data and
 libraries in `tools/flightgear/usr` when `fgfs` is unavailable on the system.
+
+### Xovium Sim
+
+Choose **SITL → PX4 1.16.x → Xovium Sim** in the wizard. Headless is included.
+Select **Include the Unreal Engine 5.6 viewer** for a graphical session, then
+**Review Xovium Sim** and **Install Xovium Sim**. This tab has a separate plan.
+It reuses the installed PX4 lockstep build or builds PX4 on first install.
+It preserves the other simulators, the active Gazebo backend and saved world
+and model choices. The CLI flags are separate from `--all` and `--unreal-engine`.
+
+To install and fly without a display or graphics engine, run these commands
+from the installer directory.
+
+```bash
+./install.sh --xovium-sim
+XOVIUM_PREFIX=$(./install.sh --print-prefix)
+"$XOVIUM_PREFIX/scripts/run.sh" xovium-sim --headless --takeoff --seconds 75
+```
+
+For the optional viewer, run `./install.sh --xovium-sim-unreal` if the workspace
+already has UE 5.6. For a new installation, supply the official Linux ZIP from
+Epic. This command includes the core and builds the separate `XoviumView` project.
+
+```bash
+./install.sh --xovium-sim-unreal /path/to/Linux_Unreal_Engine_5.6.1.zip
+XOVIUM_PREFIX=$(./install.sh --print-prefix)
+"$XOVIUM_PREFIX/scripts/run.sh" xovium-sim --unreal --takeoff
+```
+
+Select **10** in the interactive menu or use `scripts/xovium-sim/run.sh`.
+A noninteractive session defaults to headless. PX4 starts disarmed unless
+`--takeoff` requests a takeoff after the position estimate is valid.
+Press Ctrl+C to stop the session. Use `--qgc` for a local installed QGroundControl
+with direct UDP telemetry. Xovium Sim skips the shared ROS and router defaults.
+Add `--dry-run` to preview an install or a launch. For flight history, pass
+`--csv flight.csv` with a new filename. The launcher prints the session log
+directory, and `xovium-sim.log` points to the detailed PX4, core and viewer logs.
+
+The C++ core handles flight dynamics and terrain contact in both modes.
+It reads the origin and tile sources from `shared/worlds/dynamic_terrain/terrain.json`.
+Missing elevations download during flight. Only the Unreal modes request satellite
+imagery. Providers receive the requested tile coordinates. The shared tile cache
+is read-only for Xovium Sim. New tiles go to `cache/xovium-sim/terrain`.
+Use `--terrain-offline` for a previously cached area. Missing required elevation
+data stops the session so the aircraft cannot fly through an invented flat surface.
+
+The kit includes versioned source archives under `backend/assets/xovium-sim`.
+No sibling checkouts are required to install. Maintainers can reproduce the
+archives with `python3 tools/sync_xovium_sim.py --check` from a checkout alongside
+`xovium-sim` and `dynamic-terrain-headless`. Omit `--check` to pin both repositories
+at their current commits and refresh the archives and `sources.json`.
 
 ### ArduPilot SITL
 
@@ -246,7 +298,7 @@ The shared Cessna includes `camera_front` and `camera_down`, each with 1280×960
 | Isaac | Both authored cameras are discovered by the native camera extension and stream to **5600 / 5601**. Existing camera-host overrides remain available. |
 | SIH with Isaac viewer | `--camera front` or `--camera bottom`; `onboard` remains an alias for front. RTP is also available when the native Isaac camera component is installed; `--no-camera` disables streaming. Physics-only SIH has no renderer. |
 | Unreal | `--camera front` or `--camera bottom`, or keys **1** (chase), **2** (front), **3** (bottom). Authored views retain their field of view and aspect ratio. These are player views, without an RTP sender. |
-| FlightGear | `--camera front` or `--camera bottom`; the views also appear in FlightGear's view manager. Existing chase views remain available. These are viewer cameras, without an RTP sender. |
+| FlightGear | Cessna streams both GT-compatible views over local RTP/H.264 on UDP **5606** (front) and **5604** (bottom). `--camera front`, `--camera bottom` and `--camera chase` select the interactive window only. |
 
 Pass simulator options after `--`, for example:
 
@@ -259,6 +311,33 @@ Pass simulator options after `--`, for example:
 For Gazebo, camera terrain is rendered in the server's Sensors scene. A missing terrain surface in the GUI scene does not indicate missing camera terrain. A camera-less model does not start that rendering scene. Use the shared Cessna above; native camera-equipped PX4 models also receive compatible streaming metadata. Custom legacy `GstCameraSystem` world settings require migration to each sensor's `GstPlaneCameraSystem` settings; the installer stops rather than discarding those explicit settings.
 
 The wizard offers **Baylands** or **dynamic_terrain**, and **Cessna**, **rover**, or **your own model**. Each choice supplies the default for every installed simulator, including simulators retained from an earlier installation. PX4's simulator-specific bundled assets remain available in its source tree. Telemetry ports can be changed under MAVLink Router → Advanced.
+
+### FlightGear Cessna video
+
+The FlightGear installer builds a private FlightGear and SimGear 2020.3.18 renderer with the GT 22 aircraft cameras. It uses the installed 2020.3 scenery data. On an existing Xovium installation, stop FlightGear and run `./install.sh --refresh-flightgear-cameras` from the installer directory to update just this component. The first build downloads and verifies both source archives. Subsequent builds reuse the cache. No separate GT installation is required.
+
+Launch the Cessna with PX4. FlightGear needs an OpenGL display and renders both video feeds offscreen while its main window is open.
+
+```bash
+XOVIUM_PREFIX=$(./install.sh --print-prefix)
+"$XOVIUM_PREFIX/scripts/run.sh" flightgear --model cessna
+```
+
+In separate terminals, run either or both previews from the installer directory. Use one receiver per port. Close the corresponding preview before connecting GT to that port.
+
+```bash
+"$(./install.sh --print-prefix)/scripts/flightgear/view-camera.sh" front
+"$(./install.sh --print-prefix)/scripts/flightgear/view-camera.sh" bottom
+```
+
+Each stream targets 1920×1080 at 30 fps and 12 Mbit/s, RTP payload 96 on `127.0.0.1`. The GT mounts and optics in `simulation/flightgear/cameras/cameras.xml` are independent of shared model camera settings. The cameras follow the aircraft, with the bottom camera pitched down 90°. Changing the main view or zoom preserves their pose and field of view. The renderer shares fog and lighting, so colours can change slightly. Append `-- --no-camera-streams` to the launch command to use standard FlightGear without the two feeds.
+
+FlightGear runs the Cessna's Rascal YASim dynamics at 500 Hz by default, including airborne starts. The PX4 input and output sockets stay at 100 Hz. Both camera streams target 30 fps. To start at 1600 ft above mean sea level and 36 kt, use an area with terrain below that altitude.
+
+```bash
+FG_ARGS_ADD="--in-air --altitude=1600 --vc=36 --heading=0" \
+  "$XOVIUM_PREFIX/scripts/run.sh" flightgear --model cessna
+```
 
 ### Unreal buildings and LiDAR
 

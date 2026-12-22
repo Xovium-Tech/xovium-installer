@@ -210,6 +210,7 @@ struct App {
     bool batteryEdited = false;
     bool previewOk = false, removalReady = false, removeConfirmed = false;
     bool installedDynamic = false, unrealOnly = false;
+    bool simTab = false, simOnly = false, simViewer = false;
     bool cloudsEdited = false, cloudsOnly = false, existingInstall = false;
     bool cameraEdited = false;
     bool gpsEdited = false, apGpsEdited = false;
@@ -222,6 +223,17 @@ struct App {
 
     std::vector<std::string> command(const std::string& action) const {
         return {"python3", "-u", "-B", (kit / "backend/wizard.py").string(), action};
+    }
+    std::vector<std::string> simCommand(bool dry) const {
+        std::vector<std::string> args{"python3", "-u", "-B", (kit / "backend/xovium_installer.py").string(),
+                                      "--xovium-sim", "--px4-version", s.px4().version,
+                                      "--prefix", s.prefix.data(), "--jobs", std::to_string(s.jobs)};
+        if (simViewer) {
+            args.push_back("--xovium-sim-unreal");
+            if (!s.hasEngine() && s.archive[0]) args.push_back(s.archive.data());
+        }
+        if (dry) args.push_back("--dry-run");
+        return args;
     }
     std::vector<std::string> sceneCommand(bool dry) const {
         std::vector<std::string> args{"python3", "-u", "-B", (kit / "backend/xovium_installer.py").string(),
@@ -238,7 +250,14 @@ struct App {
         if (dry) args.push_back("--dry-run");
         return args;
     }
-    std::string planKey() const { return (cloudsOnly ? "clouds:" : unrealOnly ? "scene:" : "install:") + s.json(); }
+    std::string planKey() const {
+        if (simOnly) {
+            std::string key = "xovium-sim";
+            for (const auto& arg : simCommand(false)) key += jsonString(arg);
+            return key;
+        }
+        return (cloudsOnly ? "clouds:" : unrealOnly ? "scene:" : "install:") + s.json();
+    }
     bool modelsBusy() const { return modelInfo.running() || modelEditor.running(); }
     void refreshModels() {
         modelsRefreshPending = true;
@@ -293,7 +312,8 @@ struct App {
             error.clear();
             const bool removing = next == Job::Remove || next == Job::RemovePreview;
             auto args = command(next == Job::Install ? "--install" : next == Job::Preview ? "--preview" : next == Job::Remove ? "--uninstall" : "--uninstall-preview");
-            if (!removing && unrealOnly) args = sceneCommand(next == Job::Preview);
+            if (!removing && simOnly) args = simCommand(next == Job::Preview);
+            else if (!removing && unrealOnly) args = sceneCommand(next == Job::Preview);
             else if (!removing && cloudsOnly) args = cloudCommand(next == Job::Preview);
             else if (!removing) args.push_back(request().string());
             fs::create_directories(kit / ".build/logs");
@@ -401,7 +421,7 @@ struct App {
             } else if (job == Job::Install && worker.status == 0) {
                 existingInstall = true;
                 defaultsPrefix = s.prefix.data(); modelsRefreshPending = true;
-                if (!s.ardupilot && !cloudsOnly) installedDynamic = s.shared.world == 1;
+                if (!s.ardupilot && !cloudsOnly && !simOnly) installedDynamic = s.shared.world == 1;
             }
             else if (job == Job::Preview) previewOk = worker.status == 0 && reviewed == planKey();
             else if (job == Job::RemovePreview) removalReady = worker.status == 0;
@@ -489,6 +509,8 @@ struct App {
     void navigate(int target, bool sceneReview = false, bool cloudReview = false) {
         if (target > 0 && !s.sitl) target = 0;
         if (target > 1 && !s.autopilot) target = 1;
+        simOnly = target == 6 && !s.ardupilot && !cloudReview && !sceneReview &&
+                  ((step == 2 && simTab) || (step == 6 && simOnly));
         unrealOnly = target == 6 && (sceneReview || (step == 6 && unrealOnly));
         cloudsOnly = target == 6 && (cloudReview || (step == 6 && cloudsOnly));
         step = target;
@@ -497,7 +519,7 @@ struct App {
         if (step == 6) launch(Job::Preview);
     }
     void manage() {
-        if (step < 7) selectionStep = cloudsOnly ? 2 : unrealOnly ? 3 : step;
+        if (step < 7) selectionStep = (cloudsOnly || simOnly) ? 2 : unrealOnly ? 3 : step;
         step = 8;
     }
     void returnToSelection() {
@@ -505,8 +527,8 @@ struct App {
         navigate(std::clamp(selectionStep, 0, std::min(furthest, 6)));
     }
     void back() {
-        int previous = cloudsOnly ? 2 : unrealOnly ? 3 : step - 1;
-        cloudsOnly = unrealOnly = false;
+        int previous = (cloudsOnly || simOnly) ? 2 : unrealOnly ? 3 : step - 1;
+        simOnly = cloudsOnly = unrealOnly = false;
         step = std::max(0, previous); previewOk = false;
         if (step == 5) modelsRefreshPending = true;
     }
@@ -757,16 +779,37 @@ void simulators(App& a) {
     }
     heading("Choose your simulators", "Selections stay active across tabs. Configure QGroundControl, MAVLink Router and ROS 2 in Shared tools.");
     hint("Space figures include builds and caches. Reserve 10 GiB once for shared PX4/tools; custom models need extra space.");
+    ui::BeginDisabled(a.simTab);
     if (ui::Checkbox("Catapult launch", &s.catapult)) { a.catapultEdited = true; a.previewOk = false; }
     hint("Launch once when PX4 arms in any simulator. Applies to the Cessna and custom models using Cessna physics.");
     cloudControls(a);
+    ui::EndDisabled();
     if (ui::BeginTabBar("Simulator types")) {
-        const char* tabs[] = {"Recommended", "Lightweight", "FlightGear", "Isaac Sim", "Shared tools"};
+        const char* tabs[] = {"Recommended", "Lightweight", "FlightGear", "Isaac Sim", "Shared tools", "Xovium Sim"};
         for (int tab = 0; tab < IM_ARRAYSIZE(tabs); ++tab) {
             auto flags = !a.simulatorTabsInitialized && tab == 0 ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
             if (!ui::BeginTabItem(tabs[tab], nullptr, flags)) continue;
             ui::Dummy({0, 10});
-            if (tab == 0) {
+            a.simTab = tab == 5;
+            if (a.simTab) {
+                section("RC CESSNA  /  PX4 SITL  /  DYNAMIC TERRAIN");
+                hint("This tab installs Xovium Sim separately. Your selections in other tabs and existing simulator settings stay unchanged.");
+                hint("The C++ core handles flight, terrain and ground contact. Headless mode downloads only elevation tiles as you fly.");
+                if (std::string(s.px4().version).rfind("1.16.", 0) != 0)
+                    ui::TextColored(amber, "Choose PX4 1.16.x on the Autopilot page.");
+                ui::Dummy({0, 8});
+                ui::Checkbox("Include the Unreal Engine 5.6 viewer", &a.simViewer);
+                if (a.simViewer) {
+                    hint("The viewer also loads satellite imagery. You can still run headless.");
+                    if (s.hasEngine()) hint("The installed engine will be reused.");
+                    else {
+                        if (ui::Button("Download UE 5.6.1 from Epic")) openUrl("https://www.unrealengine.com/en-US/linux");
+                        ui::SetNextItemWidth(std::max(180.f, ui::GetContentRegionAvail().x - 108));
+                        ui::InputTextWithHint("##sim-archive", "Official Linux UE 5.6 ZIP", s.archive.data(), s.archive.size());
+                        ui::SameLine(); if (ui::Button("Browse...##sim-ue")) a.choosePath(1);
+                    }
+                }
+            } else if (tab == 0) {
                 section("GAZEBO");
                 ui::BeginDisabled(!s.px4().jetty); ui::Checkbox("Gazebo Jetty", &s.jetty); ui::EndDisabled();
                 hint("PX4 support: 1.17.0 native; 1.16.0–1.16.2 with a compatibility adapter. Unavailable for 1.15.x.");
@@ -811,9 +854,10 @@ void simulators(App& a) {
             } else if (tab == 1) {
                 check("Lightweight simulation", s.sih, "Runs PX4 built-in airplane physics or the native R1 rover ground model without a 3D simulator. QGroundControl is optional."); requirements(4);
             } else if (tab == 2) {
-                ui::BeginDisabled(!s.px4().nativeBridges); ui::Checkbox("FlightGear 2020.3.19", &s.flightgear); ui::EndDisabled();
+                ui::BeginDisabled(!s.px4().nativeBridges); ui::Checkbox("FlightGear 2020.3", &s.flightgear); ui::EndDisabled();
                 hint("PX4 support: 1.15.0–1.15.4, 1.16.0–1.16.2 and 1.17.0.");
-                hint("Ubuntu 24.04 repository version; distribution packaging updates may change the revision."); requirements(2);
+                hint("Cessna streams two independent 1080p cameras over local RTP/H.264. Front uses UDP 5606 and bottom uses UDP 5604.");
+                hint("The installer builds a private FlightGear 2020.3.18 renderer and uses the Ubuntu scenery data."); requirements(2);
             } else if (tab == 3) {
                 ui::BeginDisabled(!s.px4().nativeBridges); check("Isaac Sim (PhysX)", s.isaacPhysx, "NVIDIA Isaac Sim supplies physics and 3D visualization. Requires an NVIDIA RTX GPU."); ui::EndDisabled();
                 hint("PX4 support: 1.15.0–1.15.4, 1.16.0–1.16.2 and 1.17.0."); requirements(3);
@@ -826,6 +870,7 @@ void simulators(App& a) {
         }
         ui::EndTabBar(); a.simulatorTabsInitialized = true;
     }
+    if (a.simTab) return;
     std::string selected;
     for (int i = 0; i < 6; ++i) if (s.selected(i)) { if (!selected.empty()) selected += ", "; selected += simNames[i]; }
     hint(("Selected: " + (selected.empty() ? std::string("none") : selected)).c_str());
@@ -994,13 +1039,23 @@ void sensorsPage(App& a) {
 }
 void reviewSelection(App& a) {
     auto& s = a.s;
-    heading("Review & install", "Check the destination and plan. Start downloading will install your selection and create the runtime scripts.");
+    if (a.simOnly) heading("Install Xovium Sim", "Only the Cessna stack and its dependencies will be installed.");
+    else heading("Review & install", "Check the destination and plan. Start downloading will install your selection and create the runtime scripts.");
     section("INSTALL LOCATION");
     ui::SetNextItemWidth(std::max(180.f, ui::GetContentRegionAvail().x - 108));
     if (ui::InputText("##prefix", s.prefix.data(), s.prefix.size())) { a.previewOk = false; a.prefixEdited = true; }
     ui::SameLine(); if (ui::Button("Browse...##prefix")) a.choosePath(2);
     hint("Select or create an empty installation folder. Software goes directly into this folder. Moving an existing installation uses --cli --relocate.");
     ui::SetNextItemWidth(220); if (ui::SliderInt("Build jobs", &s.jobs, 1, 32)) a.previewOk = false;
+    if (a.simOnly) {
+        section("XOVIUM SIM");
+        line("Autopilot", std::string("PX4 ") + s.px4().version + " SITL");
+        line("Aircraft", "RC Cessna");
+        line("World", "Dynamic Terrain with automatic tile downloads");
+        line("Display", a.simViewer ? "Headless and Unreal Engine 5.6" : "Headless");
+        if (a.simViewer) line("Engine", s.hasEngine() ? "Reuse installed engine" : s.archive.data());
+        return;
+    }
     line("Space estimate", std::to_string(s.diskBudgetGiB()) + " GiB for a fresh installation; custom assets need extra space");
     section("SELECTION");
     line("Execution mode", "SITL");
@@ -1082,7 +1137,11 @@ void runPage(App& a) {
         ui::ProgressBar(-static_cast<float>(GetTime()), {-1, 6}, "");
     } else if (okay && !removing) {
         ui::TextColored(green, "Run a simulator from:");
-        ui::TextWrapped("%s/scripts/run.sh", a.s.prefix.data());
+        if (a.simOnly) {
+            ui::TextWrapped("%s/scripts/run.sh xovium-sim --headless", a.s.prefix.data());
+            if (a.simViewer) ui::TextWrapped("%s/scripts/run.sh xovium-sim --unreal", a.s.prefix.data());
+            hint("Add --takeoff for an automatic PX4 takeoff.");
+        } else ui::TextWrapped("%s/scripts/run.sh", a.s.prefix.data());
         if (ui::Button("Open installed folder")) openUrl(a.s.prefix.data());
     }
     ui::Dummy({0, 8}); logs(a, std::max(160.f, ui::GetContentRegionAvail().y - 85));
@@ -1257,12 +1316,15 @@ void draw(App& a) {
     ui::SameLine(std::max(170.f, available - 205));
     if (a.step < 6) {
         bool enabled = !busy && (a.step != 0 || a.s.sitl) && (a.step != 1 || a.s.autopilot);
-        if (a.step == 2 && !a.s.ardupilot) enabled = enabled && a.s.any() && (!a.s.isaac() || a.s.license) && (!a.s.unreal || a.s.archive[0] || a.s.hasEngine());
+        const bool sim = a.step == 2 && !a.s.ardupilot && a.simTab;
+        if (sim) enabled = enabled && std::string(a.s.px4().version).rfind("1.16.", 0) == 0 &&
+                           (!a.simViewer || a.s.archive[0] || a.s.hasEngine());
+        else if (a.step == 2 && !a.s.ardupilot) enabled = enabled && a.s.any() && (!a.s.isaac() || a.s.license) && (!a.s.unreal || a.s.archive[0] || a.s.hasEngine());
         if (a.step == 4 && !a.s.ardupilot) enabled = enabled && (a.s.shared.model != 2 || a.s.shared.modelPath[0]);
-        ui::BeginDisabled(!enabled); if (primary(a.step == 5 ? "Review selection →" : "Continue →", {205, 42})) a.navigate(a.step + 1); ui::EndDisabled();
+        ui::BeginDisabled(!enabled); if (primary(sim ? "Review Xovium Sim →" : a.step == 5 ? "Review selection →" : "Continue →", {205, 42})) a.navigate(sim ? 6 : a.step + 1); ui::EndDisabled();
     } else if (a.step == 6) {
         ui::BeginDisabled(busy || !a.previewOk || a.reviewed != a.planKey());
-        if (primary(a.cloudsOnly ? "Update clouds" : a.unrealOnly ? "Update Unreal" : "Start downloading", {205, 42})) a.launch(Job::Install);
+        if (primary(a.simOnly ? "Install Xovium Sim" : a.cloudsOnly ? "Update clouds" : a.unrealOnly ? "Update Unreal" : "Start downloading", {205, 42})) a.launch(Job::Install);
         ui::EndDisabled();
     } else if (a.step == 7 && busy) {
         ui::BeginDisabled(a.worker.stopping);
