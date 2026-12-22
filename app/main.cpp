@@ -1049,6 +1049,7 @@ void reviewSelection(App& a) {
     ui::SetNextItemWidth(220); if (ui::SliderInt("Build jobs", &s.jobs, 1, 32)) a.previewOk = false;
     if (a.simOnly) {
         section("XOVIUM SIM");
+        line("GitHub sources", "Xovium-Tech/xovium-sim and Xovium-Tech/dynamic-terrain-headless");
         line("Autopilot", std::string("PX4 ") + s.px4().version + " SITL");
         line("Aircraft", "RC Cessna");
         line("World", "Dynamic Terrain with automatic tile downloads");

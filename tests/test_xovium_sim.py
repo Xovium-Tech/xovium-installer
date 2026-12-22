@@ -126,6 +126,8 @@ class XoviumSim(unittest.TestCase):
         preview = self.install('--xovium-sim', '--dry-run')
         self.assertIn('install/repair: px4', preview)
         self.assertIn('install/repair: xovium-sim', preview)
+        for name, pin in json.loads(self.manifest.read_text()).items():
+            self.assertIn(f"https://github.com/Xovium-Tech/{name}.git @ {pin['commit']}", preview)
         for word in ('unreal-engine', 'libvulkan', 'libx11-dev', 'gazebo-', 'isaac'):
             self.assertNotIn(word, preview)
         with self.assertRaisesRegex(Error, 'UE 5.6 ZIP'):
@@ -165,10 +167,16 @@ class XoviumSim(unittest.TestCase):
         for bad in (('--model', 'rover'), ('--ros',), ('--headless', '--unreal'), ('--', '--demo'),
                     ('--', '--instance', '11')):
             self.launch(sim.CORE, '--dry-run', *bad, ok=False)
+        self.remote.rename(self.kit.parent / 'offline')
         self.assertIn('[reuse] xovium-sim', self.install('--xovium-sim'))
         self.assertEqual(self.build.call_count, 2)
+        cache = self.prefix / 'cache/xovium-sim/sources' / (sim.CORE + '-' + pins[sim.CORE]['commit'])
+        (cache / 'src/px4.cpp').write_text('changed in cache')
+        (cache / 'src/extra.cpp').write_text('untracked')
         (self.prefix / 'scripts/.commands/xovium-sim').unlink()
         self.assertIn('[install] xovium-sim', self.install('--xovium-sim'))
+        self.assertEqual((self.prefix / sim.BASE / 'core/src/px4.cpp').read_text(), 'tracked')
+        self.assertFalse((self.prefix / sim.BASE / 'core/src/extra.cpp').exists())
         self.px4.assert_called_once()
 
     def test_existing_workspace_and_optional_viewer(self):
@@ -246,6 +254,26 @@ class XoviumSim(unittest.TestCase):
         subprocess.run(command, capture_output=True, check=True)
         pins[sim.TERRAIN]['commit'] = commit
         self.assertEqual(json.loads(self.manifest.read_text()), pins)
+
+    def test_refuse_source_symlink_and_keep_local_edits(self):
+        pins = self.git_sources()
+        self.install('--xovium-sim')
+        terrain = self.remote / 'dynamic-terrain-headless.git'
+        link = terrain / 'src/extra.cpp'
+        link.symlink_to('stream.cpp')
+        pins[sim.TERRAIN]['commit'] = self.commit(sim.TERRAIN)
+        self.manifest.write_text(json.dumps(pins))
+        with self.assertRaisesRegex(Error, 'symbolic link'):
+            self.install('--xovium-sim')
+        link.unlink()
+        (terrain / 'src/stream.cpp').write_text('updated')
+        pins[sim.TERRAIN]['commit'] = self.commit(sim.TERRAIN)
+        self.manifest.write_text(json.dumps(pins))
+        source = self.put(sim.BASE + '/core/src/px4.cpp', 'local edit')
+        with self.assertRaisesRegex(Error, 'Locally modified'):
+            self.install('--xovium-sim')
+        self.assertEqual(source.read_text(), 'local edit')
+        self.assertEqual((self.prefix / sim.BASE / sim.TERRAIN / 'src/stream.cpp').read_text(), 'tracked')
 
 
 if __name__ == '__main__':

@@ -129,11 +129,17 @@ is read-only for Xovium Sim. New tiles go to `cache/xovium-sim/terrain`.
 Use `--terrain-offline` for a previously cached area. Missing required elevation
 data stops the session so the aircraft cannot fly through an invented flat surface.
 
-The kit includes versioned source archives under `backend/assets/xovium-sim`.
-No sibling checkouts are required to install. Maintainers can reproduce the
-archives with `python3 tools/sync_xovium_sim.py --check` from a checkout alongside
-`xovium-sim` and `dynamic-terrain-headless`. Omit `--check` to pin both repositories
-at their current commits and refresh the archives and `sources.json`.
+Both modes fetch [xovium-sim](https://github.com/Xovium-Tech/xovium-sim) and
+[dynamic-terrain-headless](https://github.com/Xovium-Tech/dynamic-terrain-headless)
+directly from GitHub over HTTPS. The first install needs network access.
+[sources.json](backend/assets/xovium-sim/sources.json) pins the full Git commits.
+The installer caches each revision in `$XOVIUM_PREFIX/cache/xovium-sim/sources/`
+so a repair can reuse both sources offline. Use `./install.sh --xovium-sim --dry-run`
+to inspect the pins without downloading anything.
+
+Maintainers can run `python3 -B tools/sync_xovium_sim.py --check` to compare
+the pins with both GitHub `main` branches. Omit `--check` to update the pins.
+Review and commit `sources.json` after testing both modes.
 
 ### ArduPilot SITL
 

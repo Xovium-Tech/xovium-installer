@@ -58,6 +58,8 @@ jobs:
           required = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app/bootstrap.py', 'backend/xovium_installer.py', 'backend/xovium/clouds.py', '.gitmodules', 'backend/editor-source.json'}
           required.update({'backend/installers/real_gps.py', 'backend/assets/runtime/scripts/lib/session_router.py',
                            'backend/assets/runtime/scripts/ros-env.sh'})
+          required.update({'backend/installers/xovium_sim.py', 'backend/assets/xovium-sim/sources.json',
+                           'backend/assets/runtime/scripts/lib/xovium-sim.sh'})
           development_dirs = {'docs', 'documentation', 'tests', 'test', 'testdata', 'examples', 'screenshots', 'videos'}
           resources = {'.sdf', '.usd', '.usda', '.usdc', '.xml', '.dae', '.ac', '.obj', '.fbx', '.mtl', '.png', '.jpg', '.jpeg', '.tga', '.dds', '.webp', '.exr', '.hdr', '.xovmodel', '.uplugin', '.uasset'}
           tracked = subprocess.check_output(['git', 'ls-files', '-z', 'backend/assets']).decode().split('\0')
@@ -72,6 +74,7 @@ jobs:
           with zipfile.ZipFile(archive) as zipped:
               names = {item.filename.removeprefix(name + '/') for item in zipped.infolist() if not item.is_dir()}
               assert required <= names, 'Source ZIP is missing required files: ' + str(sorted(required - names))
+              assert not any(p.startswith('backend/assets/xovium-sim/') and p.endswith('.tar.xz') for p in names)
               allowed = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app', 'backend', '.gitmodules', 'tools'}
               excluded = development_dirs | {'.github', '.build', 'build', 'dist', 'cache', '__pycache__', 'binaries', 'intermediate', 'saved'}
               for path in names:
@@ -118,6 +121,8 @@ jobs:
           print(f'Validated {checked} scripts and resource configurations without importing simulator dependencies')
           PY
           ./install.sh --cli --help
+          ./install.sh --xovium-sim --dry-run --prefix "$RUNNER_TEMP/sim-preview"
+          test ! -e "$RUNNER_TEMP/sim-preview"
           ./install.sh --cli --gazebo-harmonic --gazebo-jetty --clouds --cloud-quality lite --dry-run \
             --prefix "$RUNNER_TEMP/cloud-preview" > "$RUNNER_TEMP/cloud-plan.txt"
           grep -F 'Build: gazebo-harmonic, gazebo-jetty' "$RUNNER_TEMP/cloud-plan.txt"

@@ -360,6 +360,8 @@ def install_xovium_sim(ctx):
     signatures[sim.CORE] = signatures[sim.VIEW] = sim.signature(ctx, pins)
     ctx.say(f'Xovium Sim / RC Cessna / PX4 {version} SITL / Dynamic Terrain')
     ctx.say(f'Installation: {ctx.storage}')
+    for pin in pins.values():
+        ctx.say(f"  Git: {pin['repository']} @ {pin['commit']}")
     if existing_px4:
         ctx.say('  reuse: px4 (existing lockstep build)')
     if visual:
