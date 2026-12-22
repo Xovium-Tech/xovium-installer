@@ -117,6 +117,7 @@ def build_sitl(ctx, source, board):
 
 
 def install(ctx):
+    from installers import catapult
     info = release(ctx.config['px4_version'])
     source = ctx.clone("https://github.com/PX4/PX4-Autopilot.git", "v" + ctx.config["px4_version"],
                        "px4/source", info["commit"])
@@ -128,6 +129,7 @@ def install(ctx):
     ctx.pip_install(venv / "bin/python", "-r", source / "Tools/setup/requirements.txt",
             "pymavlink==2.4.49", "numpy<2", "empy==3.3.4")
     adapt_source(ctx, source)
+    launch_assets = [catapult.sih(ctx)] if catapult.sih_enabled(ctx.config) else []
     build = source / "build/px4_sitl_default"
     old = ctx.state["components"].get("px4", {}).get("backend")
     if build.exists() and old != ctx.config["backend"]:
@@ -143,10 +145,18 @@ def install(ctx):
         raise Error("PX4 built without its Gazebo bridge. Check the selected Gazebo development packages and repair the installation.")
     if ctx.config['gazebo_enabled']:
         ctx.state['components']['px4']['external_battery_fix'] = True
-    return [executable, venv / "bin/python", build / "etc/init.d-posix/airframes/10041_sihsim_airplane"]
+    return [executable, venv / "bin/python", build / "etc/init.d-posix/airframes/10041_sihsim_airplane", *launch_assets]
+
+
+def local_flightgear(ctx):
+    root = 'tools/flightgear/usr'
+    binary = ctx.managed(root + '/games/fgfs')
+    return (binary.is_file() and os.access(binary, os.X_OK)
+            and ctx.managed(root + '/share/games/flightgear/defaults.xml').is_file())
 
 
 def flightgear(ctx):
+    from installers import catapult
     source, _ = paths(ctx)
     base = simulator(ctx, "flightgear")
     upstream = source / "Tools/simulation/flightgear/flightgear_bridge"
@@ -158,6 +168,7 @@ def flightgear(ctx):
                                ("Rascal110-Electric-YASim-set.xml", "models/Rascal/Rascal110-Electric-YASim-set.xml")]:
         relative = "simulation/flightgear/" + (destination if destination.startswith("models/") else "bridge/" + destination)
         ctx.copy_asset("flightgear/" + asset, relative)
+    ctx.copy_asset(catapult.HEADER, 'simulation/flightgear/bridge/src/xovium_catapult.hpp')
     adapt_assets(ctx, 'flightgear-assets', bridge)
     (bridge / "FG_run.py").chmod(0o755)
     build = source / "build/px4_sitl_nolockstep"

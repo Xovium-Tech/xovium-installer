@@ -43,11 +43,12 @@ using namespace std;
 
 VehicleState::VehicleState(int cCount, const int *cMap, const double *cP)
 {
-    this->controlsCount = cCount;
+    actuatorCount = cCount;
+    controlsCount = cCount + (catapult.enabled() ? 1 : 0);
     this->controlsMap = cMap;
     this->controlsP = cP;
 
-    this->FGControls = new double[controlsCount];
+    this->FGControls = new double[controlsCount]{};
 
     standard_normal_distribution_ = std::normal_distribution<double>(0.0f, 1.0f);
 
@@ -73,7 +74,11 @@ void VehicleState::setPXControls(const mavlink_hil_actuator_controls_t &controls
 {
 	bool armed = (controls.mode & MAV_MODE_FLAG_SAFETY_ARMED);
 
-	for (int c = 0; c < controlsCount; c++) {
+	catapultArmed = armed;
+	if (!armed && catapult.enabled()) {
+		FGControls[actuatorCount] = catapult.step(false, 0.0);
+	}
+	for (int c = 0; c < actuatorCount; c++) {
 		if (armed) {
 			FGControls[c] = controlsP[c] * (double)controls.controls[controlsMap[c]];
 
@@ -91,6 +96,9 @@ void VehicleState::setFGData(const fgOutputData &fgData)
     } else {
         double dt = fgData.elapsed_sec - lastTime;
         if (dt > 0.0) {
+            if (catapult.enabled()) {
+                FGControls[actuatorCount] = catapult.step(catapultArmed, dt);
+            }
             double freq = 1.0 / dt;
             if (freq < 20) {
                 std::cout << "FGBridge: Low FlightGear Update Freq: " << freq << std::endl;

@@ -153,6 +153,9 @@ class Context:
         files = [(p, target / p.relative_to(source)) for p in source.rglob("*")
                  if p.is_file() and not set(p.relative_to(source).parts).intersection(omit)] if source.is_dir() else [(source, target)]
         previous = self.state.setdefault("copied_assets", {})
+        # A late ownership conflict must not leave a mix of old and new
+        # launchers with the old hashes still recorded on disk.
+        checked = []
         for original, destination in files:
             relative = str(destination.relative_to(self.prefix))
             self.managed(relative)
@@ -161,6 +164,8 @@ class Context:
                 current = digest(destination)
                 if current != expected and current != previous.get(relative):
                     raise Error(f"Locally modified managed source/config: {destination}. Preserve or move it aside before repairing this section.")
+            checked.append((original, destination, relative, expected))
+        for original, destination, relative, expected in checked:
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(original, destination)
             previous[relative] = expected

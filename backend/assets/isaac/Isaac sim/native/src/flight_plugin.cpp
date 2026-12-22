@@ -20,6 +20,10 @@
 #include <pxr/usd/usdGeom/xformable.h>
 #include <pxr/usd/usdUtils/stageCache.h>
 #include "flight_core.hpp"
+#include "vehicle_animation.hpp"
+#include "xovium_catapult.hpp"
+#include <nlohmann/json.hpp>
+#include <pxr/base/gf/rotation.h>
 #include "rover_drive.hpp"
 #include "rover_vehicle.hpp"
 #include <pxr/usd/usdGeom/cube.h>
@@ -66,6 +70,7 @@ class FlightExtension : public omni::ext::IExt {
     Config config_;
     Vec3 origin_{};
     std::unique_ptr<Airframe> airframe_;
+    xovium::Catapult catapult_;
     std::unique_ptr<RoverDrive> rover_drive_;
     std::unique_ptr<RoverVehicle> rover_vehicle_;
     Vec3 rover_check_origin_{};
@@ -73,6 +78,51 @@ class FlightExtension : public omni::ext::IExt {
     double rover_check_last_heading_ = 0, rover_check_turn_ = 0;
     std::unique_ptr<MavlinkBridge> bridge_;
     VehicleState state_;
+    struct AnimatedLink {
+        UsdGeomXformOp transform;
+        GfMatrix4d rest;
+        GfVec3d pivot, axis;
+        xovium::VisualJoint joint;
+    };
+    std::vector<AnimatedLink> animated_links_;
+    void initialize_animations(UsdPrim body) {
+        for (const auto& prim : UsdPrimRange(body)) {
+            std::string metadata;
+            if (!prim.GetAttribute(TfToken("xovium:animation")).Get(&metadata)) continue;
+            const auto definition = nlohmann::json::parse(metadata);
+            AnimatedLink link;
+            auto xform = UsdGeomXformable(prim);
+            bool reset = false;
+            if (!xform.GetLocalTransformation(&link.rest, &reset) || reset)
+                throw std::runtime_error("Animated link must inherit the aircraft transform");
+            for (int i = 0; i < 3; ++i) {
+                link.pivot[i] = definition.at("pivot").at(i).get<double>();
+                link.axis[i] = definition.at("axis").at(i).get<double>();
+            }
+            auto& joint = link.joint;
+            joint.control = definition.at("control"); joint.motor = definition.at("motor");
+            joint.gain = definition.at("gain"); joint.lower = definition.at("lower");
+            joint.upper = definition.at("upper"); joint.time_up = definition.at("time_up");
+            joint.time_down = definition.at("time_down");
+            link.transform = xform.MakeMatrixXform();
+            link.transform.Set(link.rest);
+            animated_links_.push_back(link);
+        }
+        std::printf("Aircraft visual animation: %zu driven links.\n", animated_links_.size());
+    }
+    void animate() {
+        if (animated_links_.empty()) return;
+        UsdEditContext edits(stage_, stage_->GetSessionLayer());
+        Controls controls{};
+        for (int i = 0; i < 4; ++i) controls[i] = bridge_->controls()[config_.actuator_channels[i]];
+        for (auto& link : animated_links_) {
+            link.joint.step(controls, bridge_->armed(), dt_);
+            GfMatrix4d from(1), rotation(1), to(1);
+            from.SetTranslate(-link.pivot); to.SetTranslate(link.pivot);
+            rotation.SetRotate(GfRotation(link.axis, link.joint.angle * 180 / 3.141592653589793));
+            link.transform.Set(link.rest * from * rotation * to);
+        }
+    }
     Vec3 angular_enu_{};
     bool initialized_ = false, failed_ = false, had_connection_ = false;
     bool spawn_grounded_ = false;
@@ -143,6 +193,7 @@ class FlightExtension : public omni::ext::IExt {
         bool collider = false;
         for (auto prim : UsdPrimRange(body)) if (prim.HasAPI<UsdPhysicsCollisionAPI>()) collider = true;
         if (!collider) throw std::runtime_error("Aircraft requires collision geometry.");
+        if (!rover()) initialize_animations(body);
         auto transform = UsdGeomXformable(body);
         transform.ClearXformOpOrder();
         transform.AddTranslateOp().Set(vec3(config_.spawn_position_enu_m));
@@ -424,6 +475,9 @@ public:
                 for(int i=0;i<3;++i) velocity[i] -= config_.wind_enu_m_s[i];
                 auto force = airframe_->evaluate(inverse_rotate(state_.quaternion_wxyz,velocity),state_.angular_velocity_flu,
                     atmosphere(origin_[2]+state_.position_enu[2]).density_kg_m3,control);
+                const double launch = catapult_.forward(bridge_->armed(), dt_, config_.mass_kg);
+                force.force_flu[0] += launch;
+                force.force_flu[2] += 2.0 * launch;
                 simulation_->addForceAtPos(stage_id_,body_id_,float3(rotate(state_.quaternion_wxyz,force.force_flu)),float3(state_.position_enu),omni::physx::ForceModeType::eFORCE);
                 simulation_->addTorque(stage_id_,body_id_,float3(rotate(state_.quaternion_wxyz,force.torque_flu)));
                 }
@@ -433,6 +487,7 @@ public:
             simulation_->fetchResults();
             physics_time_ += dt_;
             read_state(previous_velocity);
+            if (!rover()) animate();
             if (settle_ < 250) ++settle_;
             else if (physics_check_) { ++steps_; check_after_step(); }
             else bridge_->publish(state_,++steps_*4000);
@@ -452,6 +507,7 @@ public:
         if (bridge_) bridge_->close();
         if (initialized_ && simulation_) simulation_->detachStage();
         initialized_ = false;
+        animated_links_.clear();
         instance = nullptr;
         stage_.Reset();
     }

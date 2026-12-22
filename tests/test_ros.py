@@ -16,8 +16,10 @@ sys.path.insert(0, str(ROOT / 'backend'))
 import wizard
 import xovium_installer as cli
 from installers import ros
+from assets.runtime.scripts.lib import session_router
 from xovium import catalog, qgc_link, router_config
-from xovium.core import Context, Error
+from xovium.core import Context, Error, digest
+from xovium import layout
 
 
 class RosIntegration(unittest.TestCase):
@@ -104,6 +106,86 @@ class RosIntegration(unittest.TestCase):
                 path.write_bytes(b'user edit')
                 with self.assertRaisesRegex(Error, 'Locally modified'):
                     ros.geoid(self.ctx)
+
+    def test_busy_router_inputs_are_remapped_for_one_session_only(self):
+        template = self.base / 'template.conf'
+        ports = dict(router_config.DEFAULTS, primary_app=14800)
+        original = router_config.render('', ports, ros=True, local=True)
+        template.write_text(original)
+        with patch.object(session_router, 'available', side_effect=lambda p: p not in (14550, 14580, 14801)):
+            self.assertEqual(session_router.prepare(template, self.base), 14802)
+        self.assertEqual(router_config.read(self.base / 'ros.conf'),
+                         dict(ports, px4_source=14802, primary_app_commands=14803, tcp=0))
+        self.assertEqual(template.read_text(), original)
+        self.assertIn('[UdpEndpoint mavros]', (self.base / 'ros.conf').read_text())
+
+    def test_router_rejects_external_bindings_or_exhausted_ports(self):
+        template = self.base / 'template.conf'
+        local = router_config.render('', router_config.DEFAULTS, ros=True, local=True)
+        template.write_text(local.replace('127.0.0.1', '0.0.0.0'))
+        with self.assertRaisesRegex(ValueError, 'loopback'):
+            session_router.prepare(template, self.base)
+        template.write_text(local)
+        with patch.object(session_router, 'available', return_value=False), self.assertRaisesRegex(ValueError, 'free local'):
+            session_router.prepare(template, self.base)
+        self.assertFalse((self.base / 'ros.conf').exists())
+
+    def test_prepared_local_ros_requires_complete_tree(self):
+        self.assertEqual(ros.root(self.ctx), ros.ROS_ROOT)
+        local = self.prefix / ros.LOCAL_ROOT
+        local.mkdir(parents=True)
+        with self.assertRaisesRegex(Error, 'Incomplete local'):
+            ros.root(self.ctx)
+        for name in (*ros.REQUIRED, 'share/ros_base/package.xml'):
+            target = local / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('fixture')
+        self.assertEqual(ros.root(self.ctx), local)
+        (local / 'lib/mavros/mavros_node').chmod(0o755)
+        helper = self.prefix / 'tools/ros/sysroot/usr/bin/register-python-argcomplete'
+        helper.parent.mkdir(parents=True)
+        helper.write_text('#!/bin/sh\necho jazzy\n')
+        helper.chmod(0o755)
+        (local / 'setup.bash').write_text('test -z "$UNSET_HOOK_VALUE" || return 1\n'
+                                          'ROS_DISTRO=$(register-python-argcomplete)\nexport PATH="/ros/bin:$PATH"\n')
+        self.ctx.copy_asset('runtime/scripts', 'scripts', omit=('__pycache__',))
+        command = 'set -eu; source "$1"; [[ $- == *u* ]]; echo "$ROS_DISTRO $LD_LIBRARY_PATH $PYTHONPATH $PATH"'
+        result = subprocess.check_output(['bash', '-c', command, 'bash', self.prefix / 'scripts/ros-env.sh'],
+                                         env={'PATH': os.environ['PATH']}, text=True)
+        self.assertIn(f'jazzy {self.prefix}/tools/ros/sysroot/usr/lib/x86_64-linux-gnu', result)
+        self.assertIn('usr/lib/python3/dist-packages', result)
+        self.assertIn('/ros/bin:', result)
+        self.assertNotIn('sysroot/usr/bin', result)
+
+    def test_managed_repair_checks_all_files_before_replacing_any(self):
+        folder = self.base / 'scripts'
+        folder.mkdir()
+        for name in ('one', 'two'):
+            (folder / name).write_text('before')
+        self.ctx.copy_tree(folder, 'scripts')
+        first, last = list(folder.rglob('*'))
+        first.write_text('update')
+        (self.prefix / 'scripts' / last.name).write_text('local edit')
+        with self.assertRaisesRegex(Error, 'Locally modified'):
+            self.ctx.copy_tree(folder, 'scripts')
+        self.assertEqual((self.prefix / 'scripts' / first.name).read_text(), 'before')
+        self.assertEqual((self.prefix / 'scripts' / last.name).read_text(), 'local edit')
+
+    def test_only_known_untracked_mavros_launcher_is_adopted(self):
+        relative = 'scripts/lib/mavros.sh'
+        target = self.prefix / relative
+        target.parent.mkdir(parents=True)
+        self.ctx.state.update(layout_version=layout.LAYOUT_VERSION, components={'px4': {}})
+        target.write_text('older launcher')
+        with patch.object(layout, 'LEGACY_MAVROS', digest(target)), patch('xovium.shared_assets.ensure'):
+            target.write_text('older launcher with edits')
+            with self.assertRaisesRegex(Error, 'Locally modified'):
+                layout.ensure_layout(self.ctx)
+            self.assertEqual(target.read_text(), 'older launcher with edits')
+            target.write_text('older launcher')
+            layout.ensure_layout(self.ctx)
+            self.assertEqual(target.read_bytes(), (self.ctx.assets / 'runtime' / relative).read_bytes())
+            self.assertEqual(self.ctx.state['copied_assets'][relative], digest(target))
 
     def runtime(self):
         self.ctx.copy_asset('runtime/scripts', 'scripts')

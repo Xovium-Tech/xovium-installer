@@ -42,8 +42,8 @@ class BatteryInstallation(unittest.TestCase):
         return cli.configure(self.ctx, cli.selection(self.ctx.options))
 
     def request(self, **values):
-        data = dict(self.ctx.config['wizard'], schema=5, autopilot='PX4', mode='SITL',
-                    prefix=str(self.ctx.prefix), unreal_archive='', jobs=1,
+        data = dict(self.ctx.config['wizard'], schema=8, autopilot='PX4', mode='SITL',
+                    prefix=str(self.ctx.prefix), unreal_scene='off', unreal_archive='', jobs=1,
                     battery=PACK.copy(), router_ports=dict(router_config.DEFAULTS), qgc_version=catalog.QGC_VERSION)
         data.update(values)
         return data
@@ -51,12 +51,13 @@ class BatteryInstallation(unittest.TestCase):
     def test_wizard_opt_in_and_legacy_requests(self):
         self.assertNotIn('battery', self.ctx.config['wizard'])
         self.assertNotIn('gazebo-battery', cli.selection(cli.parser().parse_args(['--all'])))
-        request = wizard.validate(self.request(gazebo_camera='realistic'), self.ctx.root)
+        request = wizard.validate(self.request(gazebo_camera='realistic', catapult=True), self.ctx.root)
         args = wizard.arguments(request)
         self.assertIn('--gazebo-battery', args)
+        self.assertIn('--gazebo-catapult', args)
         self.assertIn('realistic', args)
         self.assertEqual(request['battery']['cutoff_cell_v'], 2.8)
-        old = self.request()
+        old = self.request(schema=7)
         del old['battery']
         self.assertNotIn('--gazebo-battery', wizard.arguments(wizard.validate(old, self.ctx.root)))
         self.assertEqual(profiles.merge_selection(request, old)['battery'], request['battery'])
@@ -174,7 +175,7 @@ class BatteryInstallation(unittest.TestCase):
 
     def test_scoped_px4_startup_and_dedicated_link(self):
         ctx = self.ctx
-        ctx.config['wizard'].update(battery=PACK, router=True,
+        ctx.config['wizard'].update(catapult=True, battery=PACK, router=True,
                                     router_ports=dict(router_config.DEFAULTS, primary_app=14760, primary_app_commands=14761))
         build = self.root / 'build'
         startup = build / 'etc/init.d-posix'
@@ -186,10 +187,8 @@ class BatteryInstallation(unittest.TestCase):
             path.chmod(0o755)
         source = 'if param compare SIM_BAT_ENABLE 1\nthen\n\tbattery_simulator start\nfi\n. px4-rc.mavlink\n'
         (startup / 'rcS').write_text(source)
-        (startup / 'px4-rc.mavlink').write_text(
-            'mavlink start -x -u $udp_gcs_port_local -r 4000000 -f\n'
-            'mavlink start -x -u $udp_offboard_port_local -r 4000000 -f -m onboard -o $udp_offboard_port_remote\n')
-        env = dict(PATH=os.environ['PATH'], PX4_VENV=str(build), PX4_MAVLINK_ROUTER='1',
+        (startup / 'px4-rc.mavlink').write_text('')
+        env = dict(PATH=os.environ['PATH'], PX4_VENV=str(build), **gazebo.catapult_environment(ctx),
                    **{k: str(v) for k, v in gazebo.battery_environment(ctx, 'harmonic').items()})
         command = ['bash', str(ctx.assets / 'runtime/scripts/lib/px4-console.sh'), str(build / 'bin/px4')]
         result = subprocess.run(command, env=env, capture_output=True, text=True, check=True)
@@ -197,8 +196,7 @@ class BatteryInstallation(unittest.TestCase):
         generated = build / 'rootfs/xovium-router'
         links = (generated / 'px4-rc.mavlink').read_text()
         self.assertIn('mavlink start -u 14762 -o 14763 -t 127.0.0.1', links)
-        self.assertIn('XOVIUM_ROUTER_PX4_PORT', links)
-        self.assertNotIn('mavlink start -x -u $udp_offboard_port_local', links)
+        self.assertIn('HEARTBEAT', links)
         self.assertNotIn('battery_simulator start', (generated / 'rcS').read_text())
         self.assertEqual((startup / 'rcS').read_text(), source)
         env['XOVIUM_GAZEBO_BATTERY'] = '0'

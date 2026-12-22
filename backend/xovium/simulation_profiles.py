@@ -27,6 +27,7 @@ def defaults(config):
     world = 'dynamic' if config.get('plugins') else 'baylands'
     data.update(backend=config.get('backend', 'harmonic'), px4_version=config.get('px4_version', '1.16.0'),
                 airspeed=False, lidar=False, camera=False, license=False, seed=42,
+                catapult='gazebo-catapult' in requested,
                 world=world, gazebo_model='rc_cessna', flightgear_model='rc_cessna',
                 shared_selection=dict(world=world, model='rc_cessna', model_path='', model_base='rc_cessna'))
     if 'gazebo-battery' in requested:
@@ -39,6 +40,17 @@ def configure_shared(config):
     from xovium.catalog import resolve
     plan = resolve(config['requested'], config['backend'])
     data = config.get('wizard', {})
+    if data.get('gazebo_real_gps', 'off') != 'off':
+        if 'gazebo-real-gps' not in config['requested']:
+            config['requested'].append('gazebo-real-gps')
+            plan = resolve(config['requested'], config['backend'])
+    elif 'gazebo-real-gps' in config['requested']:
+        config['requested'].remove('gazebo-real-gps')
+        plan = resolve(config['requested'], config['backend'])
+    if (data.get('catapult') and {'gazebo-jetty', 'gazebo-harmonic'}.intersection(plan)
+            and 'gazebo-catapult' not in config['requested']):
+        config['requested'].append('gazebo-catapult')
+        plan = resolve(config['requested'], config['backend'])
     if 'battery' in data:
         # Disabling the pack must work without Git access after a cache cleanup.
         if data['battery']['enabled'] and 'gazebo-battery' not in config['requested']:
@@ -373,6 +385,8 @@ def launch_options(ctx, name):
     vehicle = item['model_base'] if item['model'] == 'custom' else item['model']
     vehicle = vehicle if vehicle in SHARED_MODELS else 'rc_cessna'
     env.update(XOVIUM_VEHICLE=vehicle, XOVIUM_WORLD=world if world in SHARED_WORLDS else 'baylands')
+    # session-model.py resolves the actual adapter after these saved defaults.
+    env['XOVIUM_CATAPULT'] = '1' if data.get('catapult') else '0'
     if vehicle == 'r1_rover' and name in ('isaac', 'sih', 'flightgear'):
         env['XOVIUM_ROVER_CONFIG'] = str(ctx.prefix / 'shared/models/rover/physics.json')
         if name == 'isaac': args += ['--config', env['XOVIUM_ROVER_CONFIG']]

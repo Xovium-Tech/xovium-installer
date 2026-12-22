@@ -7,6 +7,10 @@ import tempfile
 from xovium.core import Error, digest
 
 ROS_ROOT = Path('/opt/ros/jazzy')
+LOCAL_ROOT = 'tools/ros/sysroot/opt/ros/jazzy'
+REQUIRED = ('setup.bash', 'lib/mavros/mavros_node',
+            'share/mavros/launch/apm_pluginlists.yaml', 'share/mavros/launch/apm_config.yaml',
+            'share/mavros/launch/px4_pluginlists.yaml', 'share/mavros/launch/px4_config.yaml')
 SOURCE_PACKAGE = 'ros2-apt-source'
 SOURCE_URL = ('https://github.com/ros-infrastructure/ros-apt-source/releases/download/'
               '1.3.0/ros2-apt-source_1.3.0.noble_all.deb')
@@ -14,6 +18,18 @@ SOURCE_SHA256 = 'f31d84adf5054c7d60ded0e82c0f776a77ea33af53d08f40b9ad7c94cca5529
 GEOID_URL = 'https://downloads.sourceforge.net/project/geographiclib/geoids-distrib/egm96-5.tar.bz2'
 GEOID_SHA256 = 'c46224f8f723dc915d97179f4e1580a98d6c742fe2b82cd8fef0ecaaad13e614'
 GRID_SHA256 = 'c4b25a03ec5845cec4778a54b580aeda676363f2205a89137e8677b2337af3ec'
+
+
+def root(ctx):
+    """A pre-staged Jazzy tree can be used on hosts without system APT access."""
+    local = ctx.managed(LOCAL_ROOT)
+    if not local.exists():
+        return ROS_ROOT
+    for name in (*REQUIRED, 'share/ros_base/package.xml'):
+        path = ctx.managed(LOCAL_ROOT + '/' + name)
+        if not path.is_file() or not path.stat().st_size:
+            raise Error(f'Incomplete local ROS 2 Jazzy installation. Missing {path}.')
+    return local
 
 
 def repository(ctx):
@@ -57,20 +73,26 @@ def geoid(ctx):
         return ctx.copy_tree(pgm, 'tools/ros/geoids/egm96-5.pgm')
 
 
-def launchers(ctx):
-    for relative in ('setup.bash', 'lib/mavros/mavros_node',
-                     'share/mavros/launch/apm_pluginlists.yaml', 'share/mavros/launch/apm_config.yaml',
-                     'share/mavros/launch/px4_pluginlists.yaml', 'share/mavros/launch/px4_config.yaml'):
-        if not (ROS_ROOT / relative).is_file():
-            raise Error(f'Missing {ROS_ROOT / relative}. Repair ROS 2 Jazzy and ros-jazzy-mavros.')
-    # The automatic session router has loopback-only sockets and no system drop-ins.
+def router_launcher(ctx):
+    # Never fall back to the system router configuration or its drop-ins.
     folder = ctx.managed('tools/mavlink-router')
     dropins = ctx.managed('tools/ros/router.d')
     dropins.mkdir(parents=True, exist_ok=True)
-    router = ctx.launcher('ros-router', [folder / 'bin/mavlink-routerd', '-c', folder / 'ros.conf',
-                                         '-d', dropins])
-    bridge = ctx.launcher('ros', ['bash', ctx.prefix / 'scripts/lib/mavros.sh', ROS_ROOT, ctx.prefix])
-    return [router, bridge, folder / 'ros.conf']
+    return ctx.launcher('ros-router', ['bash', '-c',
+                        'exec "$1" -c "${XOVIUM_SESSION_LOG_DIR:?}/ros.conf" -d "$2"',
+                        'ros-router', folder / 'bin/mavlink-routerd', dropins])
+
+
+def launchers(ctx):
+    directory = root(ctx)
+    for relative in REQUIRED:
+        if not (directory / relative).is_file():
+            raise Error(f'Missing {directory / relative}. Repair ROS 2 Jazzy and ros-jazzy-mavros.')
+    folder = ctx.managed('tools/mavlink-router')
+    router = router_launcher(ctx)
+    bridge = ctx.launcher('ros', ['bash', ctx.prefix / 'scripts/lib/mavros.sh', directory, ctx.prefix])
+    local = [directory / name for name in REQUIRED] if directory != ROS_ROOT else []
+    return [router, bridge, folder / 'ros.conf', *local]
 
 
 def install(ctx):

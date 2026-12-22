@@ -113,9 +113,8 @@ def command(shared, *arguments):
 def converter_signature(shared, simulator):
     root, tool, helper = tool_paths(shared)
     files = [tool, helper, root / 'backend/sensors.json', Path(__file__).resolve(),
-             shared / 'transform/model_adapters.py', shared / 'transform/camera_streams.py']
-    if simulator == 'flightgear':
-        files.append(shared / 'transform/geometry.py')
+             shared / 'transform/model_adapters.py', shared / 'transform/camera_streams.py',
+             shared / 'transform/model_animation.py', shared / 'transform/geometry.py']
     templates = shared / 'transform/templates'
     files += sorted(p for p in templates.rglob('*') if p.is_file())
     if simulator == 'unreal-engine':
@@ -157,9 +156,11 @@ def intact(models, record):
 
 def publish(payload, models, record, installed, backup, commit):
     """Replace complete model directories; roll back every replacement on error."""
-    expected = dict(installed)
-    expected.update(record.get('files', {}))
     generated = inventory(payload)
+    # Installer repairs and runtime conversion have separate ownership records.
+    # A newer installer copy must not be rejected just because the runtime cache
+    # still describes the preceding export (or vice versa).
+    expected = [*installed, record.get('files', {}), generated]
     roots = list(payload.iterdir())
     for source in roots:
         destination = ordinary(models / source.name, models)
@@ -169,7 +170,7 @@ def publish(payload, models, record, installed, backup, commit):
             if not file.is_file(): continue
             name = file.relative_to(models).as_posix()
             current = digest(file)
-            if current not in (expected.get(name), generated.get(name)):
+            if not any(current == manifest.get(name) for manifest in expected):
                 raise ValueError('Preserve locally edited simulator output before conversion: ' + str(file) + '. Edit the shared .xovmodel as the source model.')
     backup.mkdir()
     changed = []
@@ -207,10 +208,11 @@ def prepare_all(shared, simulator, *, say=print):
         camera = gazebo_camera(state.get('config', {})) if simulator.startswith('gazebo-') else None
         converter = converter_signature(shared, simulator)
         prefix = f'simulation/{simulator}/models/'
-        owned = dict(state.get('copied_assets', {}))
-        owned.update(state.get('shared_exports', {}).get(simulator, {}).get('files', {}))
-        if simulator == 'unreal-engine': owned.update(state.get('shared_unreal_pending', {}))
-        installed = {name[len(prefix):]: value for name, value in owned.items() if name.startswith(prefix)}
+        owned = [state.get('copied_assets', {}),
+                 state.get('shared_exports', {}).get(simulator, {}).get('files', {})]
+        if simulator == 'unreal-engine': owned.append(state.get('shared_unreal_pending', {}))
+        installed = [{name[len(prefix):]: value for name, value in manifest.items() if name.startswith(prefix)}
+                     for manifest in owned]
         results = []
         for key, bundle in sources.items():
             record_path = ordinary(cache / simulator / (key + '.json'), shared)

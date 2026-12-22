@@ -36,10 +36,8 @@ class RosBridge:
         self.input_port = port('px4_source', 'server')
         self.app_port = port('primary_app', 'normal')
         qgc = port('qgc', 'normal')
-        commands = port('primary_app_commands', 'server')
+        self.command_port = port('primary_app_commands', 'server')
         self.qgc = stack.enter_context(contextlib.closing(mavutil.mavlink_connection(f'udpin:127.0.0.1:{qgc}')))
-        self.commands = stack.enter_context(contextlib.closing(mavutil.mavlink_connection(
-            f'udpout:127.0.0.1:{commands}', source_system=254, source_component=190)))
         # Keep test commands off the user's usual ROS graph.
         domain = secrets.randbelow(99) + 1
         env.update(ROS_DOMAIN_ID=str(domain), ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST',
@@ -75,7 +73,20 @@ class RosBridge:
         self.arm_client = self.node.create_client(CommandBool, '/mavros/cmd/arming')
         self.mode_client = self.node.create_client(SetMode, '/mavros/set_mode')
         self.rc = self.node.create_publisher(OverrideRCIn, '/mavros/rc/override', 10)
-        print(f'Isolated ROS domain {domain}, MAVLink app {self.app_port}, commands {commands}, QGC {qgc}', flush=True)
+        print(f'Isolated ROS domain {domain}, MAVLink app {self.app_port}, QGC {qgc}', flush=True)
+
+    def connect_session(self, stack, session):
+        config = configparser.ConfigParser(interpolation=None)
+        if config.read(session / 'ros.conf'):
+            for name in ('px4_source', 'primary_app_commands'):
+                endpoint = config['UdpEndpoint ' + name]
+                if endpoint['Address'] != '127.0.0.1' or endpoint['Mode'].lower() != 'server':
+                    raise RuntimeError('Expected local session router sockets')
+            self.input_port = config.getint('UdpEndpoint px4_source', 'Port')
+            self.command_port = config.getint('UdpEndpoint primary_app_commands', 'Port')
+        self.commands = stack.enter_context(contextlib.closing(mavutil.mavlink_connection(
+            f'udpout:127.0.0.1:{self.command_port}', source_system=254, source_component=190)))
+        print(f'Session router input {self.input_port}, commands {self.command_port}', flush=True)
 
     def poll(self, system):
         rclpy.spin_once(self.node, timeout_sec=0)

@@ -7,7 +7,7 @@ binary=$1
 shift
 args=()
 [[ -t 0 && -t 1 ]] || args+=(-d)
-if [[ ${PX4_MAVLINK_ROUTER:-0} == 1 || ${XOVIUM_GAZEBO_BATTERY:-0} == 1 ]]; then
+if [[ ${PX4_MAVLINK_ROUTER:-0} == 1 || ${XOVIUM_GAZEBO_CATAPULT:-0} == 1 || ${XOVIUM_GAZEBO_BATTERY:-0} == 1 ]]; then
     build=$(dirname -- "$(dirname -- "$binary")")
     startup="$build/etc/init.d-posix"
     runtime="$build/rootfs/xovium-router"
@@ -31,6 +31,14 @@ if os.environ.get('PX4_MAVLINK_ROUTER') == '1':
         sys.exit('Unsupported PX4 startup layout for router mode.')
     mavlink = mavlink.replace(gcs, gcs + ' -o ${XOVIUM_ROUTER_PX4_PORT:-14550}')
     mavlink = mavlink.replace(offboard, '# Offboard commands use the existing MAVLink router.')
+if os.environ.get('XOVIUM_GAZEBO_CATAPULT') == '1':
+    ports = [os.environ.get(key, '') for key in ('XOVIUM_CATAPULT_SOURCE_PORT', 'XOVIUM_CATAPULT_PORT')]
+    if any(not port.isdecimal() or not 1024 <= int(port) <= 65535 for port in ports) or ports[0] == ports[1]:
+        sys.exit('Invalid Gazebo catapult heartbeat ports.')
+    local, remote = map(int, ports)
+    mavlink += (f'\n# Gazebo catapult: receive actual PX4 arming state, including zero-throttle launches.\n'
+                f'mavlink start -u {local} -o {remote} -t 127.0.0.1 -r 4000 -m custom\n'
+                f'mavlink stream -u {local} -s HEARTBEAT -r 10\n')
 if os.environ.get('XOVIUM_GAZEBO_BATTERY') == '1':
     ports = [os.environ.get(key, '') for key in ('XOVIUM_BATTERY_PORT', 'XOVIUM_BATTERY_REMOTE_PORT')]
     if any(not p.isdecimal() or not 1024 <= int(p) <= 65535 for p in ports) or len(set(ports)) != 2:

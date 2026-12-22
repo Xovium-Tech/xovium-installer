@@ -5,10 +5,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import sys
 import zipfile
 
-from ardupilot import SIMULATORS as ARDUPILOT_SIMULATORS
+from ardupilot import SIMULATORS as ARDUPILOT_SIMULATORS, gazebo_messages
 from gazebo_model import has_battery, native_models, prepare as prepare_gazebo
 
 SIMULATORS = ('gazebo-jetty', 'gazebo-harmonic', 'flightgear', 'isaac', 'sih', 'unreal-engine', *ARDUPILOT_SIMULATORS)
@@ -121,6 +122,22 @@ def replace_option(command, option, value):
     return [*result, option, str(value)]
 
 
+def flightgear_origin(env):
+    """Keep the first aircraft position inside the shared terrain region."""
+    if env.get('XOVIUM_WORLD') not in ('baylands', 'dynamic', 'dynamic_terrain'):
+        return
+    flags = shlex.split(env.get('FG_ARGS_EX', '')) + shlex.split(env.get('FG_ARGS_ADD', ''))
+    if any(arg.split('=', 1)[0] in ('--airport', '--lat', '--lon', '--vor', '--fix', '--ndb') for arg in flags):
+        return
+    lat, lon, alt = (env.get('SIM_' + name, env.get('PX4_HOME_' + name)) for name in ('LAT', 'LON', 'ALT'))
+    if not lat or not lon:
+        return
+    args = [f'--lat={float(lat)}', f'--lon={float(lon)}']
+    if alt and not any(arg.split('=', 1)[0] == '--altitude' for arg in flags):
+        args.append(f'--altitude={float(alt) / 0.3048}')
+    env['FG_ARGS_ADD'] = ' '.join([env.get('FG_ARGS_ADD', ''), *args]).strip()
+
+
 def launch(prefix, name, count, arguments):
     if count < 1 or count > len(arguments):
         raise ValueError('Invalid installed launcher command.')
@@ -160,15 +177,32 @@ def launch(prefix, name, count, arguments):
             filename = 'R1-set.xml' if adapter == 'r1_rover' else 'Cessna-set.xml'
             env['XOVIUM_FG_MODEL'] = 'rascal-electric'
             env['XOVIUM_FG_AIRCRAFT'] = str(base / 'models' / key / filename)
+            if name == 'flightgear' and adapter == 'rc_cessna':
+                flightgear_origin(env)
         elif simulator == 'unreal-engine':
             env['XOVIUM_UE_MODEL'] = f'/Game/Models/{key}/{key}.{key}'
             env['XOVIUM_UE_CAMERA_SCENE'] = str(base / 'models' / key / 'scene.json')
             env['XOVIUM_UE_SENSOR_MODEL'] = str(base / 'models' / key / 'project.json')
+        # PX4 also links Gazebo messages when running other simulators.
+        # Retained launchers can predate the per-version descriptor path.
+        if (name == 'px4-gazebo' or name.endswith('-px4')) and env.get('XOVIUM_SESSION_LOG_DIR') and not env.get('GZ_MSGS_INSTALL_PREFIX'):
+            session = Path(env['XOVIUM_SESSION_LOG_DIR']).resolve()
+            if not session.is_relative_to((prefix / 'runtime/sessions').resolve()):
+                raise ValueError('The session directory is outside this installation.')
+            state = json.loads((prefix / 'state.json').read_text())
+            backend = state.get('components', {}).get('px4', {}).get('backend')
+            if backend in ('harmonic', 'jetty'):
+                gazebo_messages(session, backend, env=env)
     elif name == 'px4-gazebo' and env.get('XOVIUM_GAZEBO_BATTERY') == '1':
         # A direct launch can use a saved rover profile without a session wrapper.
         model = Path(env['PX4_GZ_MODELS']) / env['PX4_SIM_MODEL'].removeprefix('gz_') / 'model.sdf'
         if not has_battery(model):
             env['XOVIUM_GAZEBO_BATTERY'] = '0'
+    if env.get('XOVIUM_VEHICLE') != 'rc_cessna':
+        env['XOVIUM_CATAPULT'] = '0'
+    if env.get("XOVIUM_CLOUDS") == "1":
+        from xovium_clouds import configure
+        configure(prefix, name, command, user, env)
     os.execvpe(command[0], [*command, *user], env)
 
 

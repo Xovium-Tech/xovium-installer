@@ -8,9 +8,10 @@ import traceback
 
 from assets.shared.transform.camera_streams import GAZEBO_CAMERAS, gazebo_camera
 import xovium_installer as cli
+from installers import real_gps
 from xovium.core import Context, Error
 from xovium.paths import location, validate_path
-from xovium import battery, profiles, simulation_profiles, router_config
+from xovium import battery, clouds, profiles, simulation_profiles, router_config
 from xovium.catalog import ARDUPILOT_VERSION, QGC_VERSION, QGC_RELEASES
 from xovium import px4_compatibility as compatibility
 
@@ -27,13 +28,20 @@ def validate_ardupilot(data, root):
     data.setdefault('ros', False)
     fields = {'ros', 'schema', 'autopilot', 'mode', 'ardupilot_version', 'ardupilot_model', 'prefix', 'jobs',
               'jetty', 'harmonic', 'qgc', 'qgc_version', 'router', 'router_ports'}
+    if 'catapult' in data: fields.add('catapult')
+    if 'gazebo_real_gps' in data:
+        fields.add('gazebo_real_gps')
+        real_gps.validate(data['gazebo_real_gps'], data.get('jetty') or data.get('harmonic'))
+    if 'clouds' in data:
+        fields.add('clouds')
+        data['clouds'] = clouds.validate(data['clouds'])
     if set(data) != fields or data['schema'] != 1 or data['mode'] != 'SITL':
         raise Error('Invalid ArduPilot SITL profile. Reopen the wizard.')
     if not isinstance(data['prefix'], str):
         raise Error('Choose an installation folder.')
     if data['ardupilot_version'] != ARDUPILOT_VERSION or data['ardupilot_model'] not in ('cessna', 'rover', 'iris'):
         raise Error('Choose a supported ArduPilot release and vehicle.')
-    if any(type(data[k]) is not bool for k in ('jetty', 'harmonic', 'qgc', 'router', 'ros')):
+    if any(type(data[k]) is not bool for k in ('jetty', 'harmonic', 'qgc', 'router', 'ros')) or type(data.get('catapult', False)) is not bool:
         raise Error('Checkbox values must be booleans.')
     if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
         raise Error('Build jobs must be 1..128.')
@@ -47,23 +55,28 @@ def validate_ardupilot(data, root):
 def validate(data, root):
     if isinstance(data, dict) and data.get('autopilot') == 'ArduPilot':
         return validate_ardupilot(data, root)
-    expected = FIELDS | ({'simulations'} if isinstance(data, dict) and data.get('schema') in (2, 3, 4) else set())
-    if isinstance(data, dict) and data.get('schema') in (3, 4, 5): expected |= {'qgc_version', 'router_ports'}
-    if isinstance(data, dict) and data.get('schema') in (4, 5): expected.add('px4_version')
-    if isinstance(data, dict) and data.get('schema') == 5: expected.add('shared_selection')
-    if isinstance(data, dict) and data.get('schema') == 5 and 'ros' in data:
-        expected.add('ros')
-    if isinstance(data, dict) and data.get('schema') == 5 and 'battery' in data:
-        expected.add('battery')
-    if isinstance(data, dict) and 'gazebo_camera' in data:
+    schema = data.get('schema') if isinstance(data, dict) else None
+    if type(schema) is not int or schema not in range(1, 9):
+        raise Error('Invalid wizard schema. Reopen the wizard and review the selection.')
+    expected = FIELDS | ({'simulations'} if schema in (2, 3, 4) else set())
+    if schema >= 3: expected |= {'qgc_version', 'router_ports'}
+    if schema >= 4: expected.add('px4_version')
+    if schema >= 5: expected.add('shared_selection')
+    if schema >= 5 and 'ros' in data: expected.add('ros')
+    if schema >= 6: expected.add('catapult')
+    if schema >= 7: expected.add('unreal_scene')
+    if schema >= 8: expected.add('battery')
+    if 'clouds' in data: expected.add('clouds')
+    if 'gazebo_real_gps' in data: expected.add('gazebo_real_gps')
+    if 'gazebo_camera' in data:
         expected.add('gazebo_camera')
         if not isinstance(data['gazebo_camera'], str) or data['gazebo_camera'] not in GAZEBO_CAMERAS:
             raise Error('Unknown Gazebo camera selection.')
-    if not isinstance(data, dict) or set(data) != expected:
+    if set(data) != expected:
         raise Error('Invalid wizard request fields; reopen the wizard and review the selection.')
-    if data['schema'] not in (1, 2, 3, 4, 5) or data['autopilot'] != 'PX4' or data['mode'] != 'SITL':
+    if data['autopilot'] != 'PX4' or data['mode'] != 'SITL':
         raise Error('Choose a supported PX4 or ArduPilot SITL profile.')
-    if any(type(data[k]) is not bool for k in BOOLS) or type(data.get('ros', False)) is not bool:
+    if any(type(data[k]) is not bool for k in BOOLS) or type(data.get('ros', False)) is not bool or type(data.get('catapult', False)) is not bool:
         raise Error('Checkbox values must be booleans.')
     if type(data['jobs']) is not int or not 1 <= data['jobs'] <= 128:
         raise Error('Build jobs must be 1..128.')
@@ -74,6 +87,8 @@ def validate(data, root):
     if data['backend'] not in ('jetty', 'harmonic'):
         raise Error('Unknown Gazebo backend.')
     gazebo = data['jetty'] or data['harmonic']
+    if 'gazebo_real_gps' in data:
+        real_gps.validate(data['gazebo_real_gps'], gazebo, data.get('px4_version', compatibility.DEFAULT))
     if not gazebo and data.get('gazebo_camera', 'enhanced') != 'enhanced':
         raise Error('Realistic cameras require a Gazebo simulator.')
     if gazebo and not data[data['backend']]:
@@ -86,6 +101,8 @@ def validate(data, root):
         if not isinstance(data[key], str) or any(c in data[key] for c in '\r\n\0'):
             raise Error(f'Invalid {key}.')
     data = dict(data)
+    if 'clouds' in data:
+        data['clouds'] = clouds.validate(data['clouds'])
     if 'battery' in data:
         data['battery'] = battery.validate(data['battery'])
         if data['battery']['enabled'] and not gazebo:
@@ -95,7 +112,8 @@ def validate(data, root):
         raise Error('Select a supported QGC version from the list.')
     if 'router_ports' in data: data['router_ports'] = router_config.validate(data['router_ports'])
     data['prefix'] = str(validate_path(root, data['prefix']))
-    if data['unreal']:
+    editor = Path(data['prefix']) / 'simulation/unreal-engine/engine/Engine/Binaries/Linux/UnrealEditor'
+    if data['unreal'] and not (editor.is_file() and not data['unreal_archive']):
         archive = Path(data['unreal_archive']).expanduser()
         if not archive.is_file() or archive.suffix.lower() != '.zip':
             raise Error('Select the official Linux Unreal Engine 5.6.1 ZIP downloaded from Epic.')
@@ -103,19 +121,32 @@ def validate(data, root):
     if (data['isaac_sih'] or data['isaac_physx']) and not data['license']:
         raise Error('The Isaac options require acceptance of the NVIDIA Omniverse license.')
     result = simulation_profiles.validate(data)
+    if result.get('unreal_scene', 'off') not in ('off', 'worldwide', 'zurich', 'swiss'):
+        raise Error('Unknown Unreal buildings and LiDAR selection.')
+    if result.get('unreal_scene', 'off') != 'off' and (not result['unreal'] or result['world'] != 'dynamic'):
+        raise Error('Buildings and LiDAR require Unreal Engine and Dynamic terrain.')
     compatibility.validate_profile(result)
     return result
 
 
 def arguments(data):
+    plugin_args = []
+    if 'gazebo_real_gps' in data and (data['jetty'] or data['harmonic']):
+        plugin_args += ['--gazebo-real-gps', data['gazebo_real_gps']]
+    if 'clouds' in data:
+        settings = data['clouds']
+        plugin_args += ['--clouds' if settings['enabled'] else '--no-clouds',
+                      '--cloud-base', str(settings['base_m']), '--cloud-height', str(settings['thickness_m']),
+                      '--cloud-quality', settings['quality']]
     if data['autopilot'] == 'ArduPilot':
         args = ['install', '--prefix', data['prefix'], '--ardupilot', data['ardupilot_version'],
                 '--ardupilot-model', data['ardupilot_model'], '--jobs', str(data['jobs'])]
         for checkbox, flag in [('jetty', 'gazebo-jetty'), ('harmonic', 'gazebo-harmonic'), ('router', 'mavlink-router')]:
             if data[checkbox]: args.append('--' + flag)
         if data.get('ros'): args.append('--ros')
+        if 'catapult' in data: args.append('--catapult' if data['catapult'] else '--no-catapult')
         if data['qgc']: args += ['--qgc', data['qgc_version']]
-        return args
+        return args + plugin_args
     args = ['install', '--prefix', data['prefix'], '--px4', data.get('px4_version', compatibility.DEFAULT), '--jobs', str(data['jobs'])]
     for checkbox, flag in [('jetty', 'gazebo-jetty'), ('harmonic', 'gazebo-harmonic'),
                            ('sih', 'sih-core'), ('isaac_sih', 'sih'), ('isaac_physx', 'isaac'),
@@ -124,6 +155,10 @@ def arguments(data):
             args.append('--' + flag)
             if checkbox == 'qgc': args.append(data.get('qgc_version', QGC_VERSION))
     if data.get('ros'): args.append('--ros')
+    if data.get('catapult'):
+        args.append('--gazebo-catapult' if data['jetty'] or data['harmonic'] else '--catapult')
+    elif 'catapult' in data:
+        args.append('--no-catapult')
     if data['jetty'] or data['harmonic']:
         args += ['--gazebo-backend', data['backend']]
         if 'gazebo_camera' in data:
@@ -133,7 +168,7 @@ def arguments(data):
             args.append('--gazebo-plugins')
     if data['unreal']:
         args += ['--unreal-engine', data['unreal_archive']]
-    return args
+    return args + plugin_args
 
 
 def execute(data, *, dry):
@@ -149,7 +184,9 @@ def execute(data, *, dry):
             if data['qgc']:
                 ctx.config['wizard'].update(qgc=True, qgc_version=data['qgc_version'])
         else:
-            ctx.config['wizard'] = profiles.merge_selection(ctx.config.get('wizard', {}), data)
+            # Clouds are shared with ArduPilot and stored at workspace scope.
+            selection = {k: v for k, v in data.items() if k != 'clouds'}
+            ctx.config['wizard'] = profiles.merge_selection(ctx.config.get('wizard', {}), selection)
         # Global choices apply to all retained components, including CLI installs.
         plan = simulation_profiles.configure_shared(ctx.config)
         print('Wizard profile: ' + json.dumps(data, sort_keys=True), flush=True)
@@ -216,11 +253,18 @@ def main():
             print(int('ardupilot-gazebo-' + distro in config.get('requested', [])))
         for tool in ('mavlink-router', 'ros'):
             print(int(tool in config.get('requested', [])))
-        print(gazebo_camera(config))
-        pack = battery.validate(config.get('wizard', {}).get('battery', {}))
+        print('catapult' if state.get('config', {}).get('wizard', {}).get('catapult', False) else 'no-catapult')
+        print('catapult' if config.get('ardupilot_catapult') else 'no-catapult')
+        print(state.get('config', {}).get('wizard', {}).get('unreal_scene', 'off'))
+        print(gazebo_camera(state.get('config', {})))
+        pack = battery.validate(state.get('config', {}).get('wizard', {}).get('battery', {}))
         print(int(pack['enabled']), pack['chemistry'], pack['cells'],
               *(pack[k] for k in battery.DEFAULTS if k not in ('enabled', 'chemistry', 'cells', 'ocv_curve')))
         print(pack['ocv_curve'])
+        settings = clouds.validate(config.get('clouds', {}))
+        print(int(settings['enabled']), settings['base_m'], settings['thickness_m'],
+              settings['quality'], int(bool(clouds.installed_simulators(state))))
+        print(real_gps.mode(config), real_gps.mode(config, ardupilot=True))
     elif options.uninstall or options.uninstall_preview:
         return cli.main(['uninstall'] + (['--dry-run'] if options.uninstall_preview else []))
     else:

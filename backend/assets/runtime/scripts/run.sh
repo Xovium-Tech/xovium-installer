@@ -239,6 +239,11 @@ if (( ! dry )); then
     trap cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
+    if (( manage_router )); then
+        XOVIUM_ROUTER_PX4_PORT=$(python3 -B "$XOVIUM_ROOT/scripts/lib/session_router.py" \
+            "$XOVIUM_PREFIX/tools/mavlink-router/ros.conf" "$log_dir")
+        export XOVIUM_ROUTER_PX4_PORT
+    fi
     if [[ $main == ardupilot ]]; then
         XOVIUM_AP_SYSID=$(python3 -B "$XOVIUM_ROOT/scripts/lib/ardupilot.py" prepare "$simulator")
         export XOVIUM_AP_SYSID

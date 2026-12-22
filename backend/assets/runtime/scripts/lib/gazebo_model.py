@@ -10,6 +10,8 @@ MODEL_KEY = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,127}')
 AIRFRAME = re.compile(r'([1-9][0-9]*)_gz_([A-Za-z_][A-Za-z0-9_]*)')
 TERRAIN_CONFIG = 'custom::DynamicTerrainConfig'
 BATTERY_SYSTEM = 'xovium::DroneBatterySystem'
+GPS_MODES = ('off', 'normal', 'excellent', 'poor', 'denied', 'none', 'spoofing')
+GPS_SYSTEM = 'real_gps::RealGpsSystem'
 
 
 def _key(value):
@@ -42,8 +44,14 @@ def _xml(path):
     data = path.read_bytes()
     if b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():
         raise ValueError('Gazebo model XML must not contain entities or DTDs: ' + str(path))
-    try: return ET.fromstring(data)
-    except ET.ParseError as error: raise ValueError('Invalid Gazebo XML: ' + str(path) + ': ' + str(error)) from error
+    try:
+        # PX4's optical_flow uses an undeclared gz:type attribute. Like
+        # camera_streams.read_sdf, mask it only for inspection of this XML.
+        if b'gz:type' in data and b'xmlns:gz' not in data:
+            data = re.sub(rb'(?<=\s)gz:type(?=\s*=)', b'xovium_private_gz_type', data)
+        return ET.fromstring(data)
+    except ET.ParseError as error:
+        raise ValueError('Invalid Gazebo XML: ' + str(path) + ': ' + str(error)) from error
 
 
 def _airframe_directory(prefix):
@@ -62,7 +70,16 @@ def native_models(prefix, simulator):
         if not match or not _inside(file, prefix).is_file(): continue
         autostart, name = match.groups()
         if not _inside(upstream / name / 'model.sdf', prefix).is_file(): continue
-        if not _inside(base / 'models' / name / 'model.sdf', prefix).is_file(): continue
+        source = _inside(base / 'models' / name / 'model.sdf', prefix)
+        if not source.is_file(): continue
+        # A standalone Fuel URL (e.g. spacecraft_2d) has no local model to
+        # inspect or merge. Don't offer it as a launchable installed vehicle.
+        try:
+            if _xml(source).find('model') is None:
+                continue
+        except ValueError:
+            # A broken optional vehicle should not prevent launching the others.
+            continue
         if name in models and models[name] != autostart:
             raise ValueError('PX4 has ambiguous Gazebo airframes for ' + name)
         models[name] = autostart
@@ -108,8 +125,8 @@ def _model_has_airspeed(path, roots, seen=None):
     return False
 
 
-def _merged_plugins(path, roots, seen):
-    """Only merged includes share the entity where the pack reads its motors."""
+def _merged_models(path, roots, seen):
+    """Follow only includes that share the vehicle entity and its sensors."""
     path = path.resolve()
     if path in seen:
         return
@@ -117,7 +134,7 @@ def _merged_plugins(path, roots, seen):
     model = _xml(path).find('model')
     if model is None:
         return
-    yield from model.findall('plugin')
+    yield model
     for include in model.findall('include'):
         if include.get('merge') not in ('true', '1'):
             continue
@@ -127,8 +144,45 @@ def _merged_plugins(path, roots, seen):
         for root in roots:
             child = root / key / 'model.sdf'
             if child.is_file():
-                yield from _merged_plugins(child, roots, seen)
+                yield from _merged_models(child, roots, seen)
                 break
+
+
+def add_real_gps(sdf, quality, source=None, roots=()):
+    """Replace the stock receiver in an export or in a merged PX4 include."""
+    if quality == 'off':
+        return
+    if quality not in GPS_MODES:
+        raise ValueError('Unknown Real GPS reception setting.')
+    model = sdf.find('model')
+    if model is None:
+        raise ValueError('Real GPS requires an SDF model.')
+    parts = [model] if source is None else list(_merged_models(source, roots, set()))
+    if any(p.get('name') == GPS_SYSTEM or Path(p.get('filename', '')).name == 'libRealGpsSystem.so'
+           for part in [model, *parts] for p in part.findall('plugin')):
+        raise ValueError('Model already contains Real GPS. Disable the installer receiver to keep it.')
+    links = [link for part in parts for link in part.findall("link[@name='base_link']")]
+    if len(links) != 1:
+        raise ValueError('Real GPS requires one base_link on the Gazebo vehicle.')
+    sensors = links[0].findall("sensor[@name='navsat_sensor']")
+    if len(sensors) > 1 or any(s.get('type') not in ('navsat', 'gps') for s in sensors):
+        raise ValueError('Conflicting base_link::navsat_sensor in the Gazebo vehicle.')
+    if sensors:
+        if source is None:
+            links[0].remove(sensors[0])
+        else:
+            # SDFormat applies the override after resolving nested merged
+            # includes (e.g. x500_base). Leave the source model untouched.
+            include = model.find("include[@merge='true']")
+            if include is None:
+                raise ValueError('Real GPS requires a merged vehicle include.')
+            sdf.set('xmlns:experimental', 'http://sdformat.org/schemas/experimental')
+            params = ET.SubElement(include, 'experimental:params')
+            ET.SubElement(params, 'sensor', element_id='base_link::navsat_sensor', action='remove')
+    receiver = ET.SubElement(model, 'plugin', filename='libRealGpsSystem.so', name=GPS_SYSTEM)
+    for key, value in (('link_name', 'base_link'), ('sensor_name', 'navsat_sensor'),
+                       ('quality', quality), ('update_rate', '5'), ('seed', '42')):
+        ET.SubElement(receiver, key).text = value
 
 
 def has_battery(source):
@@ -139,7 +193,7 @@ def has_battery(source):
 def supports_battery(source, roots):
     if not source.is_file():
         return False
-    plugins = list(_merged_plugins(source, roots, set()))
+    plugins = [p for model in _merged_models(source, roots, set()) for p in model.findall('plugin')]
     if any(p.get('name') == BATTERY_SYSTEM for p in plugins):
         raise ValueError(f'{source} already has a battery plugin. Disable the installer battery or remove the duplicate.')
     motors = [p for p in plugins if p.get('name') == 'gz::sim::systems::MulticopterMotorModel']
@@ -170,6 +224,26 @@ def _current_terrain(base, env):
     if len(plugins) != 1:
         raise ValueError('The dynamic terrain model profile has no unique terrain configuration: ' + str(model_file) + '. Refresh launchers before starting this model.')
     return deepcopy(plugins[0])
+
+
+def optical_flow_libraries(prefix, env):
+    """Make a non-system OpenCV build visible to PX4's libOpticalFlow dependency.
+
+    The Gazebo plugin has a RUNPATH, but the dynamic loader does not apply
+    that path to dependencies of libOpticalFlow.so.
+    """
+    cache = prefix / 'px4/source/build/px4_sitl_default/CMakeCache.txt'
+    if not cache.is_file():
+        return {}
+    match = re.search(r'^OpenCV_DIR:PATH=(/.+)/cmake/opencv4/?$', cache.read_text(errors='replace'), re.M)
+    if not match:
+        return {}
+    folder = Path(match[1]).resolve()
+    if (folder.is_relative_to('/usr/lib') or ':' in str(folder)
+            or not (folder / 'libopencv_video.so').is_file()):
+        return {}
+    paths = [p for p in env.get('LD_LIBRARY_PATH', '').split(':') if p]
+    return {'LD_LIBRARY_PATH': ':'.join(dict.fromkeys([*paths, str(folder)]))}
 
 
 def prepare(prefix, simulator, key, adapter, env):
@@ -205,7 +279,15 @@ def prepare(prefix, simulator, key, adapter, env):
     model = ET.SubElement(sdf, 'model', name=wrapper)
     include = ET.SubElement(model, 'include', merge='true')
     ET.SubElement(include, 'uri').text = 'model://' + key
+    add_real_gps(sdf, env.get('XOVIUM_GAZEBO_REAL_GPS', 'off'), source, resource_roots)
     if terrain is not None: model.append(terrain)
+    catapult = env.get('XOVIUM_GAZEBO_CATAPULT') == '1' and adapter == 'rc_cessna'
+    if catapult:
+        plugin = _xml(base / 'bridge/catapult-plugin.sdf')
+        if plugin.tag != 'plugin' or plugin.get('name') != 'custom::CatapultSystem':
+            raise ValueError('Invalid Gazebo catapult configuration. Repair the catapult installation.')
+        plugin.find('mavlink_udp_port').text = str(env['XOVIUM_CATAPULT_PORT'])
+        model.append(plugin)
     battery = env.get('XOVIUM_GAZEBO_BATTERY') == '1' and supports_battery(source, resource_roots)
     if battery:
         plugin = _xml(base / 'bridge/battery-plugin.sdf')
@@ -229,7 +311,10 @@ def prepare(prefix, simulator, key, adapter, env):
         finally: temporary.unlink(missing_ok=True)
     resources = [str(model_root), str(base / 'models'), str(base / 'worlds')]
     resources.extend(part for part in str(env.get('GZ_SIM_RESOURCE_PATH', '')).split(':') if part)
-    return {'PX4_SIM_MODEL': 'gz_' + wrapper, 'PX4_SYS_AUTOSTART': models[adapter],
+    # Gazebo loads the system from the world before spawning a vehicle.
+    libraries = optical_flow_libraries(prefix, env) if (base / 'plugins/px4/libOpticalFlowSystem.so').is_file() else {}
+    return {**libraries, 'PX4_SIM_MODEL': 'gz_' + wrapper, 'PX4_SYS_AUTOSTART': models[adapter],
+            'XOVIUM_GAZEBO_CATAPULT': '1' if catapult else '0',
             'XOVIUM_GAZEBO_BATTERY': '1' if battery else '0',
             'PX4_PARAM_SENS_EN_ARSPDSIM': airspeed, 'PX4_GZ_MODEL_NAME': '',
             'PX4_GZ_MODELS': str(model_root), 'GZ_SIM_RESOURCE_PATH': ':'.join(dict.fromkeys(resources))}

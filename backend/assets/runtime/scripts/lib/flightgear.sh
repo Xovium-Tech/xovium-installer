@@ -9,6 +9,19 @@ aircraft_px4=$1
 px4_source=$2
 shift 2
 
+# The cloud adapter also supports an extracted Ubuntu distribution. Keep the
+# same FlightGear executable available when cloud rendering is switched off.
+fg_local="${XOVIUM_BUILD_ROOT:-$(dirname -- "$(dirname -- "$px4_source")")}/tools/flightgear/usr"
+if [[ -z ${FG_BINARY:-} && -x "$fg_local/games/fgfs" && -r "$fg_local/share/games/flightgear/defaults.xml" ]] &&
+   ! command -v fgfs >/dev/null; then
+    export FG_BINARY="$fg_local/games/fgfs"
+    export FG_ROOT="${FG_ROOT:-$fg_local/share/games/flightgear}"
+    if [[ -n ${FG_SCENERY:-} ]]; then
+        export FG_SCENERY="${FG_SCENERY//\/usr\/share\/games\/flightgear\/Scenery/$FG_ROOT/Scenery}"
+    fi
+    export LD_LIBRARY_PATH="$fg_local/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
 # Camera selection belongs to FlightGear's view manager, not PX4's launcher.
 # The shared model descriptor resolves this stable name after initialization.
 px4_arguments=()

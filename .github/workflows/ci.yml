@@ -55,7 +55,9 @@ jobs:
           archive = Path(os.environ['RUNNER_TEMP']) / (name + '.zip')
           subprocess.run(['git', 'archive', '--format=zip', '--prefix=' + name + '/', '-o', str(archive), 'HEAD'], check=True)
           destination = Path(os.environ['RUNNER_TEMP']) / 'source-archive'
-          required = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app/bootstrap.py', 'backend/xovium_installer.py', '.gitmodules', 'backend/editor-source.json'}
+          required = {'CMakeLists.txt', 'install.sh', 'LICENSE', 'README.md', 'THIRD_PARTY.md', 'app/bootstrap.py', 'backend/xovium_installer.py', 'backend/xovium/clouds.py', '.gitmodules', 'backend/editor-source.json'}
+          required.update({'backend/installers/real_gps.py', 'backend/assets/runtime/scripts/lib/session_router.py',
+                           'backend/assets/runtime/scripts/ros-env.sh'})
           development_dirs = {'docs', 'documentation', 'tests', 'test', 'testdata', 'examples', 'screenshots', 'videos'}
           resources = {'.sdf', '.usd', '.usda', '.usdc', '.xml', '.dae', '.ac', '.obj', '.fbx', '.mtl', '.png', '.jpg', '.jpeg', '.tga', '.dds', '.webp', '.exr', '.hdr', '.xovmodel', '.uplugin', '.uasset'}
           tracked = subprocess.check_output(['git', 'ls-files', '-z', 'backend/assets']).decode().split('\0')
@@ -116,6 +118,17 @@ jobs:
           print(f'Validated {checked} scripts and resource configurations without importing simulator dependencies')
           PY
           ./install.sh --cli --help
+          ./install.sh --cli --gazebo-harmonic --gazebo-jetty --clouds --cloud-quality lite --dry-run \
+            --prefix "$RUNNER_TEMP/cloud-preview" > "$RUNNER_TEMP/cloud-plan.txt"
+          grep -F 'Build: gazebo-harmonic, gazebo-jetty' "$RUNNER_TEMP/cloud-plan.txt"
+          test ! -e "$RUNNER_TEMP/cloud-preview"
+          ./install.sh --cli --gazebo-harmonic --gazebo-real-gps poor --dry-run \
+            --prefix "$RUNNER_TEMP/gps-preview" > "$RUNNER_TEMP/gps-plan.txt"
+          grep -F 'PX4 Gazebo Real GPS: poor' "$RUNNER_TEMP/gps-plan.txt"
+          ./install.sh --cli --ardupilot --gazebo-jetty --gazebo-real-gps normal --dry-run \
+            --prefix "$RUNNER_TEMP/gps-preview" > "$RUNNER_TEMP/ap-plan.txt"
+          grep -F 'ArduPilot Gazebo Real GPS: normal' "$RUNNER_TEMP/ap-plan.txt"
+          test ! -e "$RUNNER_TEMP/gps-preview"
 
       - name: Build the extracted installer
         working-directory: ${{ env.SOURCE_DIR }}

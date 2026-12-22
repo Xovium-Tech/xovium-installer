@@ -10,12 +10,12 @@ import shutil
 import sys
 
 from assets.shared.transform.camera_streams import GAZEBO_CAMERAS, gazebo_camera
-from installers import apps, ardupilot, gazebo, px4, ros
+from installers import apps, ardupilot, catapult, gazebo, px4, real_gps, ros
 from xovium.catalog import ARDUPILOT_VERSION, PUBLIC, PX4_VERSION, QGC_VERSION, dependencies, packages_for, resolve
 from xovium.core import Context, Error, uninstall, validate_zip
 from xovium.layout import check_layout, ensure_layout, refresh
 from xovium.relocate import relocate
-from xovium import battery, px4_compatibility as compatibility
+from xovium import battery, clouds, px4_compatibility as compatibility
 
 ROOT = Path(os.environ.get("XOVIUM_KIT_ROOT", Path(__file__).resolve().parent)).resolve()
 
@@ -40,13 +40,27 @@ def parser():
         help_text = ("Install ROS 2 Jazzy and MAVROS alongside MAVLink Router" if name == "ros" else None)
         if name == "gazebo-battery":
             help_text = "Simulate aircraft battery drain in Gazebo and send it to PX4 (private plugin)"
+        if name == 'gazebo-catapult':
+            help_text = 'Legacy option. Install Gazebo and enable catapult launch for PX4 simulators.'
         cli.add_argument(*flags, action="store_true", help=help_text)
+    cli.add_argument('--catapult', action=argparse.BooleanOptionalAction,
+                     help='Launch Cessna aircraft once on arming in every installed simulator for the selected autopilot')
+    cli.add_argument('--clouds', action=argparse.BooleanOptionalAction,
+                     help='Enable or disable private fly-through clouds in all installed 3D simulators')
+    cli.add_argument('--cloud-base', type=int, metavar='METRES', help='Cloud base above the world origin (1..30000, default 320)')
+    cli.add_argument('--cloud-height', type=int, metavar='METRES', help='Cloud layer thickness (20..5000, default 360)')
+    cli.add_argument('--cloud-quality', choices=['balanced', 'lite'], help='Gazebo and Unreal cloud rendering preset')
     cli.add_argument("-unreal-engine", "--unreal-engine", nargs="?", const="", metavar="UE_ZIP",
                      help="Official Linux UE 5.6 ZIP; omit path only when already installed")
-    cli.add_argument("--all", action="store_true", help="All PX4 sections and shared tools, including ROS 2. Supply the Unreal archive initially. Battery simulation is opt-in.")
+    cli.add_argument("--all", action="store_true", help="PX4 sections and shared tools including ROS 2. Supply the Unreal archive initially. Clouds, battery simulation and catapult launch are opt-in.")
     cli.add_argument("--gazebo-backend", choices=["harmonic", "jetty"], help="PX4/plugin ABI; remembered between runs")
     cli.add_argument("--gazebo-camera", choices=GAZEBO_CAMERAS,
                      help="RTP camera for PX4 Gazebo sessions (default enhanced). Realistic requires private Git access or a local clone.")
+    gps = cli.add_mutually_exclusive_group()
+    gps.add_argument('--gazebo-real-gps', nargs='?', const='normal', choices=real_gps.GPS_MODES,
+                     help='Simulate a Gazebo GPS receiver. PX4 1.16.x uses its quality data. ArduPilot keeps SITL GPS.')
+    gps.add_argument('--no-gazebo-real-gps', dest='gazebo_real_gps', action='store_const', const='off',
+                     help='Restore stock Gazebo GPS for the selected autopilot')
     cli.add_argument("--battery-config", type=Path, metavar="JSON", help="Enable Gazebo battery simulation with a pack settings file")
     cli.add_argument("--no-gazebo-battery", action="store_true", help="Disable the pack and restore PX4 battery simulation")
     cli.add_argument("--jobs", type=int, default=4)
@@ -58,12 +72,16 @@ def parser():
     cli.add_argument("--refresh-launchers", action="store_true", help="Refresh scripts, rebuild installed native bridges and regenerate shared assets; no apt changes")
     cli.add_argument("--refresh-assets", action="store_true", help="Regenerate installed simulator formats from the editable shared library")
     cli.add_argument("--refresh-unreal", action="store_true", help="Rebuild only the installed Unreal integration and bundled sensor plugin; no apt changes")
+    cli.add_argument("--unreal-rt-lidar", nargs="?", const="", metavar="CHECKOUT",
+                     help="Add hardware ray-traced LiDAR to Unreal from private GitHub or a local checkout")
+    cli.add_argument("--unreal-scene", choices=("off", "zurich", "worldwide", "swiss"),
+                     help="Set Buildings and LiDAR on an existing Dynamic terrain installation with --refresh-unreal")
     cli.add_argument("--keep-system-packages", action="store_true", help="Uninstall local files while retaining apt packages and repository")
     return cli
 
 
 def selection(options):
-    selected = [name for name in PUBLIC if name not in ("sih", "gazebo-battery")] if options.all else []
+    selected = [name for name in PUBLIC if name not in ("sih", "gazebo-battery", "gazebo-catapult")] if options.all else []
     if options.battery_config:
         selected.append("gazebo-battery")
     if options.px4 is not None or options.px4_version is not None:
@@ -119,6 +137,9 @@ def configure(ctx, selected):
               "gazebo_enabled": any(n.startswith("gazebo-") for n in requested)}
     if "ardupilot" in requested:
         config["ardupilot_version"] = ARDUPILOT_VERSION
+        config['ardupilot_catapult'] = old.get('ardupilot_catapult', False)
+        if 'ardupilot_real_gps' in old:
+            config['ardupilot_real_gps'] = old['ardupilot_real_gps']
         key = ctx.options.ardupilot_model
         config["ardupilot_model"] = {"cessna": "rc_cessna", "rover": "r1_rover", "iris": "iris"}.get(
             key, old.get("ardupilot_model", "rc_cessna"))
@@ -131,6 +152,18 @@ def configure(ctx, selected):
     else:
         from xovium.simulation_profiles import defaults
         config['wizard'] = defaults(config)
+    if 'gazebo-catapult' in selected:
+        if ctx.options.catapult is False:
+            raise Error('Choose either --gazebo-catapult or --no-catapult.')
+        config['wizard']['catapult'] = True
+    if ctx.options.catapult is not None:
+        if 'ardupilot' in selected:
+            config['ardupilot_catapult'] = ctx.options.catapult
+        else:
+            from xovium.simulation_profiles import SIMULATORS
+            if not set(requested).intersection((*SIMULATORS, 'sih-core')):
+                raise Error('Choose a PX4 simulator or use --ardupilot with the catapult option.')
+            config['wizard']['catapult'] = ctx.options.catapult
     if 'gazebo-battery' in selected or ctx.options.no_gazebo_battery:
         if not config['gazebo_enabled']:
             raise Error('Battery simulation requires a PX4 Gazebo installation.')
@@ -144,6 +177,17 @@ def configure(ctx, selected):
         if not config['gazebo_enabled']:
             raise Error('Select --gazebo-jetty or --gazebo-harmonic with --gazebo-camera on a new installation.')
         config['wizard']['gazebo_camera'] = ctx.options.gazebo_camera
+    if ctx.options.gazebo_real_gps is not None:
+        value = ctx.options.gazebo_real_gps
+        if 'ardupilot' in selected:
+            real_gps.validate(value, any(n.startswith('ardupilot-gazebo-') for n in requested))
+            config['ardupilot_real_gps'] = value
+        else:
+            if not config['gazebo_enabled']:
+                raise Error('Choose a PX4 Gazebo backend or use --ardupilot with Gazebo for Real GPS.')
+            real_gps.validate(value, True, pv)
+            config['wizard']['gazebo_real_gps'] = value
+    clouds.configure(ctx.options, old, config)
     ctx.config = config
     from xovium.simulation_profiles import configure_shared
     return configure_shared(config)
@@ -168,8 +212,13 @@ def fingerprints(ctx, plan):
         config = {}
         if name == "px4":
             config = {key: ctx.config[key] for key in ["px4_version", "backend", "gazebo_enabled"]}
+            config['sih_catapult'] = catapult.sih_enabled(ctx.config)
         elif name == "ardupilot":
-            config = {"version": ctx.config["ardupilot_version"]}
+            config = {"version": ctx.config["ardupilot_version"], "catapult": ctx.config.get('ardupilot_catapult', False)}
+        elif name.startswith('ardupilot-gazebo-'):
+            config = {'real_gps': real_gps.mode(ctx.config, ardupilot=True) != 'off'}
+        elif name == 'ros':
+            config = {'local': ros.root(ctx) != ros.ROS_ROOT}
         elif name == "qgc":
             config = {"version": ctx.config["qgc_version"]}
         elif name.startswith("gazebo"):
@@ -180,8 +229,12 @@ def fingerprints(ctx, plan):
             from xovium.simulation_profiles import get, selected
             wizard = ctx.config.get('wizard', {})
             config['terrain_backends'] = [d for d in ('jetty', 'harmonic') if selected(wizard, 'gazebo-' + d) and get(wizard, 'gazebo-' + d)['dynamic_terrain']]
+        if name == 'gazebo-catapult':
+            config['catapult_backends'] = gazebo.catapult_backends(ctx)
         if name == 'gazebo-battery':
             config['battery_backends'] = gazebo.plugin_backends(ctx)
+        if name == 'gazebo-real-gps':
+            config['gps_backends'] = gazebo.plugin_backends(ctx)
         payload = {"recipe": recipe, "config": config,
                    "dependencies": [result[n] for n in dependencies(name, ctx.config["backend"])]}
         result[name] = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
@@ -189,6 +242,8 @@ def fingerprints(ctx, plan):
 
 
 def ready(ctx, name, fingerprint=None):
+    if name == "unreal-engine" and getattr(getattr(ctx, "options", None), "unreal_rt_lidar", None) is not None:
+        return False  # An explicit plugin install must also update a previously built Unreal project.
     entry = ctx.state["components"].get(name, {})
     if entry.get("status") != "installed" or (fingerprint and entry.get("fingerprint") != fingerprint):
         return False
@@ -240,6 +295,10 @@ def install_plan(ctx, plan):
     # installation media. The saved plan still records the entire workspace.
     shared_tools = {'qgc', 'mavlink-router', 'ros'}
     ap_only = 'ardupilot' in ctx.selected
+    gps_only = (ctx.options.gazebo_real_gps is not None and not ctx.selected and not ctx.options.gazebo_backend
+                and not ctx.options.gazebo_camera and not ctx.options.no_gazebo_battery
+                and ctx.options.catapult is None and not clouds.requested(ctx.options)
+                and all(ready(ctx, name) for name in ('px4', 'gazebo-harmonic', 'gazebo-jetty') if name in plan))
     previous = ctx.state.get('config', {})
     pack = ctx.config.get('wizard', {}).get('battery', {})
     pack_requested = (ctx.options.no_gazebo_battery or ctx.selected == {'gazebo-battery'}
@@ -247,16 +306,23 @@ def install_plan(ctx, plan):
     pack_only = (pack_requested and not ap_only and battery.only_change(previous, ctx.config)
                  and all(ready(ctx, name) for name in ('px4', 'gazebo-harmonic', 'gazebo-jetty') if name in plan))
     ros_only = ('ros' in ctx.selected and ctx.selected <= shared_tools
-                and not ctx.options.gazebo_backend and not ctx.options.gazebo_camera and not ctx.options.no_gazebo_battery)
+                and not ctx.options.gazebo_backend and not ctx.options.gazebo_camera and not ctx.options.no_gazebo_battery
+                and ctx.options.catapult is None and ctx.options.gazebo_real_gps is None)
     if ap_only:
         plan = [n for n in plan if n.startswith('ardupilot') or n in shared_tools]
     elif ros_only:
         # Adding telemetry to an existing installation needs no simulator rebuild.
         plan = [n for n in plan if n in ctx.selected]
+    elif not pack_only and not gps_only:
+        from xovium import open_scene
+        open_scene.preview(ctx)
     compatibility.validate(ctx.config['px4_version'], ctx.config['requested'])
     if ctx.config.get('wizard'): compatibility.validate_profile(ctx.config['wizard'])
     signatures = fingerprints(ctx, plan)
-    if pack_only:
+    if gps_only:
+        ctx.say('Real GPS settings only. Reusing the installed Gazebo simulators.')
+        plan = [name for name in plan if name == 'gazebo-real-gps']
+    elif pack_only:
         # Keep dependency fingerprints, but build only the optional plugin.
         if px4.needs_battery_update(ctx):
             ctx.say('Battery settings only. PX4 SITL needs a one-time battery update.')
@@ -268,24 +334,48 @@ def install_plan(ctx, plan):
             if 'gazebo-' + distro in plan: ctx.say(compatibility.notice(ctx.config['px4_version'], distro))
         ctx.say(software(ctx.config, plan))
     ctx.say("Shared install directory: " + str(ctx.storage))
+    if "unreal-engine" in plan:
+        from xovium import ray_lidar
+        ray_lidar.preview(ctx)
+    if ap_only or 'px4' in plan:
+        launch = ctx.config.get('ardupilot_catapult') if ap_only else ctx.config['wizard'].get('catapult')
+        ctx.say('Catapult launch: ' + ('Cessna on arming' if launch else 'disabled'))
     if 'gazebo-jetty' in plan or 'gazebo-harmonic' in plan:
         ctx.say('Gazebo camera: ' + gazebo_camera(ctx.config))
+    if gps_only or any(name in plan for name in ('gazebo-jetty', 'gazebo-harmonic')):
+        ctx.say('PX4 Gazebo Real GPS: ' + real_gps.mode(ctx.config))
+    if any(n.startswith('ardupilot-gazebo-') for n in plan):
+        ctx.say('ArduPilot Gazebo Real GPS: ' + real_gps.mode(ctx.config, ardupilot=True)
+                + ' (Gazebo NavSat only, SITL retains its own GPS)')
     if pack_only or 'gazebo-jetty' in plan or 'gazebo-harmonic' in plan:
         ctx.say(battery.summary(ctx.config))
+    cloud_plan = clouds.CloudPlan(ctx, plan)
+    cloud_plan.preview()
     ctx.say("Order: " + (" -> ".join(plan) or "refresh Gazebo profiles"))
     for name in plan:
         ctx.say(f"  {'reuse' if ready(ctx, name, signatures[name]) else 'install/repair'}: {name}")
     package_plan = plan
-    if pack_only and plan:
+    if (pack_only or gps_only) and plan:
         package_plan = plan + ['gazebo-' + d for d in gazebo.plugin_backends(ctx)]
     packages = packages_for(package_plan, ctx.config["backend"]) if plan else []
+    packages = sorted(set(packages) | cloud_plan.packages)
+    local_ros = 'ros' in plan and ros.root(ctx) != ros.ROS_ROOT
+    if local_ros:
+        ctx.say(f'Reuse workspace ROS 2 Jazzy and MAVROS at {ros.root(ctx)}')
+        packages = [p for p in packages if p not in ('ros-jazzy-ros-base', 'ros-jazzy-mavros')]
+    if 'rapidjson-dev' in packages and ardupilot.rapidjson(ctx):
+        packages.remove('rapidjson-dev')
+        ctx.say('Reuse workspace RapidJSON headers for the ArduPilot Gazebo bridge.')
+    if 'flightgear' in packages and px4.local_flightgear(ctx):
+        packages.remove('flightgear')
+        ctx.say('Reuse workspace FlightGear under tools/flightgear.')
     if packages:
         ctx.say("APT checks once, installs only missing packages: " + " ".join(packages))
-    if "ros" in plan:
+    if "ros" in plan and not local_ros:
         ctx.say("ROS 2 Jazzy: use the existing ROS apt repository or install ros2-apt-source 1.3.0. "
                 "Install MAVROS and a workspace-local EGM96 grid.")
     if ctx.dry:
-        if pack_only:
+        if pack_only or gps_only:
             ctx.say("Dry run complete; no downloads, builds, package changes or state writes.")
             return
         from xovium.build_paths import prepare as prepare_build_path
@@ -294,7 +384,8 @@ def install_plan(ctx, plan):
         from xovium.router_config import configure as configure_router
         configure_router(ctx)
         setup_qgc_link(ctx)
-        if "unreal-engine" in plan and not ctx.config.get("unreal_archive"):
+        if ("unreal-engine" in plan and not ctx.config.get("unreal_archive")
+                and not (ctx.prefix / "simulation/unreal-engine/engine/Engine/Binaries/Linux/UnrealEditor").is_file()):
             ctx.say("Before installation: provide the official UE 5.6 Linux ZIP with -unreal-engine PATH.")
         ctx.say("Dry run complete; no downloads, builds, package changes or state writes.")
         return
@@ -304,9 +395,14 @@ def install_plan(ctx, plan):
         gazebo.check_battery_access(ctx, plan)
     from xovium.build_paths import prepare as prepare_build_path
     prepare_build_path(ctx, plan)
-    ctx.state["config"] = ctx.config
     ctx.start_log()
+    cloud_plan.prepare()
+    # An existing GPS profile must remain usable if fetching or building the
+    # optional receiver fails. Commit the new setting after updating the models.
+    if not gps_only:
+        ctx.state["config"] = ctx.config
     if pack_only:
+        clouds.adopt_hook(ctx)
         # session-model imports the ArduPilot inventory on dual-autopilot kits.
         for name in ('ardupilot.py', 'gazebo_model.py', 'session-model.py', 'battery-session.py', 'px4-console.sh', 'qgc-link.py'):
             ctx.copy_asset(f'runtime/scripts/lib/{name}', f'scripts/lib/{name}')
@@ -320,11 +416,12 @@ def install_plan(ctx, plan):
     if packages and gazebo_packages:
         ctx.ensure_packages(["ca-certificates", "curl"])
         ctx.gazebo_repository()
-    if "ros" in plan:
+    if "ros" in plan and not local_ros:
         ctx.ensure_packages(["ca-certificates", "curl"])
         ros.repository(ctx)
     if packages:
         ctx.ensure_packages(packages)
+    cloud_plan.stage()
     handlers = {"ardupilot": ardupilot.install,
                 "ardupilot-gazebo-harmonic": lambda c: ardupilot.gazebo(c, "harmonic"),
                 "ardupilot-gazebo-jetty": lambda c: ardupilot.gazebo(c, "jetty"),
@@ -332,7 +429,9 @@ def install_plan(ctx, plan):
                 "isaac-runtime": apps.isaac_runtime, "isaac": apps.isaac, "sih": apps.sih, "sih-core": apps.sih_core,
                 "unreal-engine": apps.unreal, "mavlink-router": apps.router, "ros": ros.install,
                 "gazebo-plugins": gazebo.plugins,
+                "gazebo-catapult": gazebo.catapult,
                 "gazebo-battery": gazebo.battery,
+                "gazebo-real-gps": real_gps.px4,
                 "gazebo-harmonic": lambda c: gazebo.install(c, "harmonic"),
                 "gazebo-jetty": lambda c: gazebo.install(c, "jetty")}
     rebuilt = set()
@@ -357,6 +456,15 @@ def install_plan(ctx, plan):
             ctx.save()
             raise
         ctx.save()
+    cloud_plan.finish(rebuilt)
+    if gps_only:
+        from xovium.profiles import apply_gazebo, write_installer_profile
+        apply_gazebo(ctx, ctx.config['wizard'])
+        write_installer_profile(ctx, ctx.config['wizard'])
+        ctx.state["config"] = ctx.config
+        ctx.save()
+        ctx.say(f'Real GPS profile updated. Launch with {ctx.storage}/scripts/run.sh')
+        return
     if pack_only:
         from xovium.profiles import apply_gazebo, write_installer_profile
         from xovium.qgc_link import setup as setup_qgc_link
@@ -387,9 +495,24 @@ def install_plan(ctx, plan):
 def main(argv=None):
     cli = parser()
     options = cli.parse_args(argv)
+    if clouds.requested(options) and (options.action != 'install' or options.print_prefix or options.status
+            or options.relocate or options.refresh_assets or options.refresh_launchers or options.refresh_unreal):
+        cli.error('Cloud settings are installation options')
+    if options.unreal_rt_lidar is not None and (options.action != "install" or options.print_prefix or
+            options.status or options.relocate or options.refresh_assets or options.refresh_launchers or
+            not (options.refresh_unreal or options.all or options.unreal_engine is not None)):
+        cli.error("--unreal-rt-lidar requires --unreal-engine, --all or --refresh-unreal")
+    if options.catapult is not None and (options.action != 'install' or options.print_prefix or options.status
+            or options.relocate or options.refresh_assets or options.refresh_launchers or options.refresh_unreal):
+        cli.error("--catapult and --no-catapult are installation options")
+    if options.unreal_scene is not None and not options.refresh_unreal:
+        cli.error("--unreal-scene requires --refresh-unreal")
     if options.gazebo_camera and (options.action != 'install' or options.print_prefix or options.status
             or options.relocate or options.refresh_assets or options.refresh_launchers or options.refresh_unreal):
         cli.error("--gazebo-camera is an installation option")
+    if options.gazebo_real_gps is not None and (options.action != 'install' or options.print_prefix or options.status
+            or options.relocate or options.refresh_assets or options.refresh_launchers or options.refresh_unreal):
+        cli.error("--gazebo-real-gps is an installation option")
     if options.no_gazebo_battery and (options.action != 'install' or options.print_prefix or options.status
             or options.relocate or options.refresh_assets or options.refresh_launchers or options.refresh_unreal):
         cli.error("--no-gazebo-battery is an installation option")
@@ -431,7 +554,7 @@ def main(argv=None):
         return 0
     if options.refresh_unreal:
         if options.action != 'install' or selection(options) or options.gazebo_backend or options.status or options.refresh_launchers or options.refresh_assets:
-            cli.error('--refresh-unreal is used on its own, optionally with --jobs or --dry-run')
+            cli.error('--refresh-unreal is used on its own, optionally with --unreal-scene, --jobs or --dry-run')
         if options.dry_run:
             apps.refresh_unreal(ctx)
         else:
@@ -456,9 +579,14 @@ def main(argv=None):
                 print("Compatibility build path: " + str(ctx.prefix))
             config = ctx.state["config"]
             print(software(config, ctx.state["components"]))
-            if config.get("gazebo_enabled"):
-                print("Gazebo camera: " + gazebo_camera(config))
+            if 'clouds' in config:
+                print(clouds.summary(clouds.validate(config['clouds'])))
+            if config.get('gazebo_enabled'):
+                print('Gazebo camera: ' + gazebo_camera(config))
+                print('PX4 Gazebo Real GPS: ' + real_gps.mode(config))
                 print(battery.summary(config))
+            if any(name.startswith('ardupilot-gazebo-') for name in config.get('requested', [])):
+                print('ArduPilot Gazebo Real GPS: ' + real_gps.mode(config, ardupilot=True))
             for name, entry in ctx.state["components"].items():
                 print(f"{name}: {entry['status']} ({'artifacts present' if ready(ctx, name) else 'incomplete'})")
         return 0
@@ -474,7 +602,15 @@ def main(argv=None):
     if options.keep_system_packages:
         cli.error("--keep-system-packages is an uninstall option")
     selected = selection(options)
-    if not selected and not options.gazebo_backend and not options.gazebo_camera and not options.no_gazebo_battery:
+    if (not selected and not options.gazebo_backend and not options.gazebo_camera and not options.no_gazebo_battery
+            and options.gazebo_real_gps is None and options.catapult is None):
+        if clouds.requested(options):
+            if options.dry_run:
+                clouds.update(ctx)
+            else:
+                with ctx.locked():
+                    clouds.update(ctx)
+            return 0
         cli.print_help()
         return 0
     if options.dry_run:

@@ -46,13 +46,13 @@ class GazeboCameraTests(unittest.TestCase):
 
     def test_wizard_round_trip_and_legacy_requests(self):
         data = simulation_profiles.defaults(self.ctx.config)
-        data.update(schema=5, autopilot='PX4', mode='SITL', prefix=str(self.ctx.prefix),
-                    unreal_archive='', jobs=1, qgc_version=catalog.QGC_VERSION,
+        data.update(schema=7, autopilot='PX4', mode='SITL', prefix=str(self.ctx.prefix),
+                    unreal_archive='', unreal_scene='off', jobs=1, qgc_version=catalog.QGC_VERSION,
                     router_ports=dict(router_config.DEFAULTS))
         old = wizard.validate(data, self.root)
         self.assertNotIn('--gazebo-camera', wizard.arguments(old))
         for mode in ('enhanced', 'realistic', 'realistic-rain'):
-            selection = wizard.validate(dict(data, gazebo_camera=mode), self.root)
+            selection = wizard.validate(dict(data, schema=8, battery={}, gazebo_camera=mode), self.root)
             self.configure(*wizard.arguments(selection))
             previous = self.ctx.config['wizard']
             self.assertEqual(previous['gazebo_camera'], mode)

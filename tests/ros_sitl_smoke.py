@@ -29,11 +29,15 @@ def main():
     parser.add_argument('--simulator', default='ardupilot')
     parser.add_argument('--model', default='cessna')
     parser.add_argument('--system-id', type=int, default=1)
-    parser.add_argument('--timeout', type=float, default=60)
+    parser.add_argument('--timeout', type=float, help='Startup timeout in seconds (600 for Isaac, 60 otherwise)')
     args = parser.parse_args()
+    if args.timeout is None:
+        args.timeout = 600 if args.simulator == 'isaac' else 60
     settings = configparser.ConfigParser(interpolation=None)
     settings.read(args.prefix / 'tools/mavlink-router/ros.conf')
-    expected = {'state', 'imu', 'gps', 'qgc', 'primary_app'}
+    # The PX4 x500_flow airframe explicitly disables simulated GPS.
+    flow = args.simulator.startswith('gazebo-') and args.model == 'x500_flow'
+    expected = {'state', 'imu', 'flow' if flow else 'gps', 'qgc', 'primary_app'}
     seen = set()
     with contextlib.ExitStack() as stack:
         listeners = {}
@@ -56,11 +60,14 @@ def main():
                                  lambda m: seen.add('gps') if m.status.status >= 0 else None,
                                  qos_profile_sensor_data)
         command = [args.prefix / 'scripts/run.sh', args.simulator, '--model', args.model,
-                   '--headless', '--no-qgc', '--ros', '--output', 'files']
+                   '--no-qgc', '--ros', '--output', 'files']
+        if args.simulator != 'flightgear':
+            command.append('--headless')
         session = subprocess.Popen(command)
         try:
             deadline = time.monotonic() + args.timeout
-            while seen != expected:
+            next_flow = 0
+            while expected - seen:
                 if session.poll() is not None:
                     raise SystemExit(f'SITL exited early with status {session.returncode}')
                 if time.monotonic() >= deadline:
@@ -74,7 +81,15 @@ def main():
                     except BlockingIOError:
                         pass
                 rclpy.spin_once(node, timeout_sec=.1)
-            print('Observed disarmed MAVROS connection, IMU, GPS and both MAVLink heartbeats.')
+                if flow and 'state' in seen and 'flow' not in seen and time.monotonic() >= next_flow:
+                    listener = args.prefix / 'px4/source/build/px4_sitl_default/bin/px4-listener'
+                    sample = subprocess.run([listener, 'sensor_optical_flow'], capture_output=True,
+                                            text=True, timeout=5)
+                    if sample.returncode == 0 and 'pixel_flow' in sample.stdout:
+                        seen.add('flow')
+                    next_flow = time.monotonic() + 1
+            sensor = 'PX4 optical flow' if flow else 'GPS'
+            print(f'Observed disarmed MAVROS connection, IMU, {sensor} and both MAVLink heartbeats.')
         finally:
             session.terminate()
             session.wait(timeout=15)

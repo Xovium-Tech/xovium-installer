@@ -31,8 +31,13 @@ static const ImVec4 amber{1.f, 0.72f, 0.40f, 1};
 static ImFont *bodyFont = nullptr, *titleFont = nullptr;
 static const char* apModels[] = {"Cessna airplane (ArduPlane)", "R1 skid-steer (Rover)", "Iris quad X (ArduCopter)"};
 static const char* apKeys[] = {"cessna", "rover", "iris"};
+static const char* gpsModes[] = {"off", "normal", "excellent", "poor", "denied", "none", "spoofing"};
+static const char* gpsLabels[] = {"Stock GPS", "Normal", "Excellent", "Poor", "No fix", "Disconnected", "Spoofing"};
 static const char* sharedWorlds[] = {"Baylands", "Dynamic terrain"};
 static const char* sharedWorldIds[] = {"baylands", "dynamic"};
+static const char* sceneModes[] = {"Zurich test area · measured LiDAR", "Shared location · worldwide buildings",
+                                   "Shared location · Swiss LiDAR"};
+static const char* sceneIds[] = {"zurich", "worldwide", "swiss"};
 static const char* sharedModels[] = {"Cessna airplane", "R1 rover", "Own model..."};
 static const char* sharedModelIds[] = {"rc_cessna", "r1_rover", "custom"};
 static const char* modelAdapters[] = {"Aircraft (Cessna adapter)", "Rover (R1 adapter)"};
@@ -76,12 +81,32 @@ struct Selection {
     int apModel = 0;
     bool jetty = true, harmonic = false, sih = false, flightgear = false, unreal = false;
     bool isaacPhysx = false, qgc = true, router = false, ros = false;
-    bool license = false;
+    bool license = false, catapult = false, apCatapult = false;
+    bool clouds = false;
+    int cloudBase = 320, cloudHeight = 360, cloudQuality = 0;
+    const char* cloudPreset() const { return cloudQuality ? "lite" : "balanced"; }
+    bool cloudTarget() const { return ardupilot ? apJetty || apHarmonic : gazebo() || flightgear || isaac() || unreal; }
+    std::string cloudSummary() const {
+        return clouds ? std::string(cloudPreset()) + " | base " + std::to_string(cloudBase)
+                        + " m | thickness " + std::to_string(cloudHeight) + " m" : "Disabled";
+    }
     BatterySettings battery;
+    bool openScene = false;
+    int sceneMode = 0;
+    bool sceneEnabled() const { return unreal && shared.world == 1 && openScene; }
+    const char* sceneId() const { return sceneEnabled() ? sceneIds[sceneMode] : "off"; }
+    bool hasEngine() const {
+        std::error_code ec;
+        return prefix[0] && fs::is_regular_file(fs::path(prefix.data()) /
+            "simulation/unreal-engine/engine/Engine/Binaries/Linux/UnrealEditor", ec);
+    }
     int qgcVersion = 0, px4Version = 0;
     RouterPorts routerPorts = defaultRouterPorts;
     int backend = 0, seed = 42, jobs = 4;
     int gazeboCamera = 0;
+    int gps = 0, apGps = 0;
+    bool gpsSupported() const { return ardupilot || std::string(px4().version).rfind("1.16.", 0) == 0; }
+    int gpsMode() const { return ardupilot ? apGps : gpsSupported() ? gps : 0; }
     bool wetCover = false;
     const char* cameraMode() const {
         return gazebo() && gazeboCamera == 1 ? (wetCover ? "realistic-rain" : "realistic") : "enhanced";
@@ -110,6 +135,7 @@ struct Selection {
             result += simulatorRequirements[i].diskGiB;
         }
         if (any() && shared.world == 1) result += 10;
+        if (sceneEnabled()) result += 3;
         if (qgc) result += 2;
         if (router) result += 1;
         if (ros) result += 2;
@@ -118,7 +144,7 @@ struct Selection {
     std::string json() const {
         std::ostringstream out;
         if (ardupilot) out << "{\n\"schema\":1,\"autopilot\":\"ArduPilot\",\"mode\":\"SITL\",\n";
-        else out << "{\n\"schema\":5,\"autopilot\":\"PX4\",\"mode\":\"SITL\",\n";
+        else out << "{\n\"schema\":8,\"autopilot\":\"PX4\",\"mode\":\"SITL\",\n";
         auto flag = [&](const char* key, bool value) { out << jsonString(key) << ':' << (value ? "true" : "false") << ",\n"; };
         auto str = [&](const char* key, const std::string& value) { out << jsonString(key) << ':' << jsonString(value) << ",\n"; };
         if (ardupilot) {
@@ -130,8 +156,15 @@ struct Selection {
         for (size_t i = 0; i < routerPorts.size(); ++i) { if (i) out << ','; out << jsonString(routerKeys[i]) << ':' << routerPorts[i]; }
         out << "},\n";
         str("prefix", prefix.data());
+        if (ardupilot ? apHarmonic || apJetty : gazebo()) str("gazebo_real_gps", gpsModes[gpsMode()]);
+        if (cloudTarget()) {
+            out << "\"clouds\":{\"enabled\":" << (clouds ? "true" : "false")
+                << ",\"base_m\":" << cloudBase << ",\"thickness_m\":" << cloudHeight
+                << ",\"quality\":" << jsonString(cloudPreset()) << "},\n";
+        }
         if (ardupilot) {
             flag("jetty", apJetty); flag("harmonic", apHarmonic);
+            flag("catapult", apCatapult);
             flag("qgc", qgc); flag("router", router); flag("ros", ros);
             out << "\"jobs\":" << jobs << "\n}\n";
             return out.str();
@@ -148,7 +181,9 @@ struct Selection {
         flag("qgc", qgc); flag("router", router); flag("ros", ros); flag("airspeed", false); flag("lidar", false);
         flag("camera", false); flag("license", license);
         str("gazebo_camera", cameraMode());
+        flag("catapult", catapult);
         out << "\"battery\":" << battery.json(gazebo()) << ",\n";
+        str("unreal_scene", sceneId());
         out << "\"seed\":" << seed << ",\"jobs\":" << jobs << "\n}\n";
         return out.str();
     }
@@ -169,12 +204,15 @@ struct App {
     bool authVisible = false;
     Job job = Job::None;
     int step = 0, furthest = 0, pickerTarget = 0, selectionStep = 0;
-    bool simulatorTabsInitialized = false, toolsEdited = false, sharedEdited = false;
+    bool simulatorTabsInitialized = false, toolsEdited = false, sharedEdited = false, catapultEdited = false, apCatapultEdited = false;
     RouterPorts routerDraft = defaultRouterPorts;
     BatterySettings batteryDraft;
     bool batteryEdited = false;
     bool previewOk = false, removalReady = false, removeConfirmed = false;
+    bool installedDynamic = false, unrealOnly = false;
+    bool cloudsEdited = false, cloudsOnly = false, existingInstall = false;
     bool cameraEdited = false;
+    bool gpsEdited = false, apGpsEdited = false;
     bool autoScroll = true, closeRequested = false, wrapLogs = true;
     bool prefixEdited = false, previewPending = false, resetLog = true;
     uint64_t logRevision = 0;
@@ -185,6 +223,22 @@ struct App {
     std::vector<std::string> command(const std::string& action) const {
         return {"python3", "-u", "-B", (kit / "backend/wizard.py").string(), action};
     }
+    std::vector<std::string> sceneCommand(bool dry) const {
+        std::vector<std::string> args{"python3", "-u", "-B", (kit / "backend/xovium_installer.py").string(),
+                                      "--refresh-unreal", "--unreal-scene", s.sceneId(),
+                                      "--prefix", s.prefix.data(), "--jobs", std::to_string(s.jobs)};
+        if (dry) args.push_back("--dry-run");
+        return args;
+    }
+    std::vector<std::string> cloudCommand(bool dry) const {
+        std::vector<std::string> args{"python3", "-u", "-B", (kit / "backend/xovium_installer.py").string(),
+                                      s.clouds ? "--clouds" : "--no-clouds", "--cloud-quality", s.cloudPreset(),
+                                      "--cloud-base", std::to_string(s.cloudBase), "--cloud-height", std::to_string(s.cloudHeight),
+                                      "--prefix", s.prefix.data(), "--jobs", std::to_string(s.jobs)};
+        if (dry) args.push_back("--dry-run");
+        return args;
+    }
+    std::string planKey() const { return (cloudsOnly ? "clouds:" : unrealOnly ? "scene:" : "install:") + s.json(); }
     bool modelsBusy() const { return modelInfo.running() || modelEditor.running(); }
     void refreshModels() {
         modelsRefreshPending = true;
@@ -239,17 +293,19 @@ struct App {
             error.clear();
             const bool removing = next == Job::Remove || next == Job::RemovePreview;
             auto args = command(next == Job::Install ? "--install" : next == Job::Preview ? "--preview" : next == Job::Remove ? "--uninstall" : "--uninstall-preview");
-            if (!removing) args.push_back(request().string());
+            if (!removing && unrealOnly) args = sceneCommand(next == Job::Preview);
+            else if (!removing && cloudsOnly) args = cloudCommand(next == Job::Preview);
+            else if (!removing) args.push_back(request().string());
             fs::create_directories(kit / ".build/logs");
             auto now = std::chrono::system_clock::now().time_since_epoch().count();
             logPath = kit / ".build/logs" / (std::to_string(now) + ".log");
             if (!worker.start(args, logPath)) { error = worker.error; return; }
             job = next;
             resetLog = true; autoScroll = true;
-            if (next == Job::Preview) { previewOk = false; reviewed = s.json(); }
+            if (next == Job::Preview) { previewOk = false; reviewed = planKey(); }
             if (next == Job::RemovePreview) { removalReady = false; removeConfirmed = false; }
             stage = removing ? "Checking managed installation" : "Checking your selection";
-            if (next == Job::Install) selectionStep = 2;
+            if (next == Job::Install) selectionStep = unrealOnly ? 3 : 2;
             if (next == Job::Install || next == Job::Remove) step = 7;
         } catch (const std::exception& e) { error = e.what(); }
     }
@@ -290,6 +346,7 @@ struct App {
                     std::string world, model, modelPath, modelBase;
                     if (std::getline(stream, world) && std::getline(stream, model) &&
                         std::getline(stream, modelPath) && std::getline(stream, modelBase)) {
+                        installedDynamic = world == "dynamic";
                         if (!sharedEdited) {
                             for (int i = 0; i < IM_ARRAYSIZE(sharedWorldIds); ++i) if (world == sharedWorldIds[i]) s.shared.world = i;
                             for (int i = 0; i < IM_ARRAYSIZE(sharedModelIds); ++i) if (model == sharedModelIds[i]) s.shared.model = i;
@@ -300,14 +357,21 @@ struct App {
                     }
                     std::string vehicle, harmonic, jetty;
                     if (std::getline(stream, vehicle) && std::getline(stream, harmonic) && std::getline(stream, jetty)) {
-                        if (!sharedEdited) {
-                            s.apModel = vehicle == "iris" ? 2 : vehicle == "r1_rover" ? 1 : 0;
-                            s.apHarmonic = harmonic == "1"; s.apJetty = jetty == "1";
-                        }
+                        s.apModel = vehicle == "iris" ? 2 : vehicle == "r1_rover" ? 1 : 0;
+                        s.apHarmonic = harmonic == "1"; s.apJetty = jetty == "1";
                         std::string router, ros;
                         if (std::getline(stream, router) && std::getline(stream, ros) && !toolsEdited) {
                             s.ros = ros == "1";
                             s.router = s.ros || router == "1";
+                        }
+                    }
+                    std::string catapult;
+                    if (std::getline(stream, catapult) && !catapultEdited) s.catapult = catapult == "catapult";
+                    if (std::getline(stream, catapult) && !apCatapultEdited) s.apCatapult = catapult == "catapult";
+                    std::string scene;
+                    if (std::getline(stream, scene) && !sharedEdited) {
+                        for (int i = 0; i < IM_ARRAYSIZE(sceneIds); ++i) {
+                            if (scene == sceneIds[i]) { s.openScene = true; s.sceneMode = i; }
                         }
                     }
                     std::string camera;
@@ -315,13 +379,31 @@ struct App {
                         s.wetCover = camera == "realistic-rain";
                         s.gazeboCamera = (camera == "realistic" || s.wetCover) ? 1 : 0;
                     }
-                    if (!batteryEdited) s.battery.read(stream);
+                    BatterySettings savedPack;
+                    savedPack.read(stream);
+                    if (!batteryEdited) s.battery = savedPack;
+                    bool enabled;
+                    int base, height;
+                    std::string quality;
+                    if (stream >> enabled >> base >> height >> quality >> existingInstall && !cloudsEdited) {
+                        s.clouds = enabled; s.cloudBase = base; s.cloudHeight = height;
+                        s.cloudQuality = quality == "lite";
+                    }
+                    std::string gps, apGps;
+                    if (stream >> gps >> apGps) {
+                        for (int i = 0; i < IM_ARRAYSIZE(gpsModes); ++i) {
+                            if (!gpsEdited && gps == gpsModes[i]) s.gps = i;
+                            if (!apGpsEdited && apGps == gpsModes[i]) s.apGps = i;
+                        }
+                    }
                 } else error = worker.output + worker.diagnostics;
                 worker.output.clear(); job = Job::None;
             } else if (job == Job::Install && worker.status == 0) {
+                existingInstall = true;
                 defaultsPrefix = s.prefix.data(); modelsRefreshPending = true;
+                if (!s.ardupilot && !cloudsOnly) installedDynamic = s.shared.world == 1;
             }
-            else if (job == Job::Preview) previewOk = worker.status == 0 && reviewed == s.json();
+            else if (job == Job::Preview) previewOk = worker.status == 0 && reviewed == planKey();
             else if (job == Job::RemovePreview) removalReady = worker.status == 0;
             else if (job == Job::Remove) modelsRefreshPending = true;
         }
@@ -404,16 +486,18 @@ struct App {
         if (picker.start(args, {}, true)) pickerTarget = target;
         else error = "File chooser unavailable. Type or paste the full path in the field.";
     }
-    void navigate(int target) {
+    void navigate(int target, bool sceneReview = false, bool cloudReview = false) {
         if (target > 0 && !s.sitl) target = 0;
         if (target > 1 && !s.autopilot) target = 1;
+        unrealOnly = target == 6 && (sceneReview || (step == 6 && unrealOnly));
+        cloudsOnly = target == 6 && (cloudReview || (step == 6 && cloudsOnly));
         step = target;
         if (step == 5) modelsRefreshPending = true;
         furthest = std::max(furthest, step);
         if (step == 6) launch(Job::Preview);
     }
     void manage() {
-        if (step < 7) selectionStep = step;
+        if (step < 7) selectionStep = cloudsOnly ? 2 : unrealOnly ? 3 : step;
         step = 8;
     }
     void returnToSelection() {
@@ -421,7 +505,8 @@ struct App {
         navigate(std::clamp(selectionStep, 0, std::min(furthest, 6)));
     }
     void back() {
-        int previous = step - 1;
+        int previous = cloudsOnly ? 2 : unrealOnly ? 3 : step - 1;
+        cloudsOnly = unrealOnly = false;
         step = std::max(0, previous); previewOk = false;
         if (step == 5) modelsRefreshPending = true;
     }
@@ -609,23 +694,72 @@ void sharedTools(App& a) {
     else if (s.router) hint(("Start MAVLink Router to relay telemetry. QGC listens on UDP " + std::to_string(s.routerPorts[1]) + ".").c_str());
     routerAdvanced(a);
 }
+void cloudControls(App& a) {
+    auto& s = a.s;
+    if (!s.cloudTarget()) return;
+    bool changed = ui::Checkbox("Fly-through clouds", &s.clouds);
+    if (a.existingInstall && a.defaultsPrefix == s.prefix.data()) {
+        ui::SameLine(300);
+        ui::BeginDisabled(a.worker.running() || a.picker.running() || a.modelsBusy());
+        if (ui::Button("Review clouds only")) a.navigate(6, false, true);
+        ui::EndDisabled();
+    }
+    if (s.clouds) {
+        hint("Applies to all installed 3D simulators. Requires access to the private cloud plugin or a local checkout.");
+        ui::SetNextItemWidth(136);
+        changed |= ui::Combo("Quality", &s.cloudQuality, "Balanced\0Lite\0");
+        ui::SameLine(); ui::SetNextItemWidth(150);
+        changed |= ui::InputInt("Base (m)", &s.cloudBase, 10, 100);
+        ui::SameLine(); ui::SetNextItemWidth(140);
+        changed |= ui::InputInt("Thickness (m)", &s.cloudHeight, 10, 100);
+        if (s.cloudBase < 1 || s.cloudBase > 30000 || s.cloudHeight < 20 || s.cloudHeight > 5000)
+            ui::TextColored(amber, "Use a base of 1 to 30000 m and a thickness of 20 to 5000 m.");
+        else hint("Lite reduces rendering cost in Gazebo and Unreal. FlightGear and Isaac Sim use their own rendering settings.");
+    }
+    if (changed) { a.cloudsEdited = true; a.previewOk = false; }
+}
+
+void gazeboGps(App& a) {
+    auto& s = a.s;
+    if (!s.gpsSupported()) {
+        hint("Real GPS requires PX4 1.16.x. This release uses the stock GPS receiver.");
+        return;
+    }
+    ui::SetNextItemWidth(200);
+    if (ui::Combo("Gazebo Real GPS", s.ardupilot ? &s.apGps : &s.gps, gpsLabels, IM_ARRAYSIZE(gpsLabels))) {
+        (s.ardupilot ? a.apGpsEdited : a.gpsEdited) = true;
+        a.previewOk = false;
+    }
+    if (s.gpsMode()) {
+        hint(s.ardupilot ? "Publishes Gazebo NavSat data. ArduPilot keeps its own SITL GPS."
+                         : "Updates the PX4 Gazebo bridge to report simulated fixes, accuracy and satellite count.");
+    }
+}
+
 void simulators(App& a) {
     auto& s = a.s;
     if (s.ardupilot) {
         heading("ArduPilot simulation", "Native SITL runs without a 3D simulator. Add Gazebo for a visual world and external physics.");
         line("Included", "ArduPlane, Rover and ArduCopter");
         hint("Allow 10 GiB for the source, compiler cache, editor and vehicle binaries.");
+        if (ui::Checkbox("Catapult launch", &s.apCatapult)) { a.apCatapultEdited = true; a.previewOk = false; }
+        hint("Launch the Cessna once when ArduPlane arms, in native SITL or Gazebo.");
         section("OPTIONAL GAZEBO SESSIONS");
         if (ui::Checkbox("Gazebo Harmonic", &s.apHarmonic)) a.previewOk = false;
         ui::SameLine(300);
         if (ui::Checkbox("Gazebo Jetty", &s.apJetty)) a.previewOk = false;
         hint("Each selected version gets its own ArduPilot JSON plugin. Choose the version when launching a session.");
+        if (s.apHarmonic || s.apJetty) gazeboGps(a);
+        cloudControls(a);
         section("SHARED TOOLS");
         sharedTools(a);
         return;
     }
     heading("Choose your simulators", "Selections stay active across tabs. Configure QGroundControl, MAVLink Router and ROS 2 in Shared tools.");
     hint("Space figures include builds and caches. Reserve 10 GiB once for shared PX4/tools; custom models need extra space.");
+    if (ui::Checkbox("Catapult launch", &s.catapult)) { a.catapultEdited = true; a.previewOk = false; }
+    hint("Launch once when PX4 arms in any simulator. Applies to the Cessna and custom models using Cessna physics.");
+    cloudControls(a);
     if (ui::BeginTabBar("Simulator types")) {
         const char* tabs[] = {"Recommended", "Lightweight", "FlightGear", "Isaac Sim", "Shared tools"};
         for (int tab = 0; tab < IM_ARRAYSIZE(tabs); ++tab) {
@@ -658,13 +792,16 @@ void simulators(App& a) {
                         }
                         if (s.wetCover) hint("Starts with 64 drops per cover. Rain falls at 12 mm/h. Collection depends on camera motion and orientation.");
                     } else hint("Streams the original RGB camera views over RTP/H.264.");
+                    gazeboGps(a);
                 }
                 gazeboBattery(a);
                 requirements(s.backend);
                 section("UNREAL ENGINE");
                 ui::BeginDisabled(!s.px4().nativeBridges); ui::Checkbox("Unreal Engine 5", &s.unreal); ui::EndDisabled();
                 hint("PX4 support: 1.15.0–1.15.4, 1.16.0–1.16.2 and 1.17.0."); requirements(5);
-                if (s.unreal) {
+                if (s.unreal && s.hasEngine()) {
+                    hint("The installed Unreal Engine will be reused. No ZIP is needed.");
+                } else if (s.unreal) {
                     if (ui::Button("UE 5.6.1  ↗  Epic download / sign in")) openUrl("https://www.unrealengine.com/en-US/linux");
                     hint("Download the official Linux ZIP from Epic, then select it here.");
                     ui::SetNextItemWidth(std::max(180.f, ui::GetContentRegionAvail().x - 108));
@@ -724,7 +861,33 @@ void worldsPage(App& a) {
         hint("Baylands is installed in shared/worlds/baylands and converted for each selected simulator.");
     else {
         hint("Streams geographic terrain using shared/worlds/dynamic_terrain/terrain.json. All simulators reuse the shared terrain cache.");
-        hint("Allow another 10 GiB for builds and the initial terrain cache (estimate); downloaded terrain can grow.");
+        hint("Allow another 10 GiB for builds and the initial terrain cache. Downloaded terrain can grow.");
+        if (a.s.unreal) {
+            section("UNREAL ENGINE");
+            if (ui::Checkbox("Buildings and LiDAR", &a.s.openScene)) {
+                a.sharedEdited = true; a.previewOk = false;
+            }
+            if (a.s.openScene) {
+                ui::SetNextItemWidth(-1);
+                if (ui::Combo("##scene-mode", &a.s.sceneMode, sceneModes, IM_ARRAYSIZE(sceneModes))) {
+                    a.sharedEdited = true; a.previewOk = false;
+                }
+                if (a.s.sceneMode == 0)
+                    hint("Use Irchelpark in Zurich for Unreal and its PX4 home. Other simulators keep the shared location.");
+                else if (a.s.sceneMode == 1)
+                    hint("Use the location and imagery in terrain.json. Satellite data supplies estimated trees and bushes. No measured LiDAR.");
+                else
+                    hint("Use Swiss imagery and available LiDAR near the shared location. Satellite estimates fill gaps in vegetation coverage.");
+                hint("Stream buildings, vegetation, roads and raised bridges as you fly. Bridge heights may be estimated. New areas need internet access. No API keys. Allow 3 GiB extra.");
+            }
+            if (a.installedDynamic && a.s.hasEngine() && a.defaultsPrefix == a.s.prefix.data()) {
+                ui::Dummy({0, 6});
+                ui::BeginDisabled(a.worker.running() || a.modelsBusy() || a.picker.running());
+                if (ui::Button("Review Unreal only")) a.navigate(6, true);
+                ui::EndDisabled();
+                hint("Apply this setting to installed Unreal. Keep the existing vehicle, shared scripts and other simulators.");
+            }
+        }
     }
     if (a.s.sih)
         hint("Lightweight simulation: the rover collides with the selected terrain. PX4 built-in airplane physics retains its flat ground; the selected world is shown in the optional viewer.");
@@ -829,7 +992,7 @@ void sensorsPage(App& a) {
     hint("These lists show model attachments. Each simulator supports its own sensors and plugins; a saved attachment may need simulator-specific support to run.");
     if (!a.s.ardupilot) hint("Unreal: press F4 to manage IMU, GPS/Real GPS, altimeter, barometer, magnetometer, airspeed, DVL, force-torque, RGB/depth/RGBD, segmentation, bounding-box, thermal, wide-angle and logical cameras, image-based optical flow, CPU/GPU LiDAR, logical audio, environmental field probes with CSV/JSON datasets, contact, Touch duration events and optical tactile sensors. F4 can select managed IMU, GNSS, magnetometer, barometer, airspeed, a LiDAR range cell and downward optical flow for PX4; routing is opt-in and keeps the 4 ms flight exchange. Optical flow requires PX4 SENS_FLOW_ROT=0. Other readings stay in the simulation. Camera triggers support manual, scheduled and synchronized capture. F4 imports supported standalone SDF sensor and system-plugin definitions, including audio batches, and reports missing model bindings or unsupported fields. F4 can record typed measurements, image bytes and point clouds; close the panel to keep recording, or Stop recording to finish the file. Image capture and GPU LiDAR require GPU rendering.");
 }
-void reviewPage(App& a) {
+void reviewSelection(App& a) {
     auto& s = a.s;
     heading("Review & install", "Check the destination and plan. Start downloading will install your selection and create the runtime scripts.");
     section("INSTALL LOCATION");
@@ -841,6 +1004,8 @@ void reviewPage(App& a) {
     line("Space estimate", std::to_string(s.diskBudgetGiB()) + " GiB for a fresh installation; custom assets need extra space");
     section("SELECTION");
     line("Execution mode", "SITL");
+    if (s.cloudTarget()) line("Fly-through clouds", s.cloudSummary());
+    if (s.ardupilot ? s.apHarmonic || s.apJetty : s.gazebo()) line("Gazebo Real GPS", gpsLabels[s.gpsMode()]);
     if (s.ardupilot) {
         line("Autopilot", "ArduPilot 4.6.3");
         std::string selected = "Native SITL";
@@ -849,6 +1014,7 @@ void reviewPage(App& a) {
         line("Simulators", selected);
         line("World", "SITL airfield");
         line("Default vehicle", apModels[s.apModel]);
+        line("Catapult launch", s.apCatapult ? "Enabled for Cessna on arming" : "Disabled");
     } else {
         line("Autopilot", std::string("PX4 ") + s.px4().version);
         if (s.jetty && s.px4().jetty == 1) line("Jetty compatibility", "PX4 source will be modified to support this simulator.");
@@ -860,8 +1026,11 @@ void reviewPage(App& a) {
         if (s.gazebo()) line("Gazebo backend", s.backend == 0 ? "Jetty" : "Harmonic");
         if (s.gazebo()) line("Gazebo camera", s.gazeboCamera == 0 ? "Enhanced" :
                              s.wetCover ? "Realistic with rain (12 mm/h)" : "Realistic");
+        line("Catapult launch", s.catapult ? "Enabled for Cessna aircraft on arming" : "Disabled");
         if (s.gazebo()) line("Gazebo battery", s.battery.summary());
         line("Shared world", sharedWorlds[s.shared.world]);
+        if (s.unreal && s.shared.world == 1)
+            line("Buildings and LiDAR", s.sceneEnabled() ? sceneModes[s.sceneMode] : "Off");
         line("Shared model", sharedModels[s.shared.model]);
         if (s.shared.model == 2) {
             line("Model source", s.shared.modelPath.data());
@@ -876,15 +1045,31 @@ void reviewPage(App& a) {
         line("Router input / QGC", std::to_string(s.routerPorts[0]) + " / " + std::to_string(s.routerPorts[1]) + " UDP");
         line("App telemetry / commands", std::to_string(s.routerPorts[2]) + " / " + std::to_string(s.routerPorts[3]) + " UDP (primary app)");
     }
+}
+void reviewPage(App& a) {
+    if (a.cloudsOnly) {
+        heading("Update clouds only", "Apply these cloud settings to the installed 3D simulators. Other wizard selections will stay unchanged.");
+        line("Installation", a.s.prefix.data());
+        line("Fly-through clouds", a.s.cloudSummary());
+        hint("Close simulator sessions and Unreal Editor before updating. Disabling clouds keeps the installed renderers.");
+    } else if (a.unrealOnly) {
+        heading("Update Unreal only", "Rebuild the installed Unreal integration and apply the terrain setting. Other wizard selections will be ignored.");
+        line("Installation", a.s.prefix.data());
+        line("World", "Dynamic terrain");
+        line("Buildings and LiDAR", a.s.sceneEnabled() ? sceneModes[a.s.sceneMode] : "Off");
+        if (a.s.sceneEnabled()) hint("Streams nearby cells in flight. Allow 3 GiB for the initial survey, packages and flight cache.");
+        else hint("Previously downloaded maps will be kept.");
+        hint("Close the simulator and Unreal Editor before updating.");
+    } else reviewSelection(a);
     ui::Dummy({0, 10});
     if (a.worker.running()) ui::TextColored(accent, "Checking the installation plan...");
-    else if (a.previewOk) ui::TextColored(green, "Plan validated. Ready to download.");
+    else if (a.previewOk) ui::TextColored(green, "Plan validated. Ready to proceed.");
     else ui::TextColored(amber, "Validate the plan before starting.");
     ui::BeginDisabled(a.worker.running() || a.picker.running() || a.modelsBusy()); if (ui::Button("Validate plan")) a.launch(Job::Preview); ui::EndDisabled();
     if (!a.worker.output.empty()) {
         if (ui::CollapsingHeader("Installation plan / validation details", a.previewOk ? ImGuiTreeNodeFlags_None : ImGuiTreeNodeFlags_DefaultOpen)) logs(a, 170);
     }
-    hint("Existing managed components are retained. System package changes request your Linux password here in the installer. Large simulator downloads may take a while.");
+    if (!a.unrealOnly && !a.cloudsOnly) hint("Existing managed components are retained. System package changes request your Linux password here in the installer. Large simulator downloads may take a while.");
 }
 void runPage(App& a) {
     const bool removing = a.job == Job::Remove;
@@ -1072,12 +1257,12 @@ void draw(App& a) {
     ui::SameLine(std::max(170.f, available - 205));
     if (a.step < 6) {
         bool enabled = !busy && (a.step != 0 || a.s.sitl) && (a.step != 1 || a.s.autopilot);
-        if (a.step == 2 && !a.s.ardupilot) enabled = enabled && a.s.any() && (!a.s.isaac() || a.s.license) && (!a.s.unreal || a.s.archive[0]);
+        if (a.step == 2 && !a.s.ardupilot) enabled = enabled && a.s.any() && (!a.s.isaac() || a.s.license) && (!a.s.unreal || a.s.archive[0] || a.s.hasEngine());
         if (a.step == 4 && !a.s.ardupilot) enabled = enabled && (a.s.shared.model != 2 || a.s.shared.modelPath[0]);
         ui::BeginDisabled(!enabled); if (primary(a.step == 5 ? "Review selection →" : "Continue →", {205, 42})) a.navigate(a.step + 1); ui::EndDisabled();
     } else if (a.step == 6) {
-        ui::BeginDisabled(busy || !a.previewOk || a.reviewed != a.s.json());
-        if (primary("Start downloading", {205, 42})) a.launch(Job::Install);
+        ui::BeginDisabled(busy || !a.previewOk || a.reviewed != a.planKey());
+        if (primary(a.cloudsOnly ? "Update clouds" : a.unrealOnly ? "Update Unreal" : "Start downloading", {205, 42})) a.launch(Job::Install);
         ui::EndDisabled();
     } else if (a.step == 7 && busy) {
         ui::BeginDisabled(a.worker.stopping);

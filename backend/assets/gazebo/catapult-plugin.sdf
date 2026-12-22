@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<plugin filename="libCatapultSystem.so" name="custom::CatapultSystem">
+  <link_name>base_link</link_name>
+  <trigger_mode>mavlink</trigger_mode>
+  <mavlink_udp_port>14560</mavlink_udp_port>
+  <mavlink_system_id>1</mavlink_system_id>
+  <force>50</force>
+  <duration>0.5</duration>
+  <direction>1 0 2</direction>
+  <direction_frame>link</direction_frame>
+</plugin>

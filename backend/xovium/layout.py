@@ -1,10 +1,14 @@
 import os
 
-from xovium.core import Error
+from xovium.core import Error, digest
 
 SIMULATORS = ("gazebo-jetty", "gazebo-harmonic", "flightgear", "isaac", "sih", "unreal-engine")
 FOLDERS = ("models", "bridge", "worlds", "plugins")
 LAYOUT_VERSION = 2
+
+# The first MAVROS launcher (27f0a40) was also staged outside copy_tree.
+# Only this exact, untracked version can be adopted during an upgrade.
+LEGACY_MAVROS = '0391d8967ae4885c0a8213500b26af9f54cb1b478e829412546a5f3de08ead02'
 
 
 def check_layout(ctx):
@@ -53,8 +57,20 @@ def ensure_layout(ctx, *, check_only=False):
     check_layout(ctx)
     if check_only:
         return
+    from xovium import clouds
+    clouds.adopt_hook(ctx)
+    name = 'scripts/lib/mavros.sh'
+    owned = ctx.state.setdefault('copied_assets', {})
+    if ctx.state.get('components') and name not in owned:
+        launcher = ctx.managed(name)
+        if launcher.is_file() and digest(launcher) == LEGACY_MAVROS:
+            owned[name] = LEGACY_MAVROS
     ctx.state["layout_version"] = LAYOUT_VERSION
     ctx.copy_asset("runtime/scripts", "scripts", omit=("local.env", "__pycache__"))
+    # An unrelated component upgrade can refresh run.sh without rebuilding ROS.
+    if ctx.state.get('components', {}).get('ros', {}).get('status') == 'installed':
+        from installers.ros import router_launcher
+        router_launcher(ctx)
     from xovium.shared_assets import ensure as ensure_shared
     ensure_shared(ctx)
     requested = ctx.state.get("config", {}).get("requested", [])
@@ -72,15 +88,30 @@ def refresh(ctx):
     ctx.config = ctx.state["config"]
     from xovium.simulation_profiles import migrate_shared
     migrate_shared(ctx)
+    from xovium.clouds import CloudPlan
+    clouds = CloudPlan(ctx, [])
+    clouds.preview()
     if ctx.dry:
         ctx.say("Dry run: no packages, downloads, simulator rebuilds or files changed.")
         return
+    clouds.prepare()
     ensure_layout(ctx)
-    from installers import apps, gazebo, px4
+    clouds.stage()
+    from installers import apps, catapult, gazebo, px4, real_gps
     from xovium.router_config import configure as configure_router
     configure_router(ctx)
     installed = ctx.state["components"]
     px4.update_battery(ctx)
+    # Older installs could enable launch in Gazebo alongside an unmodified
+    # SIH binary. The SIH physics run inside PX4, including with the Isaac viewer.
+    if catapult.sih_enabled(ctx.config) and installed.get('sih-core', {}).get('status') == 'installed':
+        header = catapult.sih(ctx)
+        px4.build_sitl(ctx, ctx.managed('px4/source'), 'px4_sitl_default')
+        artifacts = installed['px4'].setdefault('artifacts', [])
+        relative = str(header.relative_to(ctx.prefix))
+        if relative not in artifacts:
+            artifacts.append(relative)
+            ctx.save()
     if installed.get("ros", {}).get("status") == "installed":
         from installers import ros
         ros.launchers(ctx)
@@ -117,13 +148,26 @@ def refresh(ctx):
                                                     {str(path.relative_to(ctx.prefix)) for path in artifacts})
                     ctx.save()
             gazebo.launchers(ctx, distro)
-    if (installed.get('gazebo-battery', {}).get('status') == 'installed'
-            and ctx.config.get('wizard', {}).get('battery', {}).get('enabled')):
-        artifacts = gazebo.battery(ctx)
+    for name, builder in [('gazebo-catapult', gazebo.catapult), ('gazebo-battery', gazebo.battery),
+                          ('gazebo-real-gps', real_gps.px4)]:
+        if installed.get(name, {}).get('status') != 'installed':
+            continue
+        if name == 'gazebo-battery' and not ctx.config.get('wizard', {}).get('battery', {}).get('enabled'):
+            continue
+        if name == 'gazebo-real-gps' and real_gps.mode(ctx.config) == 'off':
+            continue
+        artifacts = builder(ctx)
         if not all(path.is_file() and path.stat().st_size for path in artifacts):
-            raise Error('Gazebo battery refresh did not produce its required artifacts.')
-        installed['gazebo-battery']['artifacts'] = [str(path.relative_to(ctx.prefix)) for path in artifacts]
+            raise Error(f'{name} refresh did not produce its required artifacts.')
+        installed[name]['artifacts'] = [str(path.relative_to(ctx.prefix)) for path in artifacts]
         ctx.save()
+    if real_gps.mode(ctx.config, ardupilot=True) != 'off':
+        for distro in ('harmonic', 'jetty'):
+            name = 'ardupilot-gazebo-' + distro
+            if installed.get(name, {}).get('status') == 'installed':
+                library = real_gps.build(ctx, real_gps.checkout(ctx), distro, 'ardupilot/gazebo-' + distro)
+                if not library.is_file() or not library.stat().st_size:
+                    raise Error(f'Missing ArduPilot Real GPS library: {library}')
     if installed.get("gazebo-" + ctx.config["backend"], {}).get("status") == "installed":
         gazebo.px4_launcher(ctx)
     if installed.get("isaac", {}).get("status") == "installed":
@@ -144,6 +188,7 @@ def refresh(ctx):
             raise Error("Native Unreal refresh did not produce its required artifacts.")
         installed['unreal-engine']['artifacts'] = [str(path.relative_to(ctx.prefix)) for path in artifacts]
         ctx.save()
+    clouds.finish(installed)
     if installed.get('sih-core', {}).get('status') == 'installed' and installed.get('sih', {}).get('status') != 'installed':
         apps.sih_core(ctx)
     if installed.get('flightgear', {}).get('status') == 'installed':

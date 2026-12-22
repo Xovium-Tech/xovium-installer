@@ -127,6 +127,13 @@ else:
         vehicles.append('custom')
 for vehicle in vehicles:
     import_mesh(base / 'models' / vehicle / (vehicle + '.fbx'), '/Game/Models/' + vehicle, vehicle)
+    scene_path = base / 'models' / vehicle / 'scene.json'
+    if scene_path.is_file():
+        scene = json.loads(scene_path.read_text())
+        if scene.get('animations'):
+            for entry in scene['meshes']:
+                import_mesh(scene_path.parent / entry['animated_file'],
+                            '/Game/Models/' + vehicle + '/Parts/' + entry['asset'], entry['asset'])
 
 if not model_only:
     terrain = material_asset('/Game/Worlds', 'M_Terrain')

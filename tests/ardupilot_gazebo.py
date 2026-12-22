@@ -268,6 +268,9 @@ def run(prefix, simulator, profile, ros=False):
                 raise RuntimeError('Expected isolated SITL storage. Refresh the installed launchers.')
             time.sleep(.1)
         settings = json.loads(config.read_text())
+        if bridge:
+            bridge.connect_session(stack, config.parent)
+            input_port = bridge.input_port
         if settings['port'] != input_port:
             raise RuntimeError('Expected the dedicated telemetry port')
         world = ET.parse(config.parent / 'world.sdf').find('world')

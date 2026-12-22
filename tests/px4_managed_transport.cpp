@@ -49,5 +49,46 @@ int main(){try{
  for(int variant=0;variant<6;++variant){auto bad=flow;switch(variant){case 0:bad.optical_flow.time_us=time+1;break;case 1:bad.optical_flow.integration_time_us=0;break;case 2:bad.optical_flow.time_us=1;break;case 3:bad.optical_flow.integrated_x_rad=std::numeric_limits<double>::quiet_NaN();break;case 4:bad.optical_flow.integrated_y_rad=1.e100;break;case 5:bad.optical_flow.has_gyro=true;bad.optical_flow.integrated_gyro_body_rad.x=std::numeric_limits<double>::infinity();break;}
  require(!link.send_state(truth,time,error,&bad),"invalid flow transaction rejected");require(receive(fd).empty(),"invalid flow emits no partial clock or data");}
  flow.optical_flow.time_us=time;require(link.send_state(truth,time,error,&flow),"flow rejection did not advance clock");receive(fd);
+ // A stationary simulated aircraft should have barometer measurement noise,
+ // while truth and intentionally stuck or absent managed sensors stay intact.
+ const auto atmosphere=sample_sensors(truth);
+ double sum=0.,squares=0.;
+ int count=0,repeated=0;
+ float previous=0;
+ for (int batch=0;batch<32;++batch) {
+    for (int j=0;j<64;++j) {
+        time+=4000;
+        require(link.send_state(truth,time,error),"stationary barometer send");
+    }
+    for (const auto& packet:receive(fd)) {
+        if (packet.msgid!=MAVLINK_MSG_ID_HIL_SENSOR) continue;
+        mavlink_msg_hil_sensor_decode(&packet,&sensor);
+        const double pa=(sensor.abs_pressure-atmosphere.pressure_hpa)*100.;
+        sum+=pa; squares+=pa*pa; ++count;
+        repeated=sensor.abs_pressure==previous ? repeated+1 : 0;
+        previous=sensor.abs_pressure;
+        require(repeated<32,"unexpected stationary pressure plateau");
+        require(std::abs(sensor.pressure_alt-atmosphere.altitude_m+pa*.09)<.03,"pressure and pressure altitude agree");
+    }
+ }
+ require(count==2048 && std::abs(sum/count)<.1 && std::abs(std::sqrt(squares/count)-1.)<.1,
+         "bridge pressure noise should be centred with 1 Pa RMS");
+ ManagedSensorFrame fixed;
+ fixed.barometer=SensorInput::Measurement;
+ fixed.pressure_pa=95500.;
+ fixed.pressure_altitude_m=493.;
+ for (int i=0;i<64;++i) {
+    time+=4000;
+    require(link.send_state(truth,time,error,&fixed),"fixed managed barometer");
+ }
+ count=0;
+ for (const auto& packet:receive(fd)) {
+    if(packet.msgid!=MAVLINK_MSG_ID_HIL_SENSOR) continue;
+    mavlink_msg_hil_sensor_decode(&packet,&sensor);
+    require(sensor.abs_pressure==955.f && sensor.pressure_alt==493.f,"preserve routed stuck barometer");
+    ++count;
+ }
+ require(count==64,"all managed readings delivered");
+ std::cout<<"Stationary pressure noise: mean "<<sum/2048<<" Pa, RMS "<<std::sqrt(squares/2048)<<" Pa. Fixed managed readings unchanged.\n";
  close(fd);link.close();std::cout<<"Managed transport: baseline, SI conversions, no-fix GPS, 32 freshness masks, range sentinels, transactional rejection independent truth, optical-flow timestamps/units/availability and transactional rejection passed\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

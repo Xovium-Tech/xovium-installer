@@ -19,12 +19,15 @@ def merge_selection(previous, request):
     # Older wizards and requests for other simulators retain the installed camera.
     if 'gazebo_camera' not in request or not (request['jetty'] or request['harmonic']):
         result['gazebo_camera'] = previous.get('gazebo_camera', 'enhanced')
+    result.setdefault('catapult', previous.get('catapult', False))
     if 'battery' not in request and 'battery' in previous:
         result['battery'] = deepcopy(previous['battery'])
+    if 'gazebo_real_gps' in previous and ('gazebo_real_gps' not in request or not (request['jetty'] or request['harmonic'])):
+        result['gazebo_real_gps'] = previous['gazebo_real_gps']
     groups = [
         (('jetty', 'harmonic'), ('jetty', 'harmonic', 'backend', 'world', 'seed', 'gazebo_model', 'airspeed', 'lidar', 'camera', 'battery')),
         (('flightgear',), ('flightgear', 'flightgear_model')),
-        (('unreal',), ('unreal', 'unreal_archive')),
+        (('unreal',), ('unreal', 'unreal_archive', 'unreal_scene')),
     ]
     for selected, settings in groups:
         if not any(request[key] for key in selected):
@@ -43,6 +46,8 @@ def merge_selection(previous, request):
         result.update(shared_selection=shared, world=shared['world'],
                       gazebo_model=shared['model_base'], flightgear_model=shared['model_base'])
         result['simulations'] = {name: sp.get(result, name) for name in sp.SIMULATORS}
+        if shared['world'] != 'dynamic' and 'unreal_scene' in result:
+            result['unreal_scene'] = 'off'
     return result
 
 
@@ -56,6 +61,16 @@ def model_profile(models, name, data):
     model = ET.SubElement(sdf, 'model', name=name)
     include = ET.SubElement(model, 'include', merge='true')
     ET.SubElement(include, 'uri').text = data.get('model_uri', 'model://' + data['gazebo_model'])
+    if data.get('gazebo_real_gps', 'off') != 'off':
+        from assets.runtime.scripts.lib.gazebo_model import add_real_gps
+        source = models / data['gazebo_model'] / 'model.sdf'
+        if data.get('model_uri') and not data['model_uri'].startswith('model://'):
+            source = Path(data['model_uri'])
+        add_real_gps(sdf, data['gazebo_real_gps'], source, [models])
+    if data.get('catapult_snippet'):
+        plugin = ET.parse(data['catapult_snippet']).getroot()
+        plugin.find('mavlink_udp_port').text = str(data['catapult_port'])
+        model.append(plugin)
     if data.get('battery_plugin') is not None:
         model.append(data['battery_plugin'])
     if data['airspeed']:
@@ -163,8 +178,13 @@ def gazebo_profile(ctx, data, distro):
     item = sp.get(data, 'gazebo-' + distro)
     if not (base / 'models/x500/model.sdf').is_file():
         return
-    mode = gazebo_camera(ctx.config)
     profile = dict(data, gazebo_model=item['model'])
+    mode = gazebo_camera(ctx.config)
+    airframe = item['model_base'] if item['model'] == 'custom' else item['model']
+    if data.get('catapult') and airframe == 'rc_cessna':
+        from installers.gazebo import catapult_environment
+        profile['catapult_snippet'] = base / 'bridge/catapult-plugin.sdf'
+        profile['catapult_port'] = catapult_environment(ctx)['XOVIUM_CATAPULT_PORT']
     if item['model'] == 'custom':
         profile['model_uri'] = 'model://custom' if 'shared_selection' in data else item['model_path']
     if data.get('battery', {}).get('enabled'):

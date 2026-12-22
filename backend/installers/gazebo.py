@@ -42,8 +42,8 @@ def gazebo_environment(ctx, distro):
     major, physics = (8, 7) if distro == "harmonic" else (10, 9)
     system = "/usr/lib/x86_64-linux-gnu"
     plugin_path = ":".join(str(base / path) for path in ("plugins/px4", f"plugins/{camera_folder(ctx)}/build",
-                             f"plugins/terrain/{GAZEBO_BUILD}", "plugins/terrain/build",
-                             "plugins/battery/build"))
+                             f"plugins/terrain/{GAZEBO_BUILD}", "plugins/terrain/build", "plugins/catapult/build",
+                             "plugins/battery/build", "plugins/real-gps/build"))
     plugin_path += f":{system}/gz-sim-{major}/plugins"
     env = {"PX4_GZ_MODELS": base / "models", "PX4_GZ_WORLDS": base / "worlds",
             "PX4_GZ_PLUGINS": base / "plugins/px4", "PX4_GZ_SERVER_CONFIG": base / "bridge/server.config",
@@ -55,6 +55,8 @@ def gazebo_environment(ctx, distro):
     descriptors = base / 'plugins/battery/build'
     if ctx.config.get('wizard', {}).get('battery', {}).get('enabled') or (descriptors / 'share/gz/protos').is_dir():
         env['GZ_MSGS_INSTALL_PREFIX'] = descriptors
+    elif (base / 'bridge/share/gz/protos').is_dir():
+        env['GZ_MSGS_INSTALL_PREFIX'] = base / 'bridge'
     return env
 
 
@@ -70,6 +72,11 @@ def launchers(ctx, distro):
         contents = contents.replace("@" + key + "@", str(value))
     selector.write_text(contents)
     selector.chmod(0o755)
+    # Harmonic and Jetty can put incompatible message schemas in /usr/share/gz.
+    # Keep one descriptor per bridge even if no battery plugin was selected.
+    descriptor = Path(f'/usr/share/gz/protos/gz-msgs{msgs}.gz_desc')
+    if descriptor.is_file():
+        ctx.copy_tree(descriptor, f'simulation/gazebo-{distro}/bridge/share/gz/protos/{descriptor.name}')
     launcher = ctx.launcher(f"gazebo-{distro}", [selector, "sim"], gazebo_environment(ctx, distro))
     return [selector, launcher]
 
@@ -92,7 +99,9 @@ def px4_launcher(ctx):
     env.pop("DONT_RUN", None)
     env["PATH"] = f"{ctx.prefix}/simulation/gazebo-{backend}/bridge:" + env["PATH"]
     env.update(gazebo_environment(ctx, backend))
+    env.update(catapult_environment(ctx))
     env.update(battery_environment(ctx, backend))
+    env['XOVIUM_GAZEBO_REAL_GPS'] = ctx.config.get('wizard', {}).get('gazebo_real_gps', 'off')
     env["PX4_SIM_MODEL"] = "gz_rc_cessna"
     env["GZ_IP"] = "127.0.0.1"
     env["PX4_GZ_WORLD"] = "default"
@@ -189,6 +198,51 @@ def plugin_backends(ctx):
             if 'gazebo-' + d in ctx.config.get('requested', []) or selected(wizard, 'gazebo-' + d)] or [ctx.config['backend']]
 
 
+catapult_backends = plugin_backends
+
+
+def catapult_environment(ctx):
+    enabled = ctx.config.get('wizard', {}).get('catapult', False)
+    if not enabled:
+        return {'XOVIUM_GAZEBO_CATAPULT': '0'}
+    from xovium.router_config import settings
+    # Keep the dedicated heartbeat sockets separate from configurable router roles.
+    used = {value for key, value in settings(ctx).items() if key != 'tcp'}
+    ports = []
+    for preferred in (14560, 14660):
+        while preferred in used: preferred += 1
+        ports.append(preferred)
+        used.add(preferred)
+    return {'XOVIUM_GAZEBO_CATAPULT': '1', 'XOVIUM_CATAPULT_PORT': str(ports[0]),
+            'XOVIUM_CATAPULT_SOURCE_PORT': str(ports[1])}
+
+
+def catapult(ctx):
+    outputs = []
+    for distro in catapult_backends(ctx):
+        outputs.extend(catapult_for(ctx, distro))
+    return outputs
+
+
+def catapult_for(ctx, backend, *, root=None):
+    root = root or f'simulation/gazebo-{backend}'
+    url = 'https://github.com/Xovium-Tech/gz-catapult-plugin.git'
+    for folder in ('gz-catapult-plugin', 'gz-catapult'):
+        sibling = ctx.root.parent / folder
+        if (sibling / '.git').exists():
+            url = sibling.as_uri()
+            break
+    source = ctx.clone(url, 'v0.1.0',
+                       root + '/plugins/catapult/source', 'b51c02623c4e9828145bd196aa3319aac1b117c2')
+    build = ctx.managed(root + '/plugins/catapult/build')
+    ctx.run('cmake', '-S', source, '-B', build, f'-DGZ_DISTRO={backend}',
+            '-DBUILD_SIMULATOR=ON', '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release',
+            env={'CC': '/usr/bin/gcc', 'CXX': '/usr/bin/g++'})
+    ctx.run('cmake', '--build', build, '--parallel', ctx.options.jobs)
+    snippet = ctx.copy_asset('gazebo/catapult-plugin.sdf', root + '/bridge/catapult-plugin.sdf')
+    return [build / 'libCatapultSystem.so', snippet]
+
+
 BATTERY_TAG = 'v0.2.0'
 BATTERY_REVISION = '20217d69fc18ee0a9e5dbd92d35b3f68b659e3d1'
 BATTERY_CACHE = f'cache/gz-battery-{BATTERY_TAG}'
@@ -255,6 +309,8 @@ def battery_environment(ctx, distro):
     router = settings(ctx)
     used = {port for role, port in router.items() if role != 'tcp'}
     used.add(ros_port(router))
+    catapult_env = catapult_environment(ctx)
+    used.update(int(value) for key, value in catapult_env.items() if key.endswith('_PORT'))
     local, remote = [p for p in range(14760, 14800) if p not in used][:2]
     base = ctx.prefix / f'simulation/gazebo-{distro}'
     return {'XOVIUM_GAZEBO_BATTERY': '1', 'XOVIUM_BATTERY_PORT': local,

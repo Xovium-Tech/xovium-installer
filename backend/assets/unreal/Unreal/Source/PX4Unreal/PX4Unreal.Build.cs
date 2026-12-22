@@ -14,6 +14,10 @@ public class PX4Unreal : ModuleRules
         PrivateDependencyModuleNames.AddRange(new[] { "UMG", "SlateCore", "JsonUtilities" });
         string RepositoryRoot = Path.GetFullPath(Path.Combine(ModuleDirectory, "../../.."));
         PublicIncludePaths.Add(Path.Combine(RepositoryRoot, "native/include"));
+        string SharedAnimation = Path.GetFullPath(Path.Combine(RepositoryRoot, "../shared/animation"));
+        if (Directory.Exists(SharedAnimation)) PublicIncludePaths.Add(SharedAnimation);
+        string SharedCatapult = Path.GetFullPath(Path.Combine(RepositoryRoot, "../shared/catapult"));
+        if (Directory.Exists(SharedCatapult)) PublicIncludePaths.Add(SharedCatapult);
         PublicSystemIncludePaths.Add(Path.Combine(RepositoryRoot, "ThirdParty/mavlink/include"));
         ExternalDependencies.Add(Path.Combine(RepositoryRoot, "native/src/mavlink_link.cpp"));
         if (Target.Platform != UnrealTargetPlatform.Linux)

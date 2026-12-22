@@ -4,6 +4,11 @@ set -eo pipefail
 root=$1
 prefix=$2
 export PATH="/usr/bin:/bin:$PATH" PYTHONNOUSERSITE=1
+if [[ $root == "$prefix/tools/ros/sysroot/opt/ros/jazzy" ]]; then
+    export PATH="$prefix/tools/ros/sysroot/usr/bin:$PATH"
+    export PYTHONPATH="$prefix/tools/ros/sysroot/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
+    export LD_LIBRARY_PATH="$prefix/tools/ros/sysroot/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 # ROS setup hooks read optional, unset variables.
 source "$root/setup.bash"
 set -u

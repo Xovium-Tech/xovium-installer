@@ -3,10 +3,13 @@ import os
 from xovium.catalog import ISAAC_VERSION, QGC_VERSION, QGC_SHA256, QGC_RELEASES
 from xovium.core import Error, validate_zip, digest
 from installers.px4 import environment
+from installers.catapult import HEADER as CATAPULT_HEADER
 from xovium.px4_compatibility import release
 from xovium.layout import internal_link, native_project, simulator, adapt_assets
 from xovium.simulation_profiles import launch_options
 from xovium.terrain_sources import install_source
+
+NATIVE_HEADERS = ('shared/animation/vehicle_animation.hpp', CATAPULT_HEADER)
 
 
 def qgc(ctx):
@@ -86,6 +89,8 @@ def bind_px4_release(ctx, project, relative):
 
 def isaac(ctx):
     project = native_project(ctx, "isaac/Isaac sim", "isaac")
+    for header in NATIVE_HEADERS:
+        ctx.copy_asset(header, 'simulation/isaac/bridge/native/include/' + (ctx.assets / header).name)
     terrain = install_source(ctx, "isaac", "simulation/isaac/bridge/dynamic-terrain")
     # Register configuration/Python ownership before CMake stages native output.
     ctx.copy_tree(terrain / "extensions", "simulation/isaac/plugins")
@@ -121,6 +126,11 @@ def unreal_source(ctx):
                 value = value.replace(old, new)
             patched[name] = value
     owned = ctx.state.get('copied_assets', {})
+    for header in NATIVE_HEADERS:
+        relative = base + '/bridge/native/include/' + (ctx.assets / header).name
+        destination = ctx.managed(relative)
+        if destination.exists() and digest(destination) not in (digest(ctx.assets / header), owned.get(relative)):
+            raise Error(f'Locally modified managed source/config: {destination}. Preserve your edits before refreshing Unreal.')
     for folder, upstream in [('models', 'Content/Models'), ('worlds', 'Content/Worlds'), ('plugins', 'Plugins')]:
         link = ctx.prefix / base / 'bridge/Unreal' / upstream
         target = ctx.managed(base + '/' + folder)
@@ -141,6 +151,8 @@ def unreal_source(ctx):
             raise Error(f'Locally modified managed source/config: {destination}. Preserve your edits before refreshing Unreal.')
     simulator(ctx, "unreal-engine")
     project = ctx.copy_asset("unreal", base + "/bridge", omit=("Plugins",))
+    for header in NATIVE_HEADERS:
+        ctx.copy_asset(header, base + '/bridge/native/include/' + (ctx.assets / header).name)
     ctx.copy_asset('unreal/Unreal/Plugins', base + '/plugins')
     for folder, upstream in [("models", "Content/Models"), ("worlds", "Content/Worlds"), ("plugins", "Plugins")]:
         internal_link(ctx, f"{base}/bridge/Unreal/{upstream}", f"{base}/{folder}")
@@ -148,6 +160,8 @@ def unreal_source(ctx):
 
 
 def unreal(ctx):
+    from xovium import ray_lidar
+    ray_artifacts = ray_lidar.stage(ctx)
     project = unreal_source(ctx)
     adapt_assets(ctx, 'unreal-assets', project)
     adapt_assets(ctx, 'unreal-output', project)
@@ -176,12 +190,17 @@ def unreal(ctx):
     for script in (project / "scripts").glob("*.sh"):
         script.chmod(0o755)
     ctx.run("bash", project / "scripts/generate_mavlink.sh", env=env)
+    from xovium import open_scene
+    streaming = open_scene.selection(ctx) is not None
+    env["XOVIUM_BUILD_OPEN_SCENE"] = "1" if streaming else "0"
     ctx.run("bash", project / "scripts/build_unreal.sh", env=env)
     launchers = unreal_launchers(ctx)
     return [editor, project / "Unreal/Binaries/Linux/libUnrealEditor-PX4Unreal.so",
             *unreal_sensor_artifacts(ctx),
+            *ray_artifacts,
             ctx.prefix / "simulation/unreal-engine/plugins/DynamicTerrain/Binaries/Linux/libxovium_dynamic_terrain.so",
             ctx.prefix / "simulation/unreal-engine/plugins/DynamicTerrain/Binaries/Linux/libUnrealEditor-DynamicTerrain.so",
+            *([ctx.prefix / open_scene.PLUGIN] if streaming else []),
             *launchers]
 
 
@@ -213,21 +232,55 @@ def unreal_sensor_artifacts(ctx):
 
 def refresh_unreal(ctx):
     """Repair only the installed Unreal integration, with no package changes."""
+    from copy import deepcopy
+    from xovium import open_scene, profiles
     from xovium.layout import check_layout
     from xovium.core import assert_idle
     from xovium.shared_assets import seed
     check_layout(ctx)
     if ctx.state.get('components', {}).get('unreal-engine', {}).get('status') != 'installed':
         raise Error('Install Unreal before using --refresh-unreal.')
-    ctx.config = ctx.state['config']
+    from xovium import ray_lidar
+    ray_lidar.preview(ctx)
+    if getattr(ctx.options, 'unreal_rt_lidar', None) is not None and getattr(ctx.options, 'unreal_scene', None) is None:
+        return ray_lidar.refresh(ctx)
+    # Keep the saved choice intact until the new maps and launchers are ready.
+    ctx.config = deepcopy(ctx.state['config'])
+    mode = getattr(ctx.options, 'unreal_scene', None)
+    if mode is not None:
+        profile = ctx.config.get('wizard', {})
+        if not profile.get('unreal') or profile.get('shared_selection', {}).get('world') != 'dynamic':
+            raise Error('Select Unreal Engine and Dynamic terrain in the wizard before using --unreal-scene.')
+        if not ctx.managed('scripts/lib/session-model.py').is_file():
+            raise Error('Repair the installed Xovium launchers before changing the Unreal scene.')
+        profile_path = 'config/installer-profile.json'
+        installed = ctx.managed(profile_path)
+        if installed.exists() and digest(installed) != ctx.state.get('copied_assets', {}).get(profile_path):
+            raise Error(f'Locally modified installer profile: {installed}. Preserve the file before refreshing Unreal.')
+        profile['unreal_scene'] = mode
+        if profile.get('schema') == 6:
+            profile['schema'] = 7
+        if mode == 'off':
+            ctx.say('[Unreal] Disable Buildings and LiDAR and keep the downloaded maps.')
+    open_scene.preview(ctx)
     if ctx.dry:
         ctx.say('Refresh Unreal source, bundled sensor plugin, libraries and launchers; preserve edited files. No other simulator rebuilds or apt changes.')
         return
     assert_idle([ctx.storage, ctx.prefix])
     ctx.start_log()
-    # Preflight the shared launch/conversion files before changing the bridge.
-    for name, relative in [('runtime/scripts/lib/session-model.py', 'scripts/lib/session-model.py'),
-                           ('shared/transform/model_adapters.py', 'shared/transform/model_adapters.py')]:
+    # A scene change reuses the installed vehicle and session helpers. Only a
+    # full bridge repair updates files shared with other simulators.
+    refresh_files = []
+    if mode is None:
+        from xovium import clouds
+        clouds.adopt_hook(ctx)
+        # Refresh the model launcher's imports together on older installations.
+        refresh_files = [('runtime/scripts/lib/' + name, 'scripts/lib/' + name) for name in
+                         ('ardupilot.py', 'gazebo_model.py', 'session-model.py')]
+        refresh_files += [('shared/transform/' + name, 'shared/transform/' + name) for name in
+                          ('model_adapters.py', 'model_animation.py', 'model_cache.py', 'geometry.py',
+                           'unreal_import.py', 'blender_export.py')]
+    for name, relative in refresh_files:
         destination = ctx.managed(relative)
         ownership = 'shared_seeds' if relative.startswith('shared/') else 'copied_assets'
         if destination.exists() and digest(destination) not in (digest(ctx.assets / name), ctx.state.get(ownership, {}).get(relative)):
@@ -235,8 +288,14 @@ def refresh_unreal(ctx):
     artifacts = unreal(ctx)
     if not all(path.is_file() and path.stat().st_size for path in artifacts):
         raise Error('Unreal refresh did not produce all required plugin/project artifacts.')
-    ctx.copy_asset('runtime/scripts/lib/session-model.py', 'scripts/lib/session-model.py')
-    seed(ctx, ctx.assets / 'shared/transform/model_adapters.py', 'shared/transform/model_adapters.py')
+    for name, relative in refresh_files:
+        if relative.startswith('shared/'):
+            seed(ctx, ctx.assets / name, relative)
+        else:
+            ctx.copy_asset(name, relative)
+    if mode is not None:
+        profiles.write_installer_profile(ctx, ctx.config['wizard'])
+        ctx.state['config'] = ctx.config
     ctx.state['components']['unreal-engine']['artifacts'] = [str(path.relative_to(ctx.prefix)) for path in artifacts]
     ctx.save()
     ctx.say('Unreal integration refreshed. Press F4 during simulation to manage sensors.')
@@ -323,10 +382,12 @@ def refresh_unreal_output(ctx):
 
 
 def unreal_launchers(ctx):
+    from xovium import open_scene
     project = ctx.prefix / 'simulation/unreal-engine/bridge'
     env = environment(ctx)
     env.pop('DONT_RUN', None)
     _, extra = launch_options(ctx, 'unreal-engine')
+    open_scene.configure(ctx, extra)
     env.update({'UE_ROOT': ctx.prefix / 'simulation/unreal-engine/engine',
                 'PX4_UNREAL_CONFIG': project / 'config/xovium.env', 'RUNTIME_DIR': project / '.runtime', **extra})
     return [ctx.launcher(name, ['bash', project / 'scripts' / script], env)

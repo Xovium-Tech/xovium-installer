@@ -20,6 +20,9 @@ xovium_configure() {
     if [[ -f "$XOVIUM_ROOT/scripts/wizard.env" ]]; then
         source "$XOVIUM_ROOT/scripts/wizard.env"
     fi
+    if [[ -f "$XOVIUM_ROOT/scripts/clouds.env" ]]; then
+        source "$XOVIUM_ROOT/scripts/clouds.env"
+    fi
     if [[ -f "$XOVIUM_ROOT/scripts/local.env" ]]; then
         set -a
         source "$XOVIUM_ROOT/scripts/local.env"

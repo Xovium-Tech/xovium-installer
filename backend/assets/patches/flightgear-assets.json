@@ -1,4 +1,8 @@
 {
+  "src/vehicle_state.h": [
+    ["#include <random>", "#include <random>\n#include \"xovium_catapult.hpp\""],
+    ["double lastTime;", "double lastTime;\n    xovium::Catapult catapult;\n    bool catapultArmed = false;\n    int actuatorCount;"]
+  ],
   "FG_run.py": [
     [
       "    url=data['Url']\n    controls=data['Controls']\n\nprint(model)\nprint(url)\nfor c in controls:\n",

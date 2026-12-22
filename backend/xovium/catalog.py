@@ -10,7 +10,7 @@ QGC_RELEASES = {
 }
 ISAAC_VERSION = "6.1.0.0"
 PUBLIC = ("px4", "qgc", "flightgear", "unreal-engine", "isaac", "sih", "sih-core",
-          "gazebo-jetty", "gazebo-harmonic", "gazebo-plugins", "gazebo-battery", "mavlink-router", "ros")
+          "gazebo-jetty", "gazebo-harmonic", "gazebo-plugins", "gazebo-catapult", "gazebo-battery", "mavlink-router", "ros")
 BUILD = "build-essential ccache cmake file git libssl-dev libxml2-dev libxml2-utils ninja-build pkg-config python3-dev python3-venv rsync unzip zip libassimp-dev libpng-dev libarchive-dev libtinyxml2-dev python3-numpy".split()
 MODEL_EDITOR_PACKAGES = BUILD + "libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev".split()
 GST = "libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav".split()
@@ -27,7 +27,9 @@ PACKAGES = {
     "gazebo-harmonic": ["gz-harmonic", "libgz-transport13-dev", "libgz-sim8-dev", "libgz-plugin2-dev", "libgz-rendering8-ogre2-dev"] + GAZEBO_BUILD,
     "gazebo-jetty": ["gz-jetty", "libgz-transport15-dev", "libgz-sim10-dev", "libgz-plugin4-dev", "libgz-rendering10-ogre2-dev"] + GAZEBO_BUILD,
     "gazebo-plugins": BUILD + GST + "libcurl4-openssl-dev libopencv-dev libjpeg-dev libprotobuf-dev protobuf-compiler".split(),
+    "gazebo-catapult": BUILD,
     "gazebo-battery": BUILD + ["python3-protobuf"],
+    "gazebo-real-gps": BUILD,
     "ros": ["ros-jazzy-ros-base", "ros-jazzy-mavros"],
     "mavlink-router": "git meson ninja-build pkg-config gcc g++ libsystemd-dev".split(),
 }
@@ -44,7 +46,9 @@ def dependencies(name, backend):
         "flightgear": ["px4"], "isaac": ["px4", "isaac-runtime"],
         "sih": ["sih-core", "isaac-runtime"], "sih-core": ["px4"], "unreal-engine": ["px4"],
         "gazebo-plugins": [f"gazebo-{backend}", "px4"],
+        "gazebo-catapult": [f"gazebo-{backend}", "px4"],
         "gazebo-battery": [f"gazebo-{backend}", "px4"],
+        "gazebo-real-gps": [f"gazebo-{backend}", "px4"],
         "gazebo-harmonic": ["px4"], "gazebo-jetty": ["px4"],
     }.get(name, [])
 

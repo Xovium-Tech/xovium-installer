@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 import sys
@@ -147,6 +148,11 @@ class SensorInstallation(unittest.TestCase):
             self.assertFalse(any(Path(name).name in ('create_sensor_templates.py', 'create_sensor_materials.py')
                                  for name in zipped.namelist()))
             zipped.extractall(source)
+        # Stage the shared runtime headers alongside the Unreal archive fixture.
+        for header in apps.NATIVE_HEADERS:
+            target = source / 'backend/assets' / header
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / 'backend/assets' / header, target)
         self.ctx.assets = source / 'backend/assets'
         apps.unreal_source(self.ctx)
         required = apps.unreal_sensor_artifacts(self.ctx)

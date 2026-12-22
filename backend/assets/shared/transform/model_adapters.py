@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from geometry import matrix, multiply
+from model_animation import definitions, usd_overrides, unreal_parts
 
 
 def _copy_export(source, target):
@@ -41,6 +42,8 @@ def _usd(shared, simulator, key, adapter, document, target, payload):
     additions = ['    def Xform "SharedVisuals" (',
                  '        prepend references = @./' + key + '/model.usda@',
                  '    )', '    {']
+    if simulator == 'isaac':
+        additions += usd_overrides(definitions(document, adapter))
     if simulator == 'isaac' and adapter == 'r1_rover':
         # PhysX owns the four visible wheel bodies. Hide only source wheel visuals,
         # retaining sensors mounted on those links and their local transforms.
@@ -136,6 +139,21 @@ setlistener('/sim/signals/fdm-initialized', func {
 '''
 
 
+def _flightgear_catapult(target):
+    """Keep regular flights on the original YASim model, without an extra engine."""
+    dynamics = ET.parse(target / 'Cessna.xml')
+    aircraft = dynamics.getroot()
+    # The stock electric Rascal adapter's YASim centre of gravity in metres.
+    # YASim measures thrust in pounds-force and normalizes the FLU direction.
+    mass = float(aircraft.get('mass-kg', '5.4'))
+    thrust = mass * (50.0 / 1.5) / 4.4482216152605
+    launcher = ET.SubElement(aircraft, 'thruster', x='-0.669', y='0', z='0.052',
+                             vx='1', vy='0', vz='2', thrust=str(thrust))
+    ET.SubElement(launcher, 'control-input', axis='/sim/xovium/catapult', control='THROTTLE',
+                  src0='0', src1='1', dst0='0', dst1='1')
+    dynamics.write(target / 'Cessna-catapult.xml', encoding='utf-8', xml_declaration=True)
+
+
 def _flightgear(shared, key, adapter, document, target):
     if not (target / 'model.ac').is_file():
         raise FileNotFoundError('Model export has no model.ac')
@@ -148,6 +166,8 @@ def _flightgear(shared, key, adapter, document, target):
     for source in template.iterdir():
         if source.is_file():
             shutil.copy2(source, target / source.name)
+    if adapter == 'rc_cessna':
+        _flightgear_catapult(target)
     path = target / descriptor
     root = ET.parse(path).getroot()
     model_path = root.find('sim/model/path')
@@ -171,7 +191,7 @@ def _run(command, *, env=None, timeout=1200):
     return process.stdout
 
 
-def _unreal(shared, key, target, payload):
+def _unreal(shared, key, adapter, document, target, payload):
     editor = shared.parent / 'simulation/unreal-engine/engine/Engine/Binaries/Linux/UnrealEditor-Cmd'
     if not editor.is_file():
         raise FileNotFoundError('Unreal model conversion needs the installed editor: ' + str(editor))
@@ -188,6 +208,11 @@ def _unreal(shared, key, target, payload):
     # remain relative to the export folder, including preserved texture assets.
     if source.with_suffix('.mtl') != fbx.with_suffix('.mtl'):
         shutil.copy2(source.with_suffix('.mtl'), fbx.with_suffix('.mtl'))
+    animations = definitions(document, adapter)
+    if animations:
+        unreal_parts(target, document, animations)
+        _run([blender, '--factory-startup', '-b', '--python', shared / 'transform/blender_export.py',
+              '--', '--parts', target / 'scene.json'])
     with tempfile.TemporaryDirectory(prefix='model-unreal-', dir=payload.parent) as temporary:
         temporary = Path(temporary)
         project = temporary / 'ModelImport.uproject'
@@ -240,7 +265,7 @@ def prepare(shared: Path, simulator: str, key: str, adapter: str, export: Path, 
     elif simulator == 'flightgear':
         _flightgear(shared, key, adapter, document, target)
     elif simulator == 'unreal':
-        _unreal(shared, key, target, payload)
+        _unreal(shared, key, adapter, document, target, payload)
     elif not (target / 'model.sdf').is_file():
         raise FileNotFoundError('Gazebo model export has no model.sdf')
     sensor_runtime = {

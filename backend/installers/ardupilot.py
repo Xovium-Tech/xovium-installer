@@ -18,8 +18,10 @@ MODULES = ('modules/waf', 'modules/mavlink', 'modules/DroneCAN', 'modules/gtest'
 
 
 def install(ctx):
+    from installers import catapult
     source = ctx.clone('https://github.com/ArduPilot/ardupilot.git', 'Plane-' + ARDUPILOT_VERSION,
                        'ardupilot/source', COMMIT, modules=MODULES)
+    launch_assets = [catapult.ardupilot(ctx)] if ctx.config.get('ardupilot_catapult') else []
     venv = ctx.managed('ardupilot/python')
     python = venv / 'bin/python3'
     ctx.run('python3', '-m', 'venv', venv)
@@ -29,17 +31,35 @@ def install(ctx):
     env = {'PATH': str(venv / 'bin') + os.pathsep + os.environ['PATH']}
     ctx.run(python, 'waf', 'configure', '--board', 'sitl', '--no-submodule-update', cwd=source, env=env)
     ctx.run(python, 'waf', 'plane', 'rover', 'copter', '-j', ctx.options.jobs, cwd=source, env=env)
-    return [source / 'build/sitl/bin' / name for name in ('arduplane', 'ardurover', 'arducopter')]
+    return [source / 'build/sitl/bin' / name for name in ('arduplane', 'ardurover', 'arducopter')] + launch_assets
+
+
+def rapidjson(ctx):
+    headers = ctx.managed('tools/ros/sysroot/usr')
+    if ((headers / 'include/rapidjson/document.h').is_file() and
+            (headers / 'share/cmake/RapidJSON/RapidJSONConfig.cmake').is_file()):
+        return headers
 
 
 def gazebo(ctx, distro):
     source = ctx.clone('https://github.com/ArduPilot/ardupilot_gazebo.git', GAZEBO_COMMIT,
                        'ardupilot/gazebo', GAZEBO_COMMIT)
     build = ctx.managed('ardupilot/build-' + distro)
-    ctx.run('cmake', '-S', source, '-B', build, '-DCMAKE_BUILD_TYPE=Release', env={'GZ_VERSION': distro})
+    env = {'GZ_VERSION': distro}
+    headers = rapidjson(ctx)
+    if headers:
+        env.update(CMAKE_PREFIX_PATH=headers, CPLUS_INCLUDE_PATH=headers / 'include')
+    ctx.run('cmake', '-S', source, '-B', build, '-DCMAKE_BUILD_TYPE=Release', env=env)
     ctx.run('cmake', '--build', build, '--target', 'ArduPilotPlugin', '--parallel', ctx.options.jobs,
-            env={'GZ_VERSION': distro})
-    return [build / 'libArduPilotPlugin.so', source / 'models/iris_with_ardupilot/model.sdf']
+            env=env)
+    artifacts = [build / 'libArduPilotPlugin.so', source / 'models/iris_with_ardupilot/model.sdf']
+    if ctx.config.get('ardupilot_catapult'):
+        from installers.gazebo import catapult_for
+        artifacts.extend(catapult_for(ctx, distro, root='ardupilot/gazebo-' + distro))
+    from installers import real_gps
+    if real_gps.mode(ctx.config, ardupilot=True) != 'off':
+        artifacts.append(real_gps.build(ctx, real_gps.checkout(ctx), distro, 'ardupilot/gazebo-' + distro))
+    return artifacts
 
 
 def edit_world(root, prefix):

@@ -95,6 +95,14 @@ print(url)
 for c in controls:
     print(c[0]+' '+c[1]+' '+c[2])
 
+catapult = os.environ.get('XOVIUM_CATAPULT') == '1' and os.environ.get('XOVIUM_VEHICLE') == 'rc_cessna'
+if catapult:
+    aircraft = Path(os.environ['XOVIUM_FG_AIRCRAFT'])
+    if not aircraft.with_name('Cessna-catapult.xml').is_file():
+        raise SystemExit('Missing FlightGear catapult dynamics. Refresh the shared aircraft models.')
+    # VehicleState appends this double after the ordinary actuator channels.
+    controls.append(['catapult', '/sim/xovium/catapult', '1'])
+
 propertyList=ET.Element('PropertyList')
 generic= ET.SubElement(propertyList, 'generic')
 input=ET.SubElement(generic,'input')
@@ -165,6 +173,8 @@ baseparameters = [
 ]
 
 command = [fgbin] + baseparameters + shlex.split(fgargsex) + shlex.split(fgargsadd)
+if catapult:
+    command.append('--prop:/sim/aero=Cessna-catapult')
 print(shlex.join(command))
 process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / 'FG_scene.py'), '--', *command])
 with open('/tmp/px4fgfspid_' + str(px4id), 'w') as pid_file:

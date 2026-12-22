@@ -5,6 +5,8 @@
 #include "ue_px4/flight_model.hpp"
 #include "ue_px4/mavlink_link.hpp"
 #include "SensorTypes.h"
+#include "vehicle_animation.hpp"
+#include "xovium_catapult.hpp"
 #include "PX4Plane.generated.h"
 
 class UBoxComponent;
@@ -42,12 +44,16 @@ protected:
     virtual void BeginPlay() override;
 
 private:
+    friend class FPX4VehicleAnimationTest;
+    xovium::Catapult Catapult;
     UStaticMeshComponent* AddVisual(const TCHAR* Name, UStaticMesh* Mesh,
         const FVector& Position, const FVector& Scale);
     ue_px4::State ReadState(const FVector& AccelerationWorldCm) const;
     bool Bootstrap();
     void ConfigureRover();
     void ApplyRoverForces();
+    bool LoadAnimatedModel(const FString& Model, const FString& ScenePath, bool& bLoaded);
+    void AnimateModel();
     void Fail(const FString& Reason);
     void ChaseView();
     void FrontView();
@@ -70,6 +76,15 @@ private:
     ue_px4::GeoOrigin SensorOrigin;
     UPROPERTY() TObjectPtr<UPhysicalMaterial> GroundContactMaterial;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Visuals;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> AnimatedVisuals;
+    struct FVisualJoint {
+        FString LinkName;
+        FVector Pivot, Axis;
+        xovium::VisualJoint State;
+    };
+    struct FVisualRest { FTransform Transform; int32 Joint = INDEX_NONE; };
+    TArray<FVisualJoint> VisualJoints;
+    TArray<FVisualRest> VisualRest;
 
     ue_px4::MavlinkLink Link;
     ue_px4::Controls Controls;

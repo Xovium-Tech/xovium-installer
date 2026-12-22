@@ -191,9 +191,16 @@ void APX4Plane::BeginPlay()
         }
     }
 
+    FString CameraScene;
+    FParse::Value(FCommandLine::Get(), TEXT("PX4CameraScene="), CameraScene);
     FString CustomModel;
     if (FParse::Value(FCommandLine::Get(), TEXT("PX4Model="), CustomModel))
     {
+        bool bAnimated = false;
+        if (!bRover && !LoadAnimatedModel(CustomModel, CameraScene, bAnimated))
+        { Fail(TEXT("Cannot load the selected model's animated parts. Regenerate its model cache.")); return; }
+        if (!bAnimated)
+        {
         UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *CustomModel);
         if (!Mesh) { Fail(TEXT("Cannot load the selected aircraft static mesh.")); return; }
         for (const auto& Visual : Visuals) Visual->SetVisibility(false);
@@ -208,11 +215,10 @@ void APX4Plane::BeginPlay()
         CustomVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         CustomVisual->RegisterComponent();
         UE_LOG(LogPX4Plane, Display, TEXT("Custom aircraft mesh: %s"), *CustomModel);
+        }
     }
 
-    FString CameraScene;
-    if (FParse::Value(FCommandLine::Get(), TEXT("PX4CameraScene="), CameraScene) &&
-        !LoadCameraScene(CameraScene))
+    if (!CameraScene.IsEmpty() && !LoadCameraScene(CameraScene))
     { Fail(TEXT("Cannot load the selected model's onboard cameras.")); return; }
     FString InitialCamera = TEXT("chase");
     FParse::Value(FCommandLine::Get(), TEXT("PX4Camera="), InitialCamera);
@@ -566,8 +572,9 @@ void APX4Plane::Tick(float DeltaSeconds)
     AppliedControls = ue_px4::filter_controls(AppliedControls, Controls, StepSeconds);
     const auto Wrench = ue_px4::aerodynamic_wrench(PolarToNed(VelocityBody),
         AxialToFrd(RatesBody), AppliedControls);
-    const FVector ForceBody(Wrench.force_frd_n.x * 100.0,
-        Wrench.force_frd_n.y * 100.0, -Wrench.force_frd_n.z * 100.0);
+    const double Launch = Catapult.forward(Controls.armed, StepSeconds, ue_px4::mass_kg);
+    const FVector ForceBody((Wrench.force_frd_n.x + Launch) * 100.0,
+        Wrench.force_frd_n.y * 100.0, (2.0 * Launch - Wrench.force_frd_n.z) * 100.0);
     const FVector TorqueBody(-Wrench.torque_frd_nm.x * 10000.0,
         -Wrench.torque_frd_nm.y * 10000.0, Wrench.torque_frd_nm.z * 10000.0);
     Body->AddForce(Rotation.RotateVector(ForceBody));
@@ -591,6 +598,7 @@ void APX4Plane::PostPhysicsTick(float                 )
     }
     TimeUs += StepUs;
     ++CompletedSteps;
+    AnimateModel();
     FSensorPhysicsState SensorState = ReadSensorPhysics();
     SensorState.AccelerationNedMps2 = (SensorState.VelocityNedMps - PreviousSensorPhysics.VelocityNedMps) / StepSeconds;
     SensorState.AngularAccelerationNedRadps2 = (SensorState.AngularVelocityNedRadps - PreviousSensorPhysics.AngularVelocityNedRadps) / StepSeconds;

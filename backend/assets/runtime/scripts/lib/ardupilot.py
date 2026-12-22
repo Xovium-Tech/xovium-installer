@@ -6,6 +6,7 @@ import math
 import os
 import runpy
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -161,12 +162,39 @@ def bridge(model, document, key):
                propeller_diameter=.3, velocity_control='true', min_thrust_cmd=0, max_thrust_cmd=12)
 
 
-def prepare_world(prefix, session, root, key, bundle, doc, yaw):
+def catapult_plugin(prefix, simulator, sysid, port):
+    base = prefix / 'ardupilot' / simulator.removeprefix('ardupilot-')
+    plugin = ET.parse(base / 'bridge/catapult-plugin.sdf').getroot()
+    if plugin.tag != 'plugin' or plugin.get('name') != 'custom::CatapultSystem':
+        raise ValueError('Invalid ArduPilot Gazebo catapult configuration')
+    plugin.find('mavlink_system_id').text = str(sysid)
+    plugin.find('mavlink_udp_port').text = str(port)
+    return plugin
+
+
+def prepare_world(prefix, session, root, key, bundle, doc, yaw, catapult=None, real_gps='off'):
+    # A clouds-only upgrade can keep an older PX4 model helper.
+    if real_gps != 'off':
+        if __package__:
+            from .gazebo_model import add_real_gps
+        else:
+            from gazebo_model import add_real_gps
     world = root.find('world')
     include = ET.SubElement(world, 'include')
     height = {'rc_cessna': .246, 'r1_rover': .1, 'iris': .195}[key]
     fields(include, pose=f'0 0 {height} 0 0 {yaw}')
-    if key == 'iris':
+    if key == 'iris' and real_gps != 'off':
+        # Iris has a nested vehicle. Mount the receiver on the inner model
+        # and retain the upstream controller and scoped IMU names.
+        models = prefix / 'ardupilot/gazebo/models'
+        vehicle = ET.parse(models / 'iris_with_standoffs/model.sdf')
+        add_real_gps(vehicle.getroot(), real_gps)
+        vehicle.write(session / 'iris.sdf', encoding='utf-8', xml_declaration=True)
+        controller = ET.parse(models / 'iris_with_ardupilot/model.sdf')
+        controller.find('model/include/uri').text = (session / 'iris.sdf').as_uri()
+        controller.write(session / 'controller.sdf', encoding='utf-8', xml_declaration=True)
+        fields(include, uri=(session / 'controller.sdf').as_uri())
+    elif key == 'iris':
         fields(include, uri='model://iris_with_ardupilot')
     else:
         target = session / 'vehicle'
@@ -182,6 +210,10 @@ def prepare_world(prefix, session, root, key, bundle, doc, yaw):
         model = sdf.getroot().find('model')
         model.set('name', key)
         bridge(model, doc, key)
+        if real_gps != 'off':
+            add_real_gps(sdf.getroot(), real_gps)
+        if key == 'rc_cessna' and catapult is not None:
+            model.append(catapult)
         sdf.write(path, encoding='utf-8', xml_declaration=True)
         fields(include, uri=path.as_uri())
         # Preserve native sensor systems required by the exported bundle.
@@ -193,10 +225,12 @@ def prepare_world(prefix, session, root, key, bundle, doc, yaw):
     ET.ElementTree(root).write(session / 'world.sdf', encoding='utf-8', xml_declaration=True)
 
 
-def gazebo_messages(session, distro, directory=Path('/usr/share/gz/protos')):
+def gazebo_messages(session, distro, directory=Path('/usr/share/gz/protos'), *, env=None):
     # Harmonic and Jetty install incompatible descriptors into one search path.
     # Isolate them per launch without changing the packages or other simulators.
-    if os.environ.get('GZ_MSGS_INSTALL_PREFIX'):
+    if env is None:
+        env = os.environ
+    if env.get('GZ_MSGS_INSTALL_PREFIX'):
         return
     version = 10 if distro == 'harmonic' else 12
     descriptor = directory / f'gz-msgs{version}.gz_desc'
@@ -205,7 +239,7 @@ def gazebo_messages(session, distro, directory=Path('/usr/share/gz/protos')):
         target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists():
             target.symlink_to(descriptor)
-        os.environ['GZ_MSGS_INSTALL_PREFIX'] = str(session)
+        env['GZ_MSGS_INSTALL_PREFIX'] = str(session)
 
 
 def telemetry_port(env):
@@ -234,13 +268,25 @@ def main():
         sysid = system_id(doc)
         root, home, yaw = world_settings(PREFIX / 'shared/worlds/sitl/world.sdf')
         port = telemetry_port(os.environ)
+        settings = json.loads((PREFIX / 'state.json').read_text())['config']
+        launch = key == 'rc_cessna' and settings.get('ardupilot_catapult', False)
         print(f'{binary} | {"JSON" if gazebo else frame} | home {home} | system {sysid} | UDP 127.0.0.1:{port}',
               file=sys.stderr)
         if args.action == 'prepare':
             session = Path(os.environ['XOVIUM_SESSION_LOG_DIR'])
+            config = dict(home=home, port=port, sysid=sysid, catapult=launch)
             if gazebo:
-                prepare_world(PREFIX, session, root, key, bundle, doc, yaw)
-            (session / 'sitl.json').write_text(json.dumps(dict(home=home, port=port, sysid=sysid)))
+                plugin = None
+                if launch:
+                    # Keep SERIAL0 for QGC/router. The simulator gets its own
+                    # local heartbeat output with this model's actual system ID.
+                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
+                        receiver.bind(('127.0.0.1', 0))
+                        config['catapult_port'] = receiver.getsockname()[1]
+                    plugin = catapult_plugin(PREFIX, simulator, sysid, config['catapult_port'])
+                prepare_world(PREFIX, session, root, key, bundle, doc, yaw, plugin,
+                              settings.get('ardupilot_real_gps', 'off'))
+            (session / 'sitl.json').write_text(json.dumps(config))
         print(sysid)
         return
     session = Path(os.environ['XOVIUM_SESSION_LOG_DIR'])
@@ -252,14 +298,31 @@ def main():
         engines = f'{system}/gz-rendering-{major}/engine-plugins'
         # Both Gazebo releases provide an unversioned ogre2 library. Select the
         # exact ABI for both the camera server and GUI when they coexist.
-        os.environ.update(GZ_SIM_SYSTEM_PLUGIN_PATH=f'{ap}/build-{distro}:{system}/gz-sim-{major}/plugins',
+        plugins = ap / f'gazebo-{distro}/plugins'
+        os.environ.update(GZ_SIM_SYSTEM_PLUGIN_PATH=f'{ap}/build-{distro}:{plugins}/catapult/build:{plugins}/real-gps/build:{system}/gz-sim-{major}/plugins',
                           GZ_SIM_PHYSICS_ENGINE_PATH=f'{system}/gz-physics-{physics}/engine-plugins',
                           GZ_SIM_RESOURCE_PATH=f'{ap}/gazebo/models:{session}/vehicle',
                           GZ_RENDERING_PLUGIN_PATH=engines, GZ_SIM_RENDER_ENGINE_PATH=engines)
+        world = session / 'world.sdf'
+        if os.environ.get('XOVIUM_CLOUDS') == '1':
+            from xovium_clouds import configure
+            # Use the same session-local SDF adapter without changing the
+            # ArduPilot session identity or the vehicle's native JSON bridge.
+            share = 'gz-sim8' if distro == 'harmonic' else 'gz-sim'
+            env = dict(os.environ, XOVIUM_SESSION_SIMULATOR='gazebo-' + distro,
+                       PX4_GZ_WORLDS=str(session), PX4_GZ_WORLD='world',
+                       PX4_GZ_SERVER_CONFIG=f'/usr/share/gz/{share}/server.config')
+            configure(PREFIX, 'px4-gazebo', [], [], env)
+            world = Path(env['PX4_GZ_WORLDS']) / 'world.sdf'
+            for name in ('GZ_SIM_SYSTEM_PLUGIN_PATH', 'GZ_GUI_PLUGIN_PATH'):
+                os.environ[name] = env[name]
         flags = ['-s', '--headless-rendering'] if os.environ.get('HEADLESS') == '1' else []
         os.execvp('gz', ['gz', 'sim', '--force-version', major, '--render-engine', f'{engines}/lib{renderer}-ogre2.so',
-                         '-r', '-v', '3', *flags, str(session / 'world.sdf')])
+                         '-r', '-v', '3', *flags, str(world)])
     config = json.loads((session / 'sitl.json').read_text())
+    launch = key == 'rc_cessna' and config.get('catapult')
+    os.environ['XOVIUM_CATAPULT'] = '1' if launch and not gazebo else '0'
+    serial1 = f"udpclient:127.0.0.1:{config['catapult_port']}" if launch and gazebo else 'none'
     if gazebo and key == 'iris':
         defaults = [defaults[0], 'default_params/gazebo-iris.parm']
     # Persistent parameters are isolated per vehicle and physics engine.
@@ -295,7 +358,7 @@ def main():
     params += ',' + str(PREFIX / 'scripts/lib/ardupilot-telemetry.parm')
     os.execv(executable, [executable, '-S', '--model', 'JSON' if gazebo else frame,
                          '--defaults', params, '--home', config['home'], '--sysid', str(config['sysid']),
-                         '--serial0', f"udpclient:127.0.0.1:{config['port']}", '--serial1', 'none', '--serial2', 'none'])
+                         '--serial0', f"udpclient:127.0.0.1:{config['port']}", '--serial1', serial1, '--serial2', 'none'])
 
 
 if __name__ == '__main__':

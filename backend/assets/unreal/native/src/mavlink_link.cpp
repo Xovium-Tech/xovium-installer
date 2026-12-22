@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstring>
 #include <limits>
+#include <random>
 #include <vector>
 
 namespace ue_px4 {
@@ -38,6 +39,9 @@ struct MavlinkLink::Impl {
     mavlink_status_t tx{},rx{};
     mavlink_message_t parser{};
     std::uint64_t last_sensor=0,last_gps=0,last_truth=0,last_heartbeat=0,last_control=0;
+    // Independent, repeatable sensor noise for each simulator connection.
+    std::mt19937 pressure_rng{7421};
+    std::normal_distribution<double> pressure_noise_pa{0.,1.};
     bool send_bytes(const std::vector<std::uint8_t>& bytes,std::string& error) {
         std::size_t offset=0;
         const auto deadline=deadline_after(5);
@@ -130,15 +134,27 @@ bool MavlinkLink::send_state(const State& s,std::uint64_t time,std::string& erro
     const auto g=f.imu==SensorInput::Measurement?f.angular_velocity_body_radps:s.angular_velocity_frd_radps;
     const auto m=f.magnetometer==SensorInput::Measurement?f.magnetic_field_body_tesla*10000.:r.magnetic_field_frd;
     const bool baro=f.barometer==SensorInput::Measurement;
+    double pressure=baro?f.pressure_pa/100.:r.pressure_hpa;
+    double altitude=baro?f.pressure_altitude_m:r.altitude_m;
+    if (f.barometer==SensorInput::Bridge) {
+        // Match PX4 SensorBaroSim's 1 Pa RMS measurement noise. Perfect ISA
+        // values quantize to long runs of identical readings in level flight.
+        // Leave ground truth, routed measurements and missing samples alone.
+        const double delta_hpa=p.pressure_noise_pa(p.pressure_rng)/100.;
+        if (pressure+delta_hpa>0. && pressure>0.) {
+            altitude-=(287.05*(r.temperature_c+273.15)/gravity)*std::log1p(delta_hpa/pressure);
+            pressure+=delta_hpa;
+        }
+    }
     std::uint32_t fields=0x1FFF;
     if(f.imu==SensorInput::NoUpdate)fields&=~std::uint32_t(0x003F);
     if(f.magnetometer==SensorInput::NoUpdate)fields&=~std::uint32_t(0x01C0);
     if(f.barometer==SensorInput::NoUpdate)fields&=~std::uint32_t(0x1A00);
     if(f.airspeed==SensorInput::NoUpdate)fields&=~std::uint32_t(0x0400);
     mavlink_msg_hil_sensor_pack_status(1,200,&p.tx,&msg,time,a.x,a.y,a.z,g.x,g.y,g.z,m.x,m.y,m.z,
-        baro?f.pressure_pa/100.:r.pressure_hpa,
+        pressure,
         f.airspeed==SensorInput::Measurement?f.differential_pressure_pa/100.:(p.rover?0:r.differential_pressure_hpa),
-        baro?f.pressure_altitude_m:r.altitude_m,baro?f.temperature_k-273.15:r.temperature_c,fields,0);
+        altitude,baro?f.temperature_k-273.15:r.temperature_c,fields,0);
     append();
     // Extra managed streams follow the clock message so the PX4 receiver stamps
     // them at this flight boundary. Physical ground-truth messages stay derived.

@@ -70,6 +70,19 @@ PX4, QGroundControl, Gazebo, FlightGear, MAVLink Router, NVIDIA Isaac Sim and
 Unreal Engine are installed separately under their respective licenses. The
 installer's license does not replace those terms.
 
+The optional Gazebo catapult uses [gz-catapult-plugin v0.1.0](https://github.com/Xovium-Tech/gz-catapult-plugin/tree/v0.1.0)
+(BSD 3-Clause, Xovium Tech). The installer builds it from source and retains
+its license in each simulator's `plugins/catapult/source` directory.
+
+Gazebo's optional [Real GPS v0.2.1](https://github.com/Xovium-Tech/gz-real-gps-plugin/tree/v0.2.1)
+receiver and PX4 bridge adapter use the BSD 3-Clause license, copyright 2026
+Xovium Tech. The installer pins commit `fa66dd1ed880847841b15101c53f9a4ee2cb4f8f`
+and keeps its source and license in `cache/gz-real-gps-plugin-v0.2.1`.
+The Enhanced camera v0.3.0, Realistic camera v0.4.0 and battery v0.2.0
+plugins also retain their Xovium Tech BSD 3-Clause licenses in the corresponding
+Gazebo plugin source directories. The Realistic camera and battery require
+separate access to their private repositories.
+
 The optical-flow image tracker adapts PX4 OpticalFlow (2017 PX4 Development
 Team) and AIT KLT tracking (2016 AIT, ETH Zurich), both BSD-3-Clause. Complete
 notices, license conditions and native changes ship in the sensor plugin's
@@ -77,6 +90,10 @@ notices, license conditions and native changes ship in the sensor plugin's
 OpenCV 4.5.5 runtime; the engine-supplied Apache-2.0 license is retained there.
 The independent Gazebo Classic/PX4 estimator test uses pinned unmodified sources
 and system OpenCV 4.6.0. See [the optical-flow guide](https://github.com/Xovium-Tech/xovium-installer/blob/main/backend/assets/unreal/Unreal/Plugins/XoviumSensors/Documentation/OpticalFlow.rst) for the exact commits.
+
+The optional [Xovium cloud plugin](https://github.com/Xovium-Tech/xovium-clouds-plugin)
+is distributed separately through a private repository. The installer fetches
+the pinned source when clouds are enabled and a local build needs it.
 
 The optional ArduPilot installation builds [ArduPilot 4.6.3](https://github.com/ArduPilot/ardupilot/tree/3fc7011a7d3dc047cbb17d8bd98ee94577d144c6)
 (GPLv3) and, for Gazebo, [ardupilot_gazebo](https://github.com/ArduPilot/ardupilot_gazebo/tree/08b6199d7bfd16a984ed91b5bfb494533ad2720b)
