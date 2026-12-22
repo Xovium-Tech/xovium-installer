@@ -46,25 +46,25 @@ const TArray<FNumberField> Numbers = {
     {TEXT("alt_velocity_noise"), TEXT("Vertical velocity noise (m/s)"), &FSimSensorConfiguration::AltimeterVelocityNoiseMps, {K::Altimeter}},
     {TEXT("accel_noise"), TEXT("Acceleration noise (m/s²)"), &FSimSensorConfiguration::AccelNoiseStdDev, {K::Imu}},
     {TEXT("gyro_noise"), TEXT("Gyro noise (rad/s)"), &FSimSensorConfiguration::GyroNoiseStdDev, {K::Imu}},
-    {TEXT("noise"), TEXT("Noise standard deviation (selected measurement units)"), &FSimSensorConfiguration::NoiseStdDev, {K::Barometer,K::Airspeed,K::Magnetometer,K::Lidar,K::GpuLidar,K::Dvl,K::Environmental}},
-    {TEXT("bias"), TEXT("Constant bias (selected measurement units)"), &FSimSensorConfiguration::Bias, {K::Barometer,K::Airspeed,K::Lidar,K::GpuLidar,K::Environmental}},
+    {TEXT("noise"), TEXT("Noise standard deviation (selected measurement units)"), &FSimSensorConfiguration::NoiseStdDev, {K::Barometer,K::Airspeed,K::Magnetometer,K::Lidar,K::GpuLidar,K::RayLidar,K::Dvl,K::Environmental}},
+    {TEXT("bias"), TEXT("Constant bias (selected measurement units)"), &FSimSensorConfiguration::Bias, {K::Barometer,K::Airspeed,K::Lidar,K::GpuLidar,K::RayLidar,K::Environmental}},
     {TEXT("position_noise"), TEXT("Position noise (m)"), &FSimSensorConfiguration::PositionNoiseM, {K::Gps}},
     {TEXT("velocity_noise"), TEXT("Velocity noise (m/s)"), &FSimSensorConfiguration::VelocityNoiseMps, {K::Gps}},
     {TEXT("fov"), TEXT("Horizontal field of view (radians)"), &FSimSensorConfiguration::HorizontalFovRad, {K::OpticalFlow,K::LogicalCamera,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile}},
-    {TEXT("min_range"), TEXT("Near clip / minimum range (m)"), &FSimSensorConfiguration::MinRangeM, {K::OpticalFlow,K::LogicalCamera,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile,K::Lidar,K::GpuLidar}},
-    {TEXT("max_range"), TEXT("Far clip / maximum range (m)"), &FSimSensorConfiguration::MaxRangeM, {K::OpticalFlow,K::LogicalCamera,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile,K::Lidar,K::GpuLidar}},
-    {TEXT("hmin"), TEXT("Horizontal minimum angle FLU (radians)"), &FSimSensorConfiguration::HorizontalMinRad, {K::Lidar,K::GpuLidar}},
-    {TEXT("hmax"), TEXT("Horizontal maximum angle FLU (radians)"), &FSimSensorConfiguration::HorizontalMaxRad, {K::Lidar,K::GpuLidar}},
-    {TEXT("vmin"), TEXT("Vertical minimum angle FLU (radians)"), &FSimSensorConfiguration::VerticalMinRad, {K::Lidar,K::GpuLidar}},
-    {TEXT("vmax"), TEXT("Vertical maximum angle FLU (radians)"), &FSimSensorConfiguration::VerticalMaxRad, {K::Lidar,K::GpuLidar}}
+    {TEXT("min_range"), TEXT("Near clip / minimum range (m)"), &FSimSensorConfiguration::MinRangeM, {K::OpticalFlow,K::LogicalCamera,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile,K::Lidar,K::GpuLidar,K::RayLidar}},
+    {TEXT("max_range"), TEXT("Far clip / maximum range (m)"), &FSimSensorConfiguration::MaxRangeM, {K::OpticalFlow,K::LogicalCamera,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile,K::Lidar,K::GpuLidar,K::RayLidar}},
+    {TEXT("hmin"), TEXT("Horizontal minimum angle FLU (radians)"), &FSimSensorConfiguration::HorizontalMinRad, {K::Lidar,K::GpuLidar,K::RayLidar}},
+    {TEXT("hmax"), TEXT("Horizontal maximum angle FLU (radians)"), &FSimSensorConfiguration::HorizontalMaxRad, {K::Lidar,K::GpuLidar,K::RayLidar}},
+    {TEXT("vmin"), TEXT("Vertical minimum angle FLU (radians)"), &FSimSensorConfiguration::VerticalMinRad, {K::Lidar,K::GpuLidar,K::RayLidar}},
+    {TEXT("vmax"), TEXT("Vertical maximum angle FLU (radians)"), &FSimSensorConfiguration::VerticalMaxRad, {K::Lidar,K::GpuLidar,K::RayLidar}}
 };
 struct FIntegerField { const TCHAR* Key; const TCHAR* Label; int32 FSimSensorConfiguration::*Member; TArray<K> Kinds; };
 const TArray<FIntegerField> Integers = {
-    {TEXT("seed"), TEXT("Random seed (takes effect on Reset)"), &FSimSensorConfiguration::Seed, {K::OpticalFlow,K::Environmental,K::Imu,K::Gps,K::Barometer,K::Magnetometer,K::Airspeed,K::Lidar,K::GpuLidar,K::Altimeter,K::Dvl,K::ForceTorque,K::Contact,K::OpticalTactile,K::Camera,K::DepthCamera,K::RgbdCamera,K::ThermalCamera,K::WideAngleCamera}},
+    {TEXT("seed"), TEXT("Random seed (takes effect on Reset)"), &FSimSensorConfiguration::Seed, {K::OpticalFlow,K::Environmental,K::Imu,K::Gps,K::Barometer,K::Magnetometer,K::Airspeed,K::Lidar,K::GpuLidar,K::RayLidar,K::Altimeter,K::Dvl,K::ForceTorque,K::Contact,K::OpticalTactile,K::Camera,K::DepthCamera,K::RgbdCamera,K::ThermalCamera,K::WideAngleCamera}},
     {TEXT("width"), TEXT("Image width (pixels)"), &FSimSensorConfiguration::ImageWidth, {K::OpticalFlow,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile}},
     {TEXT("height"), TEXT("Image height (pixels)"), &FSimSensorConfiguration::ImageHeight, {K::OpticalFlow,K::Camera,K::DepthCamera,K::RgbdCamera,K::SegmentationCamera,K::BoundingBoxCamera,K::ThermalCamera,K::WideAngleCamera,K::OpticalTactile}},
-    {TEXT("hsamples"), TEXT("Horizontal samples"), &FSimSensorConfiguration::HorizontalSamples, {K::Lidar,K::GpuLidar}},
-    {TEXT("vsamples"), TEXT("Vertical samples"), &FSimSensorConfiguration::VerticalSamples, {K::Lidar,K::GpuLidar}}
+    {TEXT("hsamples"), TEXT("Horizontal samples"), &FSimSensorConfiguration::HorizontalSamples, {K::Lidar,K::GpuLidar,K::RayLidar}},
+    {TEXT("vsamples"), TEXT("Vertical samples"), &FSimSensorConfiguration::VerticalSamples, {K::Lidar,K::GpuLidar,K::RayLidar}}
 };
 struct FVectorField { const TCHAR* Key; const TCHAR* Label; FVector FSimSensorConfiguration::*Member; TArray<K> Kinds; };
 const TArray<FVectorField> Vectors = {
@@ -114,7 +114,11 @@ TSharedRef<SWidget> USensorManagerWidget::RebuildWidget()
     Button(Box,TEXT("Close"))->OnClicked.AddDynamic(this,&USensorManagerWidget::Close);
     Selection = WidgetTree->ConstructWidget<UComboBoxString>(); StyleSensorMenu(Selection); Box->AddChildToVerticalBox(Selection); Selection->OnSelectionChanged.AddDynamic(this,&USensorManagerWidget::SelectionChanged);
     AddKind = WidgetTree->ConstructWidget<UComboBoxString>(); StyleSensorMenu(AddKind);
-    for (uint8 I=0; I<=static_cast<uint8>(K::OpticalFlow); ++I) AddKind->AddOption(XoviumSensors::KindName(static_cast<K>(I)));
+    for (uint8 I=0; I<=static_cast<uint8>(K::RayLidar); ++I)
+    {
+        const auto Kind=static_cast<K>(I);
+        if(Kind!=K::RayLidar || USensorManagerComponent::ClassForKind(Kind)) AddKind->AddOption(XoviumSensors::KindName(Kind));
+    }
     AddKind->SetSelectedOption(TEXT("barometer")); Box->AddChildToVerticalBox(AddKind);
     Button(Box,TEXT("+ Add selected sensor type"))->OnClicked.AddDynamic(this,&USensorManagerWidget::AddSensor);
     Button(Box,TEXT("Remove selected sensor"))->OnClicked.AddDynamic(this,&USensorManagerWidget::Remove);
@@ -148,6 +152,7 @@ TSharedRef<SWidget> USensorManagerWidget::RebuildWidget()
     Field(Box,TEXT("camera"),TEXT("Camera (JSON: bTriggered enables external capture; colorFormat, intrinsics/projection, opticalFrameId, noiseMean/stdDev, bHideOwner, bPublishPointCloud, RGBD depth clips)"));
     Field(Box,TEXT("segmentation"),TEXT("Segmentation (JSON: mode Semantic/Panoptic, backgroundLabel, backgroundColorSrgb, bPublishColoredMap). Label world objects with Sensor Label components."));
     Field(Box,TEXT("bounding_box"),TEXT("Bounding boxes (JSON: mode Visible2D/Full2D/Oriented3D, classes, minimumVisiblePixels, bPublishImage, bDrawBoxes). Class 255 is background."));
+    Field(Box,TEXT("rt_lidar"),TEXT("Hardware ray tracing (JSON) — divergenceMrad, subRays, maxReturns, resolutionM, threshold, extinctionPerM, visibilityMask, bStrongest"));
     Field(Box,TEXT("gpu_lidar"),TEXT("GPU LiDAR (JSON: faceSize 0=automatic or 128/256/512/1024, visibilityMask unsigned 32-bit). Requires GPU rendering."));
     Field(Box,TEXT("lidar"),TEXT("LiDAR (JSON: frameId, bPublishPointCloud, bIgnoreOwner). CPU rays also use bTraceComplex and collisionChannel; GPU scans use rendered visibility. Invalid returns are infinite; use Hits/Read Lidar Point. Range noise channel: range."));
     Field(Box,TEXT("environmental"),TEXT("Environment (JSON: datasetId, datasetFile or datasetAsset, fileFormat Json/Csv, csv {timeColumn, xColumn, yColumn, zColumn, coordinates, bStaticTime}, output Scalar/Vector3, scalarVariable or variableX/Y/Z, vectorBasis, vectorHeadingRad, transform, frameId). Variable names are case-sensitive. Noise/bias are optional native extensions in field units."));
@@ -230,7 +235,12 @@ void USensorManagerWidget::FillFields()
     auto BoxJson=MakeShared<FJsonObject>();FJsonObjectConverter::UStructToJsonObject(FBoundingBoxConfiguration::StaticStruct(),&C.BoundingBox,BoxJson,0,0);
     FString BoxText;FJsonSerializer::Serialize(BoxJson,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&BoxText));Set(TEXT("bounding_box"),BoxText,C.Kind==K::BoundingBoxCamera);
     auto LidarJson=MakeShared<FJsonObject>();FJsonObjectConverter::UStructToJsonObject(FLidarConfiguration::StaticStruct(),&C.Lidar,LidarJson,0,0);
-    FString LidarText;FJsonSerializer::Serialize(LidarJson,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&LidarText));Set(TEXT("lidar"),LidarText,C.Kind==K::Lidar||C.Kind==K::GpuLidar);
+    FString LidarText;FJsonSerializer::Serialize(LidarJson,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&LidarText));Set(TEXT("lidar"),LidarText,C.Kind==K::Lidar||C.Kind==K::GpuLidar||C.Kind==K::RayLidar);
+    auto RayJson=MakeShared<FJsonObject>();
+    FJsonObjectConverter::UStructToJsonObject(FRayLidarConfiguration::StaticStruct(),&C.RayLidar,RayJson,0,0);
+    FString RayText;
+    FJsonSerializer::Serialize(RayJson,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&RayText));
+    Set(TEXT("rt_lidar"),RayText,C.Kind==K::RayLidar);
     auto GpuJson=MakeShared<FJsonObject>();FJsonObjectConverter::UStructToJsonObject(FGpuLidarConfiguration::StaticStruct(),&C.GpuLidar,GpuJson,0,0);
     FString GpuText;FJsonSerializer::Serialize(GpuJson,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&GpuText));Set(TEXT("gpu_lidar"),GpuText,C.Kind==K::GpuLidar);
     auto FlowJson=MakeShared<FJsonObject>();FJsonObjectConverter::UStructToJsonObject(FOpticalFlowConfiguration::StaticStruct(),&C.OpticalFlow,FlowJson,0,0);
@@ -274,7 +284,7 @@ void USensorManagerWidget::FillFields()
     auto* MountLabel=Cast<UTextBlock>(Rows[TEXT("position")]->GetChildAt(0));MountLabel->SetText(FText::FromString(C.Kind==K::ForceTorque&&C.ForceTorque.bMountRelativeToJoint?TEXT("Joint-relative mount FLU x, y, z (m)"):TEXT("Mount FLU x, y, z (m)")));
     auto* NoiseLabel=Cast<UTextBlock>(Rows[TEXT("noise")]->GetChildAt(0));
     const TCHAR* NoiseUnits=C.Kind==K::Dvl?TEXT("Beam speed noise standard deviation (m/s)"):C.Kind==K::Magnetometer?TEXT("Magnetic field noise standard deviation (tesla)"):
-        (C.Kind==K::Lidar||C.Kind==K::GpuLidar)?TEXT("Range noise standard deviation (m)"):
+        (C.Kind==K::Lidar||C.Kind==K::GpuLidar||C.Kind==K::RayLidar)?TEXT("Range noise standard deviation (m)"):
         C.Kind==K::Airspeed?TEXT("Differential pressure noise standard deviation (Pa)"):TEXT("Pressure noise standard deviation (Pa)");
     NoiseLabel->SetText(FText::FromString(NoiseUnits));
 }
@@ -357,12 +367,16 @@ void USensorManagerWidget::Refresh()
             case K::Barometer: Text+=FString::Printf(TEXT("Pressure: %.3f Pa\nTemperature: %.2f K · pressure altitude: %.3f m\nWhite-noise variance: %.6g Pa²"),Status.LastBarometer.PressurePa,Status.LastBarometer.TemperatureK,Status.LastBarometer.PressureAltitudeM,Status.LastBarometer.PressureVariancePa2); break;
             case K::Magnetometer: Text+=TEXT("Magnetic field FRD (tesla): ")+VectorText(Status.LastMagnetometer.FieldFrdTesla); break;
             case K::Airspeed: Text+=FString::Printf(TEXT("Differential pressure: %.3f Pa\nIndicated airspeed: %.3f m/s · true airspeed: %.3f m/s\nTemperature: %.3f K · density: %.6g kg/m³\nRelative airflow FRD (m/s): %s"),Status.LastAirspeed.DifferentialPressurePa,Status.LastAirspeed.IndicatedAirspeedMps,Status.LastAirspeed.TrueAirspeedMps,Status.LastAirspeed.TemperatureK,Status.LastAirspeed.AirDensityKgM3,*VectorText(Status.LastAirspeed.RelativeAirVelocityFrdMps)); break;
+            case K::RayLidar:
             case K::GpuLidar:
             case K::Lidar:
             {
                 int32 Hits=0; double Nearest=S->Configuration.MaxRangeM;
                 for (int32 I=0; I<Status.LastLidar.Hits.Num(); ++I) if (Status.LastLidar.Hits[I]) { ++Hits; Nearest=FMath::Min(Nearest,Status.LastLidar.RangesM[I]); }
                 Text+=FString::Printf(TEXT("Rays: %d · hits: %d · nearest: %s\nFrame: %s · organized cloud: %d bytes · %s\nPoints/intensity/ring on the LiDAR bus."),Status.LastLidar.RangesM.Num(),Hits,Hits?*FString::Printf(TEXT("%.3f m"),Nearest):TEXT("no return"),*Status.LastLidar.FrameId,Status.LastLidar.PointCloudData.Num(),Status.LastLidar.bIsDense?TEXT("all returns finite"):TEXT("invalid returns present"));
+                if(S->Configuration.Kind==K::RayLidar)
+                    Text+=FString::Printf(TEXT("\nVulkan RT · %d echoes · %lld skipped · delay %lld us"),
+                        Status.LastLidar.Echoes.Num(),Status.LastLidar.SkippedCaptures,Status.LastLidar.DeliveryTimeUs-Status.LastLidar.TimeUs);
                 if(S->Configuration.Kind==K::GpuLidar)Text+=FString::Printf(TEXT("\nGPU capture %lld us | delivered %lld us | skipped %lld | face %d px"),Status.LastLidar.TimeUs,Status.LastLidar.DeliveryTimeUs,Status.LastLidar.SkippedCaptures,Status.LastLidar.RenderFaceSize); break;
             }
             case K::Contact:
@@ -615,11 +629,17 @@ void USensorManagerWidget::Apply()
             ||!XoviumSensors::CanonicalSensorStructJson(Input,FSegmentationConfiguration::StaticStruct(),Canonical)||!FJsonObjectConverter::JsonObjectToUStruct(Canonical.ToSharedRef(),&Value,0,0))Valid=false;
         else C.Segmentation=MoveTemp(Value);
     }
-    if(C.Kind==K::Lidar||C.Kind==K::GpuLidar)
+    if(C.Kind==K::Lidar||C.Kind==K::GpuLidar||C.Kind==K::RayLidar)
     {
         TSharedPtr<FJsonObject> Input;auto Value=C.Lidar;FString Error;
         if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text(TEXT("lidar"))),Input)||!Value.LoadJson(Input,Error))Valid=false;
         else C.Lidar=MoveTemp(Value);
+    }
+    if(C.Kind==K::RayLidar)
+    {
+        TSharedPtr<FJsonObject> Input;auto Value=C.RayLidar;FString Error;
+        if(!XoviumSensors::ParseUniqueJsonObject(Text(TEXT("rt_lidar")),Input)||!Value.LoadJson(Input,Error))Valid=false;
+        else C.RayLidar=Value;
     }
     if(C.Kind==K::GpuLidar)
     {

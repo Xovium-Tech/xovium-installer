@@ -44,6 +44,24 @@ bool FLidarConfiguration::LoadJson(const TSharedPtr<FJsonObject>& Json,FString& 
 
 bool FLidarMeasurement::MatchesConfiguration(const FSimSensorConfiguration& C) const
 {
+    if (bHardwareRayTraced != (C.Kind == ESimSensorKind::RayLidar)) return false;
+    if (bHardwareRayTraced)
+    {
+        int32 Index=0;
+        for (int32 Beam=0; Beam<RangesM.Num(); ++Beam)
+        {
+            const FLidarEcho* Primary=nullptr;
+            while (Echoes.IsValidIndex(Index) && Echoes[Index].BeamIndex==Beam)
+            {
+                const auto& Echo=Echoes[Index++];
+                if (Echo.ReturnNumber>C.RayLidar.MaxReturns) return false;
+                if (!Primary || (C.RayLidar.bStrongest && Echo.Intensity>Primary->Intensity)) Primary=&Echo;
+            }
+            if (Primary ? (!Intensities.IsValidIndex(Beam) || Primary->RangeM!=RangesM[Beam] ||
+                           Primary->Intensity!=Intensities[Beam]) : FMath::IsFinite(RangesM[Beam])) return false;
+        }
+        if (Index!=Echoes.Num()) return false;
+    }
     return bHasScanMetadata && bGpuRendered==(C.Kind==ESimSensorKind::GpuLidar)
         && (!bGpuRendered||C.GpuLidar.FaceSize==0||C.GpuLidar.FaceSize==RenderFaceSize) && HorizontalSamples==C.HorizontalSamples && VerticalSamples==C.VerticalSamples
         && MinRangeM==C.MinRangeM && MaxRangeM==C.MaxRangeM
@@ -58,6 +76,8 @@ bool FLidarMeasurement::Validate() const
     const int64 Count=int64(HorizontalSamples)*VerticalSamples;
     if(HorizontalSamples<1 || VerticalSamples<1 || Count>16384 || Count!=RangesM.Num()
         || PointsFrdM.Num()!=Count || Hits.Num()!=Count) return false;
+    if ((!bHardwareRayTraced && !Echoes.IsEmpty()) ||
+        (bHardwareRayTraced && (bGpuRendered || !bHasScanMetadata || Echoes.Num()>Count*4))) return false;
     if(!bHasScanMetadata)
     {
         for(int32 I=0;I<Count;++I) if(!FMath::IsFinite(RangesM[I]) || PointsFrdM[I].ContainsNaN()) return false;
@@ -76,6 +96,7 @@ bool FLidarMeasurement::Validate() const
         || (!PointCloudData.IsEmpty() && PointCloudData.Num()!=Count*18)) return false;
     if(SkippedCaptures<0||DeliveryTimeUs<0||(DeliveryTimeUs>0&&DeliveryTimeUs<TimeUs)
         ||(bGpuRendered&&(RenderFaceSize<128||RenderFaceSize>1024||!FMath::IsPowerOfTwo(RenderFaceSize))))return false;
+    int32 EchoIndex=0;
     bool Dense=true;
     for(int32 I=0;I<Count;++I)
     {
@@ -87,6 +108,21 @@ bool FLidarMeasurement::Validate() const
         const int32 H=I%HorizontalSamples,V=I/HorizontalSamples;
         const double Yaw=HorizontalMinRad+H*HorizontalStepRad,Pitch=VerticalMinRad+V*VerticalStepRad;
         const FVector Direction(FMath::Cos(Pitch)*FMath::Cos(Yaw),-FMath::Cos(Pitch)*FMath::Sin(Yaw),-FMath::Sin(Pitch));
+        if (bHardwareRayTraced)
+        {
+            double Previous=0;
+            int32 Number=0;
+            while (Echoes.IsValidIndex(EchoIndex) && Echoes[EchoIndex].BeamIndex==I)
+            {
+                const auto& E=Echoes[EchoIndex++];
+                if (E.ReturnNumber!=++Number || Number>4 || !FMath::IsFinite(E.RangeM) ||
+                    E.RangeM<Previous || E.RangeM<MinRangeM || E.RangeM>MaxRangeM ||
+                    !FMath::IsFinite(E.Intensity) || E.Intensity<=0 || E.PointFrdM.ContainsNaN() ||
+                    !E.PointFrdM.Equals(Direction*E.RangeM,1.e-8)) return false;
+                Previous=E.RangeM;
+            }
+            if (Finite!=(Number>0)) return false;
+        }
         if(Finite ? !PointsFrdM[I].Equals(Direction*Range,1.e-8) : !PointsFrdM[I].IsZero()) return false;
         if(!PointCloudData.IsEmpty())
         {
@@ -100,5 +136,5 @@ bool FLidarMeasurement::Validate() const
             }
         }
     }
-    return bIsDense==Dense;
+    return bIsDense==Dense && EchoIndex==Echoes.Num();
 }

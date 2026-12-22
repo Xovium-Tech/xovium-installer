@@ -42,7 +42,7 @@ bool ReadProfile(const FString& Path,FString& Text,FString& Error)
     {Error=TEXT("Cannot read PX4 routing profile (maximum 64 KiB): ")+Path;return false;}
     return true;
 }
-bool KindMatches(ESimSensorKind A,ESimSensorKind B){return A==B||(B==ESimSensorKind::Lidar&&A==ESimSensorKind::GpuLidar);}
+bool KindMatches(ESimSensorKind A,ESimSensorKind B){return A==B||(B==ESimSensorKind::Lidar&&(A==ESimSensorKind::GpuLidar||A==ESimSensorKind::RayLidar));}
 ue_px4::Vec3 Native(const FVector& V){return {V.X,V.Y,V.Z};}
 FQuat Mount(const FSimSensorConfiguration& C){return XoviumSensors::FluRotationToFrd(XoviumSensors::RpyRotation(C.RotationFluRad));}
 bool DownwardFlow(const FQuat& Q){return !Q.ContainsNaN()&&Q.IsNormalized()&&Q.RotateVector(FVector::XAxisVector).Equals(FVector::ZAxisVector,1.e-6);}

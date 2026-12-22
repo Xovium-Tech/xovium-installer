@@ -266,6 +266,8 @@ TSubclassOf<USimSensorComponent> USensorManagerComponent::ClassForKind(ESimSenso
         case ESimSensorKind::Magnetometer: return UMagnetometerSensorComponent::StaticClass();
         case ESimSensorKind::Airspeed: return UAirspeedSensorComponent::StaticClass();
         case ESimSensorKind::Lidar: return ULidarSensorComponent::StaticClass();
+        case ESimSensorKind::RayLidar:
+            return FindObject<UClass>(nullptr, TEXT("/Script/XoviumRayLidar.RayLidarSensorComponent"));
         case ESimSensorKind::GpuLidar: return LoadClass<USimSensorComponent>(nullptr,TEXT("/Script/XoviumSensorRendering.GpuLidarSensorComponent"));
         case ESimSensorKind::Contact: return UContactSensorComponent::StaticClass();
         case ESimSensorKind::WideAngleCamera:

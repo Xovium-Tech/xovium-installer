@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Xovium Buildings and LiDAR",
+  "Category": "Simulation",
+  "EnabledByDefault": false,
+  "CanContainContent": false,
+  "SupportedTargetPlatforms": ["Linux"],
+  "Modules": [{"Name": "XoviumOpenScene", "Type": "Runtime", "LoadingPhase": "Default"}],
+  "Plugins": [
+    {"Name": "DynamicTerrain", "Enabled": true},
+    {"Name": "LidarPointCloud", "Enabled": true},
+    {"Name": "ProceduralMeshComponent", "Enabled": true}
+  ]
+}

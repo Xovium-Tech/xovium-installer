@@ -24,7 +24,7 @@
 
 class UTextureRenderTarget2D;
 UENUM(BlueprintType)
-enum class ESimSensorKind : uint8 { Imu, Gps, Barometer, Magnetometer, Airspeed, Camera, DepthCamera, Lidar, Contact, Altimeter, Dvl, ForceTorque, OpticalTactile, RgbdCamera, SegmentationCamera, BoundingBoxCamera, ThermalCamera, WideAngleCamera, LogicalCamera, GpuLidar, LogicalAudio, Environmental, Touch, OpticalFlow };
+enum class ESimSensorKind : uint8 { Imu, Gps, Barometer, Magnetometer, Airspeed, Camera, DepthCamera, Lidar, Contact, Altimeter, Dvl, ForceTorque, OpticalTactile, RgbdCamera, SegmentationCamera, BoundingBoxCamera, ThermalCamera, WideAngleCamera, LogicalCamera, GpuLidar, LogicalAudio, Environmental, Touch, OpticalFlow, RayLidar };
 
 /** Orientation references supported by gz-sensors 10; Initial follows gz-sim startup. */
 UENUM(BlueprintType)
@@ -79,6 +79,7 @@ struct XOVIUMSENSORCORE_API FSimSensorConfiguration
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Range") double MaxRangeM = 100;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Lidar") FLidarConfiguration Lidar;
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="GPU Lidar") FGpuLidarConfiguration GpuLidar;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Ray LiDAR") FRayLidarConfiguration RayLidar;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Lidar") int32 HorizontalSamples = 720;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Lidar") int32 VerticalSamples = 1;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Lidar") double HorizontalMinRad = -UE_DOUBLE_PI;
@@ -240,6 +241,9 @@ struct XOVIUMSENSORCORE_API FLidarMeasurement
     /** False retains the legacy Blueprint publication contract (finite ranges/points). */
     UPROPERTY(BlueprintReadOnly, Category="Lidar") bool bHasScanMetadata = false;
     UPROPERTY(BlueprintReadOnly,Category="Lidar") bool bGpuRendered=false;
+    UPROPERTY(BlueprintReadOnly,Category="Lidar") bool bHardwareRayTraced=false;
+    /** All detected returns grouped by row-major beam index, then by range. */
+    UPROPERTY(BlueprintReadOnly,Category="Lidar") TArray<FLidarEcho> Echoes;
     UPROPERTY(BlueprintReadOnly,Category="Lidar") int64 DeliveryTimeUs=0;
     UPROPERTY(BlueprintReadOnly,Category="Lidar") int64 SkippedCaptures=0;
     UPROPERTY(BlueprintReadOnly,Category="Lidar") int32 RenderFaceSize=0;

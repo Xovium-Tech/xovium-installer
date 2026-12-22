@@ -105,7 +105,7 @@ bool USensorManagerComponent::LoadModel(const FString& Path)
                     else Out = static_cast<int32>(Value);
                 };
                 if((*Parameters)->HasField(TEXT("triggered"))&&!(*Parameters)->TryGetBoolField(TEXT("triggered"),Config.Camera.bTriggered))Valid=false;
-                if(SensorKind==ESimSensorKind::Lidar||SensorKind==ESimSensorKind::GpuLidar)
+                if(SensorKind==ESimSensorKind::Lidar||SensorKind==ESimSensorKind::GpuLidar||SensorKind==ESimSensorKind::RayLidar)
                 {
                     auto Bool=[&](const TCHAR* Key,bool& Out){if((*Parameters)->HasField(Key)&&!(*Parameters)->TryGetBoolField(Key,Out))Valid=false;};
                     Bool(TEXT("publish_point_cloud"),Config.Lidar.bPublishPointCloud);Bool(TEXT("ignore_owner"),Config.Lidar.bIgnoreOwner);Bool(TEXT("trace_complex"),Config.Lidar.bTraceComplex);
@@ -114,6 +114,13 @@ bool USensorManagerComponent::LoadModel(const FString& Path)
                     {double Channel=0;Number(TEXT("collision_channel"),Channel);if(!FMath::IsFinite(Channel)||Channel<0||Channel>=ECC_MAX||FMath::FloorToDouble(Channel)!=Channel)Valid=false;else Config.Lidar.CollisionChannel=static_cast<ECollisionChannel>(int32(Channel));}
                     Number(TEXT("bias"),Config.Bias);
                     TSet<FString> Allowed{TEXT("horizontal_samples"),TEXT("vertical_samples"),TEXT("horizontal_min_angle"),TEXT("horizontal_max_angle"),TEXT("vertical_min_angle"),TEXT("vertical_max_angle"),TEXT("min_range"),TEXT("max_range"),TEXT("noise"),TEXT("noise_stddev"),TEXT("bias"),TEXT("publish_point_cloud"),TEXT("ignore_owner"),TEXT("trace_complex"),TEXT("collision_channel"),TEXT("frame_id"),TEXT("triggered")};
+                    if(SensorKind==ESimSensorKind::RayLidar)
+                    {
+                        Allowed.Add(TEXT("rt_lidar"));
+                        const TSharedPtr<FJsonObject>* Options;
+                        if((*Parameters)->HasField(TEXT("rt_lidar")) &&
+                            (!(*Parameters)->TryGetObjectField(TEXT("rt_lidar"),Options) || !Config.RayLidar.LoadJson(*Options,Error))) Valid=false;
+                    }
                     if(SensorKind==ESimSensorKind::GpuLidar)
                     {
                         Allowed.Add(TEXT("face_size"));Allowed.Add(TEXT("visibility_mask"));
@@ -297,6 +304,13 @@ bool USensorManagerComponent::LoadSensorConfiguration()
             const TSharedPtr<FJsonObject>* Object;FLidarConfiguration Lidar;
             if(HasLidar||!Field.Value->TryGetObject(Object)||!Lidar.LoadJson(*Object,Error))return Reject(Error.IsEmpty()?TEXT("Invalid LiDAR configuration in profile."):Error);
             HasLidar=true;
+        }
+        bool HasRayLidar=false;
+        for(const auto& Field:(*Config)->Values)if(Field.Key.Equals(TEXT("rayLidar"),ESearchCase::IgnoreCase))
+        {
+            const TSharedPtr<FJsonObject>* Object;FRayLidarConfiguration Ray;
+            if(HasRayLidar||!Field.Value->TryGetObject(Object)||!Ray.LoadJson(*Object,Error))return Reject(Error.IsEmpty()?TEXT("Invalid Ray LiDAR configuration in profile."):Error);
+            HasRayLidar=true;
         }
         bool HasGpu=false;
         for(const auto& Field:(*Config)->Values)if(Field.Key.Equals(TEXT("gpuLidar"),ESearchCase::IgnoreCase))

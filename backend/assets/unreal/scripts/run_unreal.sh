@@ -46,12 +46,28 @@ check_ue
 [[ -f $UE_PROJECT ]] || die "Unreal project missing: $UE_PROJECT"
 [[ -f $PROJECT_ROOT/Unreal/Binaries/Linux/libUnrealEditor-PX4Unreal.so ]] || die 'Build the project first: ./scripts/build_unreal.sh'
 mkdir -p -- "$RUNTIME_DIR"
-args=("$UE_PROJECT" "${XOVIUM_UE_WORLD:-/Engine/Maps/Entry}?game=/Script/PX4Unreal.PX4GameMode"
+map="${XOVIUM_UE_WORLD:-/Engine/Maps/Entry}"
+runner=()
+if [[ -n ${XOVIUM_SCENE_SCRIPT:-} ]]; then
+    # The editor's inspection map already contains the full origin survey.
+    # In flight the runtime plugin owns every cell, including the origin.
+    map=/Engine/Maps/Entry
+    runner=("$XOVIUM_SCENE_PYTHON" -B "$XOVIUM_SCENE_SCRIPT" --run)
+fi
+args=("$UE_PROJECT" "$map?game=/Script/PX4Unreal.PX4GameMode"
     -unattended -log -nosound "-abslog=$RUNTIME_DIR/unreal-$PX4_INSTANCE.log"
     "-PX4Port=$((4560 + PX4_INSTANCE))" "-SimHz=$SIM_HZ" "-SimSpeed=$SIM_SPEED"
     "-PX4Timeout=$PX4_TIMEOUT" "-PX4StartupTimeout=$PX4_STARTUP_TIMEOUT")
 args+=(-game)
 [[ -z ${XOVIUM_UE_WORLD:-} ]] || args+=(-PX4CustomWorld)
+if [[ -n ${XOVIUM_UE_SURVEY:-} ]]; then
+    check_open_scene
+    if [[ -n ${XOVIUM_SCENE_SCRIPT:-} ]]; then
+        args+=(-EnablePlugins=XoviumOpenScene,LidarPointCloud)
+    else
+        args+=(-EnablePlugins=LidarPointCloud)
+    fi
+fi
 [[ -z ${XOVIUM_UE_MODEL:-} ]] || args+=("-PX4Model=$XOVIUM_UE_MODEL")
 [[ -z ${XOVIUM_UE_CAMERA_SCENE:-} ]] || args+=("-PX4CameraScene=$XOVIUM_UE_CAMERA_SCENE")
 [[ -z ${XOVIUM_UE_SENSOR_MODEL:-} ]] || args+=("-XoviumSensorModel=$XOVIUM_UE_SENSOR_MODEL")
@@ -64,4 +80,4 @@ esac
 args+=("-PX4Vehicle=$XOVIUM_VEHICLE")
 [[ -z ${XOVIUM_TERRAIN_CONFIG:-} ]] || args+=("-PX4TerrainConfig=$XOVIUM_TERRAIN_CONFIG")
 note "Starting Unreal: instance $PX4_INSTANCE, TCP $((4560 + PX4_INSTANCE)), ${SIM_HZ} Hz, speed $SIM_SPEED"
-exec "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "${args[@]}" "${extra[@]}"
+exec "${runner[@]}" "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "${args[@]}" "${extra[@]}"

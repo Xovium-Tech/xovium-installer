@@ -160,11 +160,11 @@ bool USimSensorComponent::PublishAirspeedMeasurement(FAirspeedMeasurement M)
 }
 bool USimSensorComponent::PublishLidarMeasurement(FLidarMeasurement M)
 {
-    const bool Gpu=Configuration.Kind==ESimSensorKind::GpuLidar;
+    const bool Gpu=Configuration.Kind==ESimSensorKind::GpuLidar || Configuration.Kind==ESimSensorKind::RayLidar;
     if (!M.Validate() || (Gpu&&!M.bHasScanMetadata) || (M.bHasScanMetadata && (!M.MatchesConfiguration(Configuration)
         || (Gpu?(M.TimeUs>SamplingTimeUs||(Status.SampleCount>0&&M.TimeUs<=Status.LastTimeUs)):M.TimeUs!=SamplingTimeUs))))
     { SetDiagnostic(TEXT("Invalid, stale or mismatched LiDAR measurement.")); return false; }
-    if (!BeginPublication(Gpu?ESimSensorKind::GpuLidar:ESimSensorKind::Lidar)) return false;
+    if (!BeginPublication(Gpu?Configuration.Kind:ESimSensorKind::Lidar)) return false;
     const int64 Capture=Gpu?M.TimeUs:SamplingTimeUs;
     Stamp(M.VehicleId,M.SensorId,M.DeliveryTimeUs);M.TimeUs=Capture;Status.LastTimeUs=Capture;Status.LastLidar=MoveTemp(M);
     Status.Diagnostic=Status.LastLidar.Diagnostic;
@@ -335,11 +335,13 @@ void USimSensorComponent::PrepareStep(const FSensorPhysicsState& State)
 {
     if(!Manager||!Manager->CanPublish(this))return;
     PreparePhysicsState(State);
-    if(!Status.bRunning||!Configuration.Camera.bTriggered)return;
+    // Ray queries finish independently of the scan clock. Publish on the first
+    // completed physics step so a low scan rate does not add a full period.
+    if(!Status.bRunning||(!Configuration.Camera.bTriggered && Configuration.Kind!=ESimSensorKind::RayLidar))return;
     SamplingTimeUs=State.TimeUs;bPublished=false;TGuardValue<bool> Sampling(bSampling,true);
     const bool WasPending=HasPendingCapture();
     DeliverPendingCapture(State);
-    if(WasPending&&!HasPendingCapture()&&!bPublished)++TriggerStatus.Failed;
+    if(Configuration.Camera.bTriggered&&WasPending&&!HasPendingCapture()&&!bPublished)++TriggerStatus.Failed;
 }
 
 bool USimSensorComponent::PublishLogicalCameraMeasurement(FLogicalCameraMeasurement M)

@@ -38,6 +38,26 @@ coordinates and collision data into native simulator formats. Dynamic terrain
 imagery and elevation remain subject to their providers' terms; provider URLs
 are editable in the shared terrain configuration.
 
+Optional Unreal **Buildings and LiDAR** uses the BSD-3-Clause exporter from
+[Xovium Dynamic Terrain](https://github.com/Xovium-Tech/ue-dynamic-terrain-plugin)
+in `backend/assets/open_scene`. No scene data is bundled. During installation,
+[Overture Buildings](https://docs.overturemaps.org/attribution/) supplies
+footprints under ODbL 1.0, © OpenStreetMap contributors, Overture Maps Foundation.
+The exported GeoJSON contains the contributors for each feature. Retain the
+[regional Mapzen Terrain Tiles credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+Swiss airborne LiDAR and SWISSIMAGE are ©swisstopo and subject to the
+[Swiss open data terms](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices).
+The scene manifest records source URLs, dates and height estimates.
+
+The optional live worker reads [Overture Transportation](https://docs.overturemaps.org/attribution/)
+for roads and bridge segments, © OpenStreetMap contributors and Overture Maps Foundation (ODbL 1.0).
+Estimated vegetation uses [WRI and Meta High Resolution Canopy Height Maps](https://registry.opendata.aws/dataforgood-fb-forests/),
+[ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) and
+[ESA WorldCover annual composites](https://registry.opendata.aws/esa-worldcover-vito-composites/)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Contains modified
+Copernicus Sentinel data (2021). The worker resamples heights and land cover,
+estimates missing tree and shrub heights and derives colours from the imagery.
+
 FlightGear's Cessna adapter copies the Rascal YASim dynamics by Curtis Olson
 from the PX4 FlightGear bridge. Its source comments and GPLv3 license are kept
 beside the copied dynamics in the shared template and generated aircraft folder.

@@ -1,0 +1,194 @@
+// XoviumOpenScene procedural mesh UV contract is defined in BuildingSurfaces.h.
+// UV0 north-up orthophoto, UV1 local facade bays or oriented roof metres,
+// UV2 facade dimensions in bays or roof extent in metres (negative Y),
+// UV3 stable feature seed and building class. Output linear RGB + roughness.
+struct FDetail
+{
+    float hash(float2 p)
+    {
+        float3 v = frac(float3(p.xyx)*float3(.1031,.1030,.0973));
+        v += dot(v,v.yzx+33.33);
+        return frac((v.x+v.y)*v.z);
+    }
+    float box(float2 p,float2 halfSize,float2 aa)
+    {
+        float2 a = saturate(.5+(halfSize-abs(p))/aa);
+        return a.x*a.y;
+    }
+    float stripe(float x,float w,float aa)
+    {
+        return saturate(.5+(w-abs(x))/aa);
+    }
+};
+FDetail f;
+// Recover the constant building ID before hashing individual windows.
+// Tiny interpolation differences otherwise shimmer around even bay counts.
+float seed = (floor(Variant.x*997.)+.5)/997.;
+float2 uv = Detail.xy;
+float2 aa = max(fwidth(uv),.0005);
+float footprint = max(aa.x,aa.y);
+float2 sz = abs(Extent.xy);
+float3 base = Tint.rgb;
+float3 shaded = base;
+float roughness = .84;
+// Negative X is reserved for the road vertex layout. UV0 projects the same
+// aerial swatch as the roofs, or a resident terrain page on worldwide routes.
+if (Extent.x < 0.)
+{
+    float kind = -Extent.x;
+    if (kind > 2.5)
+        return float4(kind > 3.5 ? float3(.37,.365,.34) : float3(.235,.228,.213), .92);
+    float edge = sz.y-abs(uv.x);
+    float cover = HavePhoto * Coverage * step(max(abs(PhotoUV.x-.5),abs(PhotoUV.y-.5)),.499);
+    float3 asphalt = float3(.083,.088,.093) + .015*(f.hash(floor(uv*.47))-.5);
+    // Keep fine markings from a photo where available. Temper bright vehicles,
+    // shadows and foliage overhanging a span. Narrow paths have no lane lines.
+    float3 photo = clamp(PhotoRGB.rgb,.035,.43);
+    float3 pavement = lerp(asphalt,photo,cover*(kind>1.5 ? .80 : .91));
+    if (sz.y >= 2.8)
+    {
+        float side = f.stripe(edge-.23,.065,aa.x);
+        float dash = f.stripe(uv.x,.06,aa.x)*f.stripe(frac(uv.y/7.)-.5,.21,aa.y/7.);
+        float mark = max(side,dash)*(1.-smoothstep(.2,1.3,aa.x));
+        pavement = lerp(pavement,float3(.71,.70,.64),mark*(1.-.65*cover));
+    }
+    return float4(pavement,.86);
+}
+if (Extent.y < 0)
+{
+    float2 edge = min(uv,sz-uv);
+    float border = min(edge.x,edge.y);
+    float texel = max(.001,footprint);
+    // At altitude the photograph already contains the details of the roof.
+    [branch] if (HavePhoto*Coverage>.998 && texel>.28 && all(abs(PhotoUV-.5)<.49))
+        return float4(PhotoRGB.rgb,.83);
+    float2 grid = frac(uv / float2(2.4,3.8))-.5;
+    float grit = f.hash(floor(uv*5.0)+seed);
+    if (Variant.y > .5)
+    {
+        // Warm fired tiles with staggered courses, hips and a ridge cap.
+        float side = min(sz.x,sz.y);
+        float along = sz.x>sz.y ? uv.x : uv.y;
+        float crossRoof = sz.x>sz.y ? uv.y : uv.x;
+        float slope = crossRoof-.5*side;
+        float endDist = sz.x>sz.y ? edge.x : edge.y;
+        float panel = lerp(.69,1.14,smoothstep(-texel,texel,slope));
+        float hip = smoothstep(-texel,texel,min(crossRoof,side-crossRoof)-endDist);
+        panel = lerp(panel,.89,hip);
+        float2 tiles = float2(along/.245,abs(slope)/.36);
+        tiles.x += .5*floor(tiles.y);
+        float course = f.stripe(frac(tiles.y)-.5,.06,texel/.36);
+        float detail = (.14*f.hash(floor(tiles))-.07-.22*course)*saturate(1.-texel*3.);
+        shaded = base * (panel+detail+.17*f.stripe(slope,.12,texel)*(1.-hip));
+    }
+    else
+    {
+        // Flat membrane bays, flashings, and occasional raised rooflights.
+        float seam = max(f.stripe(grid.x,.012,aa.x/2.4),f.stripe(grid.y,.012,aa.y/3.8));
+        shaded = base*(1.-.15*seam+.055*(grit-.5)*saturate(1.-texel*3.));
+        float2 box = frac((uv+seed*3.)/8.)-.5;
+        float vent = step(.66,f.hash(floor((uv+seed*3.)/8.)+seed))*smoothstep(.8,2.,border);
+        shaded *= 1.-.55*vent*f.box(box+float2(-.03,.026),float2(.155,.1),aa/8.);
+        shaded = lerp(shaded,float3(.46,.48,.47),vent*f.box(box,float2(.14,.08),aa/8.));
+        shaded = lerp(shaded,float3(.08,.14,.18),vent*f.box(box,float2(.115,.058),aa/8.));
+    }
+    // Never wrap across the texture apron or paint a no-data pixel black.
+    float inside = min(.5-abs(PhotoUV.x-.5),.5-abs(PhotoUV.y-.5));
+    float cover = HavePhoto*Coverage*smoothstep(.001,.008,inside);
+    shaded = lerp(shaded,PhotoRGB.rgb*(1.+.065*(grit-.5)*saturate(1.-texel*4.)),cover);
+    shaded *= 1.-.2*f.stripe(border-.19,.095,texel);
+    shaded = lerp(shaded,base*1.35,.72*f.stripe(border,.11,texel));
+    return float4(shaded,.83);
+}
+
+// Normalised bay coordinates keep sill lines continuous around each building.
+sz = floor(sz+.5);
+bool office = abs(Variant.y-1.)<.25;
+bool factory = abs(Variant.y-2.)<.25;
+bool garage = Variant.y>2.5;
+// Avoid evaluating brick courses, shutters and glass on sub-pixel bays.
+[branch] if (footprint>.62)
+    return float4(lerp(base,float3(.10,.126,.14),office ? .49 : .24),.83);
+float2 bay = floor(uv);
+float2 within = frac(uv);
+float2 v = within-.5;
+float scale = saturate(1.-footprint*1.3);
+float id = f.hash(bay+float2(seed*41.,seed*13.));
+float choice = frac(seed*137.21);
+float age = f.hash(floor(uv*float2(9.,6.))+seed)-.5;
+float storey = saturate(uv.y/max(1.,sz.y));
+float3 render = base*(.79+.21*storey + .035*age*scale);
+float corner = min(uv.x,sz.x-uv.x);
+render *= .94+.06*smoothstep(.01,.055,corner);
+float band = f.stripe(v.y+.472,.018,aa.y);
+float joint = f.stripe(v.x+.485,.009,aa.x);
+render *= 1.-(.11*band + .05*joint)*scale;
+if (factory || garage)
+{
+    float ribs = cos(uv.x*125.6637) * saturate(1.-aa.x*28.);
+    render = lerp(render,float3(.34,.36,.35),.42)*(1.+.065*ribs);
+}
+else if (!office && choice<.22)
+{
+    float2 brick = uv*float2(11.,33.);
+    brick.x += .5*floor(brick.y);
+    float b = f.hash(floor(brick));
+    float mortar = max(f.stripe(frac(brick.x)-.5,.035,aa.x*11.),f.stripe(frac(brick.y)-.5,.055,aa.y*33.));
+    float3 clay = float3(.34,.155,.091)*(.8+.34*b);
+    render = lerp(render,lerp(float3(.29,.145,.09),lerp(clay,base,mortar*.52),saturate(1.-footprint*12.)),.75);
+}
+float plinth = 1.-smoothstep(.115-aa.y,.15+aa.y,uv.y);
+render = lerp(render,base*.49,plinth);
+float cornice = f.stripe(sz.y-uv.y-.068,.024,aa.y);
+render *= 1.-.3*cornice;
+render *= lerp(.66,1.,smoothstep(0.,.17,sz.y-uv.y));
+if (uv.y<0. || sz.x<.5) return float4(render,roughness);
+
+bool entrance = bay.y==0. && bay.x==floor(sz.x*.5) && sz.x>=3.;
+bool loading = garage || (factory && f.hash(float2(bay.x,seed))>.56);
+float width = office ? .438 : factory ? .393 : (.206+.103*choice);
+float height = office ? .332 : factory ? .11 : .252;
+float middle = factory ? .74 : .55;
+if (entrance || loading)
+{
+    width = loading ? .39 : .245;
+    height = loading ? .342 : .38;
+    middle = height+.02;
+}
+float2 aperture = float2(v.x,within.y-middle);
+float2 halfSize = float2(width,height);
+float trim = f.box(aperture,halfSize+.038,aa);
+float recess = f.box(aperture,halfSize+.016,aa);
+float pane = f.box(aperture,halfSize,aa);
+float3 frame = choice>.48 ? float3(.52,.52,.49) : float3(.087,.098,.1);
+float3 glass = lerp(float3(.031,.058,.081),float3(.18,.28,.36),saturate(.19+v.y*.7+.46*id+abs(ViewDir.z)*.22));
+float reflection = saturate(.4+ViewDir.x*.3+ViewDir.y*.2+v.y*.5);
+glass *= (.72+reflection*.55)*(.79+.36*id);
+float blind = smoothstep(.49-id*.54-aa.y,.49-id*.54+aa.y,v.y)*step(.32,id);
+glass = lerp(glass,lerp(float3(.20,.17,.13),float3(.35,.34,.31),id),.65*blind);
+glass *= lerp(.47,1.,smoothstep(0.,.09,height-aperture.y));
+glass *= lerp(.61,1.,smoothstep(0.,.048,width-abs(aperture.x+.019*ViewDir.y)));
+float mullion = max(f.stripe(aperture.x,.012,aa.x),f.stripe(aperture.y-height*.44,.009,aa.y));
+glass = lerp(glass,frame,mullion);
+if (loading)
+{
+    glass = frame*.52*(1.+.12*cos(uv.y*94.248)*saturate(1.-aa.y*28.));
+}
+float sill = f.box(aperture+float2(0.,height+.046),float2(width+.06,.02),aa);
+float shadow = f.box(aperture+float2(.012,height+.084),float2(width+.047,.028),aa);
+render *= 1.-.24*shadow*scale;
+shaded = lerp(render,base*1.18,trim);
+shaded = lerp(shaded,frame*.64,recess);
+shaded = lerp(shaded,glass,pane);
+shaded = lerp(shaded,base*1.23,sill);
+if (!office && !factory && !garage && !entrance && choice>.61)
+{
+    float shutter = f.box(float2(abs(v.x)-width-.098,aperture.y),float2(.063,height+.024),aa);
+    float3 paint = seed>.5 ? float3(.057,.119,.099) : float3(.19,.084,.063);
+    shaded = lerp(shaded,paint,shutter);
+}
+// Fade sub-pixel apertures toward their area-weighted colour at a distance.
+float3 distant = lerp(render,float3(.10,.126,.14),.88*4.*width*height);
+shaded = lerp(distant,shaded,scale);
+roughness = lerp(.85,loading ? .56 : .24,pane*scale);
+return float4(shaded,roughness);

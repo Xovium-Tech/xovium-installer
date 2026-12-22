@@ -636,7 +636,7 @@ void APX4Plane::PostPhysicsTick(float                 )
                 const auto& M=Status.LastOpticalFlow;
                 UE_LOG(LogPX4Plane,Display,TEXT("XOVIUM_OPTICAL_FLOW id=%s samples=%lld capture_us=%lld delivery_us=%lld start_us=%lld quality=%d gyro=%d valid=%d skipped=%lld"),*Sensor->Configuration.SensorId,static_cast<long long>(Status.SampleCount),static_cast<long long>(M.TimeUs),static_cast<long long>(M.DeliveryTimeUs),static_cast<long long>(M.IntegrationStartTimeUs),M.Quality,M.bGyroAvailable,M.Validate(),static_cast<long long>(M.SkippedCaptures));
             }
-            if(Sensor->Configuration.Kind==ESimSensorKind::Lidar||Sensor->Configuration.Kind==ESimSensorKind::GpuLidar)
+            if(Sensor->Configuration.Kind==ESimSensorKind::Lidar||Sensor->Configuration.Kind==ESimSensorKind::GpuLidar||Sensor->Configuration.Kind==ESimSensorKind::RayLidar)
             {
                 const auto& M=Status.LastLidar;int32 Hits=0;double Nearest=Sensor->Configuration.MaxRangeM;
                 for(int32 I=0;I<M.RangesM.Num();++I)if(M.Hits.IsValidIndex(I)&&M.Hits[I]){++Hits;Nearest=FMath::Min(Nearest,M.RangesM[I]);}

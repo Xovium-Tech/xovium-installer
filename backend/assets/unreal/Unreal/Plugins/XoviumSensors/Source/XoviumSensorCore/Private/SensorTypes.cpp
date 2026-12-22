@@ -13,15 +13,15 @@ bool FSimSensorConfiguration::Validate(FString& Error) const
         Error = TEXT("Mount and bias vectors must be finite.");
     else if (!FMath::IsFinite(AccelNoiseStdDev) || !FMath::IsFinite(GyroNoiseStdDev) || AccelNoiseStdDev < 0 || GyroNoiseStdDev < 0)
         Error = TEXT("Noise standard deviations must be finite and nonnegative.");
-    else if (static_cast<uint8>(Kind) > static_cast<uint8>(ESimSensorKind::OpticalFlow)) Error = TEXT("Unknown sensor type.");
+    else if (static_cast<uint8>(Kind) > static_cast<uint8>(ESimSensorKind::RayLidar)) Error = TEXT("Unknown sensor type.");
     else if (!FMath::IsFinite(NoiseStdDev) || NoiseStdDev < 0 || !FMath::IsFinite(Bias)
         || !FMath::IsFinite(PositionNoiseM) || PositionNoiseM < 0 || !FMath::IsFinite(VelocityNoiseMps) || VelocityNoiseMps < 0 || MagneticBiasTesla.ContainsNaN())
         Error = TEXT("Noise must be finite and nonnegative; biases must be finite.");
-    if (Error.IsEmpty() && (Kind == ESimSensorKind::OpticalFlow || Kind == ESimSensorKind::Camera || Kind == ESimSensorKind::DepthCamera || Kind == ESimSensorKind::RgbdCamera || Kind == ESimSensorKind::SegmentationCamera || Kind == ESimSensorKind::ThermalCamera || Kind == ESimSensorKind::WideAngleCamera || Kind == ESimSensorKind::BoundingBoxCamera || Kind == ESimSensorKind::OpticalTactile || (Kind == ESimSensorKind::Lidar || Kind == ESimSensorKind::GpuLidar)))
+    if (Error.IsEmpty() && (Kind == ESimSensorKind::OpticalFlow || Kind == ESimSensorKind::Camera || Kind == ESimSensorKind::DepthCamera || Kind == ESimSensorKind::RgbdCamera || Kind == ESimSensorKind::SegmentationCamera || Kind == ESimSensorKind::ThermalCamera || Kind == ESimSensorKind::WideAngleCamera || Kind == ESimSensorKind::BoundingBoxCamera || Kind == ESimSensorKind::OpticalTactile || (Kind == ESimSensorKind::Lidar || Kind == ESimSensorKind::GpuLidar || Kind == ESimSensorKind::RayLidar)))
     {
         if (!FMath::IsFinite(MinRangeM) || !FMath::IsFinite(MaxRangeM) || MinRangeM < 0 || MaxRangeM <= MinRangeM || MaxRangeM > 1000000)
             Error = TEXT("Range requires 0 <= minimum < maximum <= 1,000,000 metres.");
-        else if ((Kind == ESimSensorKind::Lidar || Kind == ESimSensorKind::GpuLidar))
+        else if ((Kind == ESimSensorKind::Lidar || Kind == ESimSensorKind::GpuLidar || Kind == ESimSensorKind::RayLidar))
         {
             const int64 Rays = static_cast<int64>(HorizontalSamples) * VerticalSamples;
             if (HorizontalSamples < 1 || VerticalSamples < 1 || Rays > 16384 || Rays * UpdateRateHz > 500000)
@@ -47,7 +47,7 @@ bool FSimSensorConfiguration::Validate(FString& Error) const
     if (Error.IsEmpty() && Kind == ESimSensorKind::Imu && (static_cast<uint8>(ImuOrientationReference) > static_cast<uint8>(EImuOrientationReference::Custom) || ImuCustomReferenceRpyNedRad.ContainsNaN()))
         Error = TEXT("IMU orientation reference and custom RPY must be valid/finite.");
     if (Error.IsEmpty() && !FMath::IsFinite(BarometerReferenceAltitudeM)) Error = TEXT("Barometer reference altitude must be finite.");
-    if (Error.IsEmpty() && (Kind==ESimSensorKind::Lidar||Kind==ESimSensorKind::GpuLidar)) Lidar.Validate(Error);
+    if (Error.IsEmpty() && (Kind==ESimSensorKind::Lidar||Kind==ESimSensorKind::GpuLidar||Kind==ESimSensorKind::RayLidar)) Lidar.Validate(Error);
     if (Error.IsEmpty() && Kind==ESimSensorKind::Dvl) Dvl.Validate(UpdateRateHz,Error);
     if (Error.IsEmpty() && Kind==ESimSensorKind::ForceTorque) ForceTorque.Validate(Error);
     if (Error.IsEmpty() && (Kind==ESimSensorKind::Contact||Kind==ESimSensorKind::Touch)) Contact.Validate(Error);
@@ -95,6 +95,12 @@ bool FSimSensorConfiguration::Validate(FString& Error) const
         WideAngle.Validate(HorizontalFovRad,Error);
         if(Error.IsEmpty()&&(uint8(Camera.ColorFormat)>uint8(ECameraPixelFormat::Mono16)||Camera.bPublishPointCloud||NoiseStdDev!=0||Bias!=0))Error=TEXT("Wide-angle output supports RGB8, Mono8 or Mono16 and camera image noise, without point clouds.");
     }
+    if (Error.IsEmpty() && Kind == ESimSensorKind::RayLidar)
+    {
+        RayLidar.Validate(Error);
+        if (Error.IsEmpty() && (MinRangeM < .001 || MaxRangeM > 10000 || UpdateRateHz > 60))
+            Error = TEXT("Ray LiDAR requires 0.001–10,000 m range and at most 60 Hz.");
+    }
     if(Error.IsEmpty()&&Kind==ESimSensorKind::GpuLidar)
     {
         GpuLidar.Validate(Error);
@@ -124,7 +130,7 @@ bool FSimSensorConfiguration::Validate(FString& Error) const
         if (!Error.IsEmpty()) break;
         if (!Channels.Contains(Entry.Key)) Error = TEXT("Unsupported noise channel: ") + Entry.Key.ToString();
         else Entry.Value.Validate(Error);
-        if (Error.IsEmpty() && (Kind==ESimSensorKind::Lidar||Kind==ESimSensorKind::GpuLidar) && (Entry.Value.Type==ESensorNoiseType::GaussianQuantized || Entry.Value.Precision!=0))
+        if (Error.IsEmpty() && (Kind==ESimSensorKind::Lidar||Kind==ESimSensorKind::GpuLidar||Kind==ESimSensorKind::RayLidar) && (Entry.Value.Type==ESensorNoiseType::GaussianQuantized || Entry.Value.Precision!=0))
             Error=TEXT("LiDAR supports Gaussian range noise without quantization; precision and GaussianQuantized are unsupported.");
     }
     return Error.IsEmpty();
@@ -178,12 +184,12 @@ FTransform XoviumSensors::MountToUnreal(const FSimSensorConfiguration& C)
 
 FString XoviumSensors::KindName(ESimSensorKind Kind)
 {
-    static const TCHAR* Names[] = {TEXT("imu"), TEXT("gps"), TEXT("barometer"), TEXT("magnetometer"), TEXT("airspeed"), TEXT("camera"), TEXT("depth_camera"), TEXT("lidar"), TEXT("contact"), TEXT("altimeter"), TEXT("dvl"), TEXT("force_torque"), TEXT("optical_tactile"),TEXT("rgbd_camera"),TEXT("segmentation_camera"),TEXT("boundingbox_camera"),TEXT("thermal_camera"),TEXT("wide_angle_camera"),TEXT("logical_camera"),TEXT("gpu_lidar"),TEXT("logical_audio"),TEXT("environmental_sensor"),TEXT("touch"),TEXT("optical_flow")};
+    static const TCHAR* Names[] = {TEXT("imu"), TEXT("gps"), TEXT("barometer"), TEXT("magnetometer"), TEXT("airspeed"), TEXT("camera"), TEXT("depth_camera"), TEXT("lidar"), TEXT("contact"), TEXT("altimeter"), TEXT("dvl"), TEXT("force_torque"), TEXT("optical_tactile"),TEXT("rgbd_camera"),TEXT("segmentation_camera"),TEXT("boundingbox_camera"),TEXT("thermal_camera"),TEXT("wide_angle_camera"),TEXT("logical_camera"),TEXT("gpu_lidar"),TEXT("logical_audio"),TEXT("environmental_sensor"),TEXT("touch"),TEXT("optical_flow"),TEXT("rt_lidar")};
     return static_cast<uint8>(Kind) < UE_ARRAY_COUNT(Names) ? Names[static_cast<uint8>(Kind)] : TEXT("unknown");
 }
 bool XoviumSensors::ParseKind(const FString& Name, ESimSensorKind& Kind)
 {
-    for (uint8 I = 0; I <= static_cast<uint8>(ESimSensorKind::OpticalFlow); ++I)
+    for (uint8 I = 0; I <= static_cast<uint8>(ESimSensorKind::RayLidar); ++I)
         if (KindName(static_cast<ESimSensorKind>(I)) == Name) { Kind = static_cast<ESimSensorKind>(I); return true; }
     return false;
 }
@@ -207,6 +213,12 @@ FSimSensorConfiguration XoviumSensors::Defaults(ESimSensorKind Kind)
         case ESimSensorKind::ThermalCamera: C.UpdateRateHz=30; C.Camera.ColorFormat=ECameraPixelFormat::Mono16; break;
         case ESimSensorKind::SegmentationCamera: case ESimSensorKind::BoundingBoxCamera: C.UpdateRateHz=30; break;
         case ESimSensorKind::RgbdCamera: C.UpdateRateHz=30; C.Camera.bPublishPointCloud=true; break;
+        case ESimSensorKind::RayLidar:
+            C.UpdateRateHz=10; C.VerticalSamples=16; C.MaxRangeM=250.;
+            C.VerticalMinRad=FMath::DegreesToRadians(-75.);
+            C.VerticalMaxRad=FMath::DegreesToRadians(-30.);
+            C.HorizontalMaxRad=UE_DOUBLE_PI-2*UE_DOUBLE_PI/C.HorizontalSamples;
+            break;
         case ESimSensorKind::Lidar: case ESimSensorKind::GpuLidar: C.UpdateRateHz = 20; break;
         case ESimSensorKind::Contact: C.UpdateRateHz = 100; break;
         case ESimSensorKind::Altimeter: C.UpdateRateHz = 50; break;
@@ -233,7 +245,7 @@ TArray<FName> XoviumSensors::NoiseChannels(ESimSensorKind Kind)
     if (Kind == ESimSensorKind::Contact) return {TEXT("contact.position.x"),TEXT("contact.position.y"),TEXT("contact.position.z"),TEXT("contact.force.x"),TEXT("contact.force.y"),TEXT("contact.force.z"),TEXT("contact.depth")};
     if (Kind == ESimSensorKind::ForceTorque) return {TEXT("force.x"),TEXT("force.y"),TEXT("force.z"),TEXT("torque.x"),TEXT("torque.y"),TEXT("torque.z")};
     if (Kind == ESimSensorKind::Dvl) return {TEXT("bottom"),TEXT("water_mass")};
-    if ((Kind == ESimSensorKind::Lidar || Kind == ESimSensorKind::GpuLidar)) return {TEXT("range")};
+    if ((Kind == ESimSensorKind::Lidar || Kind == ESimSensorKind::GpuLidar || Kind == ESimSensorKind::RayLidar)) return {TEXT("range")};
     if (Kind == ESimSensorKind::Environmental) return {TEXT("scalar"),TEXT("vector.x"),TEXT("vector.y"),TEXT("vector.z")};
     if (Kind == ESimSensorKind::Altimeter) return {TEXT("vertical_position"), TEXT("vertical_velocity")};
     return {};

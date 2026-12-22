@@ -54,3 +54,19 @@ check_ue() {
     [[ -x $UE_ROOT/Engine/Binaries/Linux/UnrealEditor ]] || die "UnrealEditor missing in $UE_ROOT. Run ./scripts/install_unreal.sh --help."
     [[ -f $UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh ]] || die "Unreal C++ build scripts missing in $UE_ROOT."
 }
+
+check_open_scene() {
+    local plugins="$PROJECT_ROOT/Unreal/Plugins"
+    export LD_LIBRARY_PATH="$plugins/DynamicTerrain/Binaries/Linux:$plugins/XoviumSensors/Binaries/Linux:$plugins/XoviumOpenScene/Binaries/Linux${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    # A shared terrain.json can be edited between installation and launch.
+    python3 - "$XOVIUM_TERRAIN_CONFIG" "$XOVIUM_UE_SCENE_MANIFEST" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+terrain, scene = (json.loads(Path(path).read_text()) for path in sys.argv[1:])
+if (any(terrain.get(key) != scene[key] for key in ('zoom', 'elevation_url')) or
+        any(terrain['origin'].get(key) != scene['origin'][key] for key in ('latitude', 'longitude'))):
+    sys.exit('Terrain settings have changed. Run ./install.sh --refresh-assets in the installer to realign the buildings.')
+PY
+}

@@ -30,6 +30,12 @@ fi
 terrain_plugin="$PROJECT_ROOT/Unreal/Plugins/DynamicTerrain"
 [[ -f "$terrain_plugin/DynamicTerrain.uplugin" ]] || die "DynamicTerrain plugin missing: $terrain_plugin"
 bash "$terrain_plugin/scripts/build_native.sh"
+plugins=()
+if [[ ${XOVIUM_BUILD_OPEN_SCENE:-0} == 1 ]]; then
+    # An existing project can have generated headers newer than the bundled
+    # bridge sources when the streaming plugin is first added.
+    plugins+=(-BuildPlugin=XoviumOpenScene -ForceHeaderGeneration)
+fi
 exec bash "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" \
     PX4UnrealEditor Linux Development "$UE_PROJECT" \
-    -WaitMutex -NoHotReloadFromIDE -NoUBA -NoUBALocal "-MaxParallelActions=$JOBS"
+    -WaitMutex -NoHotReloadFromIDE -NoUBA -NoUBALocal "-MaxParallelActions=$JOBS" "${plugins[@]}"

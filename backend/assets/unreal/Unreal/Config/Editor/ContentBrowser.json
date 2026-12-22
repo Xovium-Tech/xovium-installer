@@ -1,0 +1,25 @@
+{
+  "$type": "ContentBrowserConfig",
+  "Instances": {
+    "ContentBrowserDrawer": {
+      "$type": "ContentBrowserInstanceConfig",
+      "bShowPluginContent": true
+    },
+    "ContentBrowserTab1": {
+      "$type": "ContentBrowserInstanceConfig",
+      "bShowPluginContent": true
+    },
+    "ContentBrowserTab2": {
+      "$type": "ContentBrowserInstanceConfig",
+      "bShowPluginContent": true
+    },
+    "ContentBrowserTab3": {
+      "$type": "ContentBrowserInstanceConfig",
+      "bShowPluginContent": true
+    },
+    "ContentBrowserTab4": {
+      "$type": "ContentBrowserInstanceConfig",
+      "bShowPluginContent": true
+    }
+  }
+}

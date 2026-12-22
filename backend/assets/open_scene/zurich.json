@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "origin": {
+    "latitude": 47.397742,
+    "longitude": 8.545594,
+    "altitude": 489.4
+  },
+  "zoom": 14,
+  "radius": 1,
+  "visual_outer_radius_m": 0,
+  "cache": "../../build/swiss-terrain-cache",
+  "imagery_url": "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+  "elevation_url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+}
